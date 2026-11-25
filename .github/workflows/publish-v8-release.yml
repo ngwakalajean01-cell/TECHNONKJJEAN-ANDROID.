@@ -1,0 +1,56 @@
+name: Publier la Release officielle TECHNONKJJEAN V8
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/publish-v8-release.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish-v8:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Télécharger l'artefact original du Run 14
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15050480351/zip" \
+            --output artifact.zip
+          unzip -t artifact.zip
+          mkdir extracted
+          unzip -q artifact.zip -d extracted
+          mapfile -t apks < <(find extracted -type f -name '*.apk' -print)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "Erreur : un seul APK était attendu dans l'artefact."
+            exit 1
+          fi
+          APK="${apks[0]}"
+          unzip -t "$APK"
+          echo "36b8f59ec4328918f22350c17fdf228ad1cf099babcbb86a9f0f5422586f5b05  $APK" | sha256sum --check
+          cp "$APK" TECHNONKJJEAN-V8.apk
+
+      - name: Créer ou compléter la Release v8.0.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if gh release view v8.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v8.0.0 TECHNONKJJEAN-V8.apk \
+              --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create v8.0.0 TECHNONKJJEAN-V8.apk \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "TECHNONKJJEAN V8 - VERSION OFFICIELLE" \
+              --notes "Version V8 officielle. APK publiée depuis l'artefact original GitHub Actions du Run 14, sans recompilation. Commit source : 2fa59caa. SHA-256 : 36b8f59ec4328918f22350c17fdf228ad1cf099babcbb86a9f0f5422586f5b05." \
+              --target 2fa59caa
+          fi
