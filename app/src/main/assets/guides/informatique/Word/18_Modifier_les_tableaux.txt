@@ -1,0 +1,117 @@
+📘 MODULE 18 — MODIFIER LES TABLEAUX
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 OBJECTIF
+
+Modifier les lignes, colonnes, dimensions et contenus d'un tableau.
+
+À la fin de ce module, vous devez pouvoir appliquer cette compétence
+dans un document Word réel.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📚 1. COURS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Un tableau peut être complété, agrandi, réduit ou réorganisé. On peut ajouter ou supprimer des lignes et colonnes.
+
+💡 Cette compétence doit toujours être utilisée pour améliorer
+la clarté, la lisibilité et l'organisation du document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧭 2. MÉTHODE PAS À PAS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1️⃣ Sélectionner le tableau. 2️⃣ Ajouter ou supprimer une ligne. 3️⃣ Ajouter ou supprimer une colonne. 4️⃣ Ajuster la largeur. 5️⃣ Relire.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💡 3. EXEMPLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Exemple professionnel :
+
+🏷️ TITRE
+→ présentation claire
+
+📝 CONTENU
+→ informations organisées
+
+🎯 RÉSULTAT
+→ document lisible et cohérent
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✏️ 4. EXERCICE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Ajoutez une colonne Prix à un tableau de produits.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ 5. CORRECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Le tableau doit rester équilibré et toutes les informations doivent être visibles.
+
+☑️ Vérifier la lisibilité.
+☑️ Vérifier la mise en page.
+☑️ Vérifier que toutes les informations demandées sont présentes.
+☑️ Enregistrer le document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🛠️ 6. CAS PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Modifiez un tableau de clients en ajoutant une colonne Adresse.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 7. TRAVAIL PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Réalisez maintenant un document complet en utilisant cette compétence.
+
+1️⃣ Créez un nouveau document.
+2️⃣ Appliquez la technique étudiée.
+3️⃣ Ajoutez un titre et des informations réelles ou fictives.
+4️⃣ Vérifiez la présentation.
+5️⃣ Enregistrez le fichier.
+6️⃣ Relisez le résultat.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎯 8. MINI-PROJET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Construisez puis modifiez un tableau de dix produits.
+
+Le document final doit être :
+
+☑️ clair ;
+☑️ lisible ;
+☑️ bien organisé ;
+☑️ professionnel ;
+☑️ correctement enregistré.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧠 9. À RETENIR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⭐ Comprendre la fonction avant de l'utiliser.
+⭐ Travailler étape par étape.
+⭐ Vérifier le résultat après chaque modification.
+⭐ Toujours enregistrer son travail.
+⭐ Relire le document avant de l'imprimer ou de le partager.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 CONTENU D'ORIGINE CONSERVÉ
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+MODULE 18 — MODIFIER LES TABLEAUX
+
+Objectif
+Ajouter, supprimer et mettre en forme des lignes et colonnes.
+
+Cours
+Un tableau peut être modifié après sa création.
+
+Exercice
+Ajouter une colonne Total et calculer les montants.
+
+Correction
+Chaque ligne doit contenir quantité multipliée par prix unitaire.

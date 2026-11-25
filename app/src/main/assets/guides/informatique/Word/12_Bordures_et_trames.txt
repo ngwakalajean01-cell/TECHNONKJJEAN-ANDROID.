@@ -1,0 +1,118 @@
+📘 MODULE 12 — BORDURES ET TRAMES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 OBJECTIF
+
+Utiliser les bordures et les trames pour mettre en évidence une information.
+
+À la fin de ce module, vous devez pouvoir appliquer cette compétence
+dans un document Word réel.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📚 1. COURS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Une bordure encadre un texte, un paragraphe ou une cellule. Une trame ajoute un arrière-plan. Elles doivent être utilisées avec modération.
+
+💡 Cette compétence doit toujours être utilisée pour améliorer
+la clarté, la lisibilité et l'organisation du document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧭 2. MÉTHODE PAS À PAS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1️⃣ Sélectionner le contenu. 2️⃣ Ouvrir les bordures. 3️⃣ Choisir le type. 4️⃣ Choisir éventuellement une trame. 5️⃣ Vérifier la lisibilité.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💡 3. EXEMPLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Exemple professionnel :
+
+🏷️ TITRE
+→ présentation claire
+
+📝 CONTENU
+→ informations organisées
+
+🎯 RÉSULTAT
+→ document lisible et cohérent
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✏️ 4. EXERCICE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créez un encadré autour d'une information importante.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ 5. CORRECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+La bordure doit entourer correctement le contenu et la trame ne doit pas gêner la lecture.
+
+☑️ Vérifier la lisibilité.
+☑️ Vérifier la mise en page.
+☑️ Vérifier que toutes les informations demandées sont présentes.
+☑️ Enregistrer le document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🛠️ 6. CAS PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créez un encadré pour une consigne importante dans un document administratif.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 7. TRAVAIL PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Réalisez maintenant un document complet en utilisant cette compétence.
+
+1️⃣ Créez un nouveau document.
+2️⃣ Appliquez la technique étudiée.
+3️⃣ Ajoutez un titre et des informations réelles ou fictives.
+4️⃣ Vérifiez la présentation.
+5️⃣ Enregistrez le fichier.
+6️⃣ Relisez le résultat.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎯 8. MINI-PROJET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Réalisez une page avec un titre, un paragraphe et un encadré d'information.
+
+Le document final doit être :
+
+☑️ clair ;
+☑️ lisible ;
+☑️ bien organisé ;
+☑️ professionnel ;
+☑️ correctement enregistré.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧠 9. À RETENIR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⭐ Comprendre la fonction avant de l'utiliser.
+⭐ Travailler étape par étape.
+⭐ Vérifier le résultat après chaque modification.
+⭐ Toujours enregistrer son travail.
+⭐ Relire le document avant de l'imprimer ou de le partager.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 CONTENU D'ORIGINE CONSERVÉ
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+MODULE 12 — BORDURES ET TRAMES
+
+Objectif
+Mettre certains éléments en évidence.
+
+Cours
+Les bordures entourent un paragraphe ou un tableau. Une trame peut servir
+à distinguer une zone importante.
+
+Exercice
+Créer un encadré contenant une information importante.
+
+Correction
+L'information doit être clairement séparée du reste du document.

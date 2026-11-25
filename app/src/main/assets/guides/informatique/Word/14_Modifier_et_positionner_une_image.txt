@@ -1,0 +1,117 @@
+📘 MODULE 14 — MODIFIER ET POSITIONNER UNE IMAGE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 OBJECTIF
+
+Redimensionner, déplacer et positionner une image.
+
+À la fin de ce module, vous devez pouvoir appliquer cette compétence
+dans un document Word réel.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📚 1. COURS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Une image peut être agrandie, réduite, déplacée et entourée de texte. Il faut conserver ses proportions pour éviter sa déformation.
+
+💡 Cette compétence doit toujours être utilisée pour améliorer
+la clarté, la lisibilité et l'organisation du document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧭 2. MÉTHODE PAS À PAS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1️⃣ Sélectionner l'image. 2️⃣ Modifier sa taille. 3️⃣ Choisir l'habillage. 4️⃣ Déplacer l'image. 5️⃣ Vérifier son alignement.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💡 3. EXEMPLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Exemple professionnel :
+
+🏷️ TITRE
+→ présentation claire
+
+📝 CONTENU
+→ informations organisées
+
+🎯 RÉSULTAT
+→ document lisible et cohérent
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✏️ 4. EXERCICE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Insérez une image puis placez-la à droite d'un paragraphe.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ 5. CORRECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+L'image doit rester proportionnelle et ne doit pas masquer le texte.
+
+☑️ Vérifier la lisibilité.
+☑️ Vérifier la mise en page.
+☑️ Vérifier que toutes les informations demandées sont présentes.
+☑️ Enregistrer le document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🛠️ 6. CAS PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Placez une photo dans un rapport avec le texte autour.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 7. TRAVAIL PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Réalisez maintenant un document complet en utilisant cette compétence.
+
+1️⃣ Créez un nouveau document.
+2️⃣ Appliquez la technique étudiée.
+3️⃣ Ajoutez un titre et des informations réelles ou fictives.
+4️⃣ Vérifiez la présentation.
+5️⃣ Enregistrez le fichier.
+6️⃣ Relisez le résultat.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎯 8. MINI-PROJET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créez une page contenant deux images positionnées différemment.
+
+Le document final doit être :
+
+☑️ clair ;
+☑️ lisible ;
+☑️ bien organisé ;
+☑️ professionnel ;
+☑️ correctement enregistré.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧠 9. À RETENIR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⭐ Comprendre la fonction avant de l'utiliser.
+⭐ Travailler étape par étape.
+⭐ Vérifier le résultat après chaque modification.
+⭐ Toujours enregistrer son travail.
+⭐ Relire le document avant de l'imprimer ou de le partager.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 CONTENU D'ORIGINE CONSERVÉ
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+MODULE 14 — MODIFIER ET POSITIONNER UNE IMAGE
+
+Objectif
+Redimensionner et placer correctement une image.
+
+Cours
+Une image peut être redimensionnée et son habillage du texte peut être modifié.
+
+Exercice
+Insérer une image puis la placer à droite d'un paragraphe.
+
+Correction
+Le texte doit s'adapter à l'image sans être illisible.

@@ -1,0 +1,324 @@
+📘 MODULE 3 — CRÉER UN NOUVEAU DOCUMENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 OBJECTIF
+
+À la fin de ce module, vous devez être capable de :
+
+🔹 créer un nouveau document Word ;
+🔹 choisir entre un document vierge et un modèle ;
+🔹 donner un nom clair au document ;
+🔹 enregistrer correctement le document ;
+🔹 retrouver facilement son fichier.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📚 1. COURS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+💡 Un nouveau document Word peut être créé à partir d'un document
+vierge ou à partir d'un modèle déjà préparé.
+
+Un document vierge permet de commencer un travail à partir de zéro.
+
+Un modèle permet de partir d'une structure déjà préparée.
+
+📄 DOCUMENT VIERGE
+➡️ Page blanche
+➡️ L'utilisateur construit lui-même son document.
+
+📋 MODÈLE
+➡️ Structure déjà préparée
+➡️ L'utilisateur adapte le contenu à son besoin.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📐 2. SCHÉMA DU PROCESSUS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        🖥️ OUVRIR WORD
+              ↓
+      📄 NOUVEAU DOCUMENT
+              ↓
+      ┌───────┴────────┐
+      ↓                ↓
+ 📄 VIERGE          📋 MODÈLE
+      ↓                ↓
+      └───────┬────────┘
+              ↓
+        📝 ÉCRIRE LE CONTENU
+              ↓
+          💾 ENREGISTRER
+              ↓
+        🏷️ DONNER UN NOM
+              ↓
+        📁 CHOISIR LE DOSSIER
+              ↓
+          ✅ DOCUMENT PRÊT
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧭 3. CRÉER UN DOCUMENT VIERGE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Pour créer un document vierge :
+
+1️⃣ Ouvrir Microsoft Word.
+
+2️⃣ Choisir l'option permettant de créer un nouveau document.
+
+3️⃣ Sélectionner 📄 Document vierge.
+
+4️⃣ Une nouvelle page blanche apparaît.
+
+5️⃣ Commencer à saisir le texte.
+
+6️⃣ Mettre le contenu en forme si nécessaire.
+
+7️⃣ Enregistrer le document.
+
+💡 Conseil :
+Avant de commencer un travail important, prenez l'habitude
+d'enregistrer rapidement le document afin d'éviter de perdre
+votre travail.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🏷️ 4. CHOISIR UN NOM DE FICHIER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Le nom du fichier doit permettre de comprendre immédiatement
+ce qu'il contient.
+
+❌ Mauvais noms :
+
+📄 Document1
+📄 Nouveau document
+📄 Test
+📄 Sans titre
+
+✅ Noms plus clairs :
+
+📄 Rapport_Activite_2026
+📄 Cours_Informatique
+📄 Lettre_Demande_Emploi
+📄 Rapport_Mensuel_Septembre_2026
+
+💡 Un bon nom doit être :
+
+🔹 court ;
+🔹 compréhensible ;
+🔹 lié au contenu ;
+🔹 facile à retrouver.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💾 5. ENREGISTRER LE DOCUMENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Après avoir créé le document :
+
+1️⃣ Ouvrir la commande d'enregistrement.
+2️⃣ Choisir l'emplacement du fichier.
+3️⃣ Saisir un nom clair.
+4️⃣ Vérifier le format du fichier.
+5️⃣ Valider l'enregistrement.
+
+📁 Exemple :
+
+Dossier : Documents
+Nom : Rapport_Activite_2026
+Format : Document Word
+
+➡️ Le fichier peut ensuite être retrouvé dans le dossier choisi.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🔄 6. ENREGISTRER RÉGULIÈREMENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Pendant le travail, il est important d'enregistrer régulièrement.
+
+📝 Travail
+   ↓
+💾 Enregistrer
+   ↓
+📝 Continuer
+   ↓
+💾 Enregistrer
+   ↓
+📝 Continuer
+
+💡 Pourquoi ?
+
+En cas de fermeture accidentelle, de problème technique ou
+de coupure de courant, les dernières modifications enregistrées
+sont mieux protégées.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💡 7. EXEMPLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 Situation :
+
+Vous devez préparer un rapport d'activité pour l'année 2026.
+
+Étapes :
+
+1️⃣ Ouvrir Word.
+2️⃣ Créer un document vierge.
+3️⃣ Écrire le titre :
+
+RAPPORT D'ACTIVITÉ 2026
+
+4️⃣ Ajouter la date.
+5️⃣ Ajouter le nom de l'auteur.
+6️⃣ Rédiger le rapport.
+7️⃣ Enregistrer le document sous :
+
+📄 Rapport_Activite_2026
+
+8️⃣ Vérifier que le fichier est bien enregistré.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✏️ 8. EXERCICE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 Travail demandé :
+
+Créer un nouveau document Word.
+
+Le document doit contenir :
+
+📝 Titre : MON RAPPORT DE TRAVAIL
+📅 Date : 2026
+👤 Auteur : votre nom
+📄 Une courte présentation de votre activité.
+
+Ensuite :
+
+🔹 enregistrer le document ;
+🔹 lui donner un nom clair ;
+🔹 choisir un emplacement facile à retrouver.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ 9. CORRECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Une réalisation correcte doit comporter :
+
+☑️ un nouveau document ;
+☑️ un titre ;
+☑️ une date ;
+☑️ le nom de l'auteur ;
+☑️ une présentation ;
+☑️ un nom de fichier significatif ;
+☑️ un enregistrement dans un emplacement connu.
+
+Exemple de nom :
+
+📄 Mon_Rapport_de_Travail_2026
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🛠️ 10. CAS PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🏢 Vous travaillez dans une organisation et devez préparer
+un rapport mensuel.
+
+Vous devez créer un document contenant :
+
+📌 Nom de l'organisation
+📌 Mois concerné
+📌 Nom du responsable
+📌 Activités réalisées
+📌 Résultats obtenus
+📌 Difficultés rencontrées
+📌 Recommandations
+
+🎯 Objectif :
+
+Produire un document propre, organisé et facilement identifiable.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 11. TRAVAIL PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créez un rapport d'une page.
+
+Il doit contenir :
+
+1️⃣ Un titre principal.
+2️⃣ La date.
+3️⃣ Votre nom.
+4️⃣ Une introduction.
+5️⃣ Trois activités réalisées.
+6️⃣ Un résultat pour chaque activité.
+7️⃣ Une conclusion.
+
+💾 Enregistrez le fichier sous :
+
+Rapport_Pratiquе_Word_2026
+
+Puis vérifiez que vous pouvez retrouver le document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎯 12. MINI-PROJET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📋 Projet : créer votre premier rapport professionnel.
+
+Votre rapport doit comporter :
+
+🏷️ Page de titre
+📝 Introduction
+📚 Présentation du travail
+📊 Résultats
+💡 Difficultés
+✅ Conclusion
+
+📁 Nom conseillé :
+
+Mini_Projet_Rapport_2026
+
+🎯 Compétence finale :
+
+Vous devez être capable de créer, nommer, enregistrer et
+retrouver correctement un document Word.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧠 13. À RETENIR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📄 Nouveau document → commencer un nouveau travail.
+
+📋 Modèle → utiliser une structure déjà préparée.
+
+🏷️ Nom clair → retrouver facilement le fichier.
+
+📁 Bon emplacement → éviter de perdre le document.
+
+💾 Enregistrer régulièrement → protéger son travail.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 CONTENU D'ORIGINE CONSERVÉ
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+MODULE 3 — CRÉER UN NOUVEAU DOCUMENT
+
+Objectif
+Savoir créer un document vierge.
+
+Cours
+Un nouveau document peut être créé à partir d'un document vierge ou d'un modèle.
+Après création, il est important de l'enregistrer avec un nom clair.
+
+Exemple
+Créer un document nommé Rapport_Activite_2026.
+
+Exercice
+Créer un nouveau document et lui donner un nom significatif.
+
+Correction
+Le document doit être créé puis enregistré dans un emplacement facilement
+accessible avec une extension compatible avec Word.
+
+Cas pratique
+Préparer un rapport mensuel.
+
+Travail pratique
+Créer une page de rapport avec titre, date et auteur.

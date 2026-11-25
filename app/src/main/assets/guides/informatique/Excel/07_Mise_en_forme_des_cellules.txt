@@ -1,0 +1,178 @@
+📘 CONTENU PÉDAGOGIQUE ENRICHI
+
+🎯 OBJECTIF
+Comprendre et savoir utiliser « Mise en forme des cellules » dans Microsoft Excel afin de réaliser des travaux professionnels, scolaires et personnels.
+
+📚 1. COURS
+
+Dans Excel, le thème « Mise en forme des cellules » permet de travailler avec les données, les cellules, les tableaux, les formules ou la présentation des informations.
+
+📌 Excel fonctionne principalement avec :
+• les lignes et colonnes ;
+• les cellules ;
+• les feuilles ;
+• les tableaux ;
+• les formules et fonctions ;
+• les graphiques ;
+• la mise en forme.
+
+🎯 L'objectif est de comprendre le principe, puis de l'appliquer sur un véritable fichier Excel.
+
+🔢 Logique générale :
+Données → Organisation → Calcul/traitement → Vérification → Présentation → Enregistrement
+
+
+🧭 2. MÉTHODE PAS À PAS
+
+1️⃣ Ouvrez Microsoft Excel.
+2️⃣ Créez un nouveau classeur ou ouvrez un classeur existant.
+3️⃣ Identifiez les données nécessaires.
+4️⃣ Appliquez la technique « Mise en forme des cellules ».
+5️⃣ Vérifiez le résultat.
+6️⃣ Corrigez les erreurs éventuelles.
+7️⃣ Enregistrez le classeur.
+8️⃣ Contrôlez le résultat final avant de le partager ou de l'imprimer.
+
+
+💡 3. EXEMPLE
+
+📊 EXEMPLE
+
+Supposons que vous devez préparer un tableau de gestion contenant :
+• Produit
+• Quantité
+• Prix unitaire
+• Montant
+• Total
+
+Vous appliquez « Mise en forme des cellules » pour améliorer le traitement ou la présentation du tableau.
+
+Résultat attendu :
+Données saisies → traitement correct → résultat vérifié → tableau professionnel.
+
+
+✏️ 4. EXERCICE
+
+Exercice 1 :
+Expliquez avec vos propres mots le principe de « Mise en forme des cellules ».
+
+Exercice 2 :
+Réalisez une petite activité pratique utilisant « Mise en forme des cellules ».
+
+Exercice 3 :
+Donnez un exemple concret dans votre domaine de travail.
+
+Exercice 4 :
+Identifiez deux erreurs qu'un débutant pourrait commettre.
+
+Exercice 5 :
+Expliquez comment vérifier que le résultat obtenu est correct.
+
+✅ 5. CORRECTION
+
+Correction 1 :
+Il faut définir clairement le principe de « Mise en forme des cellules » et expliquer son utilité.
+
+Correction 2 :
+L'activité doit être réalisée étape par étape, puis vérifiée.
+
+Correction 3 :
+L'exemple doit correspondre à une situation réelle.
+
+Correction 4 :
+Les erreurs doivent être identifiées puis corrigées.
+
+Correction 5 :
+Le résultat doit être comparé à l'objectif initial.
+
+🛠️ 6. CAS PRATIQUE
+
+Situation :
+Vous êtes chargé de réaliser une tâche professionnelle utilisant « Mise en forme des cellules ».
+
+Travail demandé :
+1. Analyser le besoin.
+2. Préparer les informations.
+3. Réaliser l'opération.
+4. Vérifier le résultat.
+5. Corriger les erreurs.
+6. Présenter le résultat final.
+
+🧪 7. TRAVAIL PRATIQUE
+
+Réalisez vous-même une activité complète sur votre téléphone ou ordinateur selon le module.
+
+📋 À vérifier :
+☐ J'ai compris le principe.
+☐ J'ai suivi les étapes.
+☐ J'ai obtenu un résultat.
+☐ J'ai vérifié le résultat.
+☐ J'ai corrigé mes erreurs.
+☐ J'ai enregistré mon travail.
+
+🎯 8. MINI-PROJET
+
+Créez un petit projet réel utilisant « Mise en forme des cellules ».
+
+Le projet doit contenir :
+• un objectif ;
+• une préparation ;
+• une réalisation ;
+• un contrôle ;
+• un résultat final ;
+• une courte conclusion.
+
+🧠 9. À RETENIR
+
+⭐ Comprendre avant d'exécuter.
+⭐ Suivre les étapes dans l'ordre.
+⭐ Vérifier le résultat.
+⭐ Corriger les erreurs.
+⭐ Pratiquer régulièrement.
+⭐ Utiliser la technique dans une situation réelle.
+
+📌 CONTENU D'ORIGINE CONSERVÉ
+
+MODULE — 07 Mise en forme des cellules
+
+OBJECTIF
+Comprendre et appliquer les fonctionnalités de Microsoft Excel correspondant
+à ce module.
+
+COURS
+Microsoft Excel permet d'organiser des données dans des cellules, lignes
+et colonnes, d'effectuer des calculs, d'analyser des informations et de
+présenter les résultats sous forme de tableaux ou graphiques.
+
+EXEMPLE
+Créer un tableau contenant :
+Produit | Quantité | Prix unitaire | Total
+
+Le total d'une ligne peut être calculé avec :
+Quantité × Prix unitaire.
+
+EXERCICE
+Créer un tableau de cinq produits, saisir les quantités et les prix,
+puis calculer les résultats demandés dans le module.
+
+CORRECTION
+Vérifier que les données sont placées dans les bonnes cellules et que
+les formules produisent les résultats attendus. Les calculs doivent
+être réalisés avec des formules plutôt qu'en recopiant manuellement
+les résultats.
+
+CAS PRATIQUE
+Construire un petit tableau de gestion d'activité permettant de suivre
+les ventes, les dépenses ou les stocks.
+
+TRAVAIL PRATIQUE
+Créer un fichier Excel organisé avec un titre, des données correctement
+formatées, des calculs et une présentation claire.
+
+À RETENIR
+Une bonne feuille Excel doit être organisée, lisible et utiliser les
+formules adaptées aux données.
+
+PROJET
+Les compétences de ce module seront réutilisées dans le projet final
+Microsoft Excel.

@@ -1,0 +1,168 @@
+📘 MODULE 2 — INTERFACE DE WORD
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 OBJECTIF
+
+À la fin de ce module, vous devez être capable de :
+
+🔹 reconnaître les principales parties de l'interface de Word ;
+🔹 expliquer le rôle de chaque partie ;
+🔹 retrouver rapidement une commande ;
+🔹 utiliser l'interface pour effectuer une tâche simple.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📚 1. COURS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+💡 L'interface de Microsoft Word regroupe les différentes zones
+et commandes permettant de travailler efficacement sur un document.
+
+Les principales parties sont :
+
+🏷️ Barre de titre → affiche le nom du document.
+🎛️ Ruban → regroupe les principales commandes.
+📑 Onglets → organisent les commandes par catégories.
+📝 Zone de travail → endroit où le document est écrit.
+📏 Règles → permettent de régler les marges et les retraits.
+↕️ Barres de défilement → permettent de se déplacer dans le document.
+📊 Barre d'état → affiche des informations sur le document.
+
+📐 SCHÉMA SIMPLIFIÉ
+
+┌─────────────────────────────────────┐
+│ 🏷️ BARRE DE TITRE                  │
+├─────────────────────────────────────┤
+│ 📑 ACCUEIL │ INSERTION │ AFFICHAGE │
+├─────────────────────────────────────┤
+│ 🎛️ RUBAN — COMMANDES              │
+├─────────────────────────────────────┤
+│ 📏 RÈGLE                            │
+│                                     │
+│          📝 ZONE DE TRAVAIL         │
+│                                     │
+│                                     │
+├─────────────────────────────────────┤
+│ 📊 BARRE D'ÉTAT                    │
+└─────────────────────────────────────┘
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧭 2. COMMENT REPÉRER UNE COMMANDE ?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Exemple : mettre un titre en gras.
+
+1️⃣ Sélectionner le titre.
+2️⃣ Ouvrir l'onglet 📑 Accueil.
+3️⃣ Repérer la commande **Gras**.
+4️⃣ Appuyer sur **G** ou l'icône correspondante.
+5️⃣ Vérifier que le titre est maintenant en gras.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💡 3. EXEMPLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Pour modifier la police et l'alignement :
+
+➡️ Sélectionner le texte.
+➡️ Aller dans 📑 Accueil.
+➡️ Choisir la police.
+➡️ Choisir la taille.
+➡️ Choisir l'alignement.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✏️ 4. EXERCICE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Identifier au moins cinq éléments de l'interface et expliquer
+le rôle de chacun.
+
+🎯 Travail demandé :
+
+☐ Barre de titre
+☐ Ruban
+☐ Onglets
+☐ Zone de travail
+☐ Règle
+☐ Barre d'état
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ 5. CORRECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✔️ Barre de titre : nom du document.
+✔️ Ruban : commandes disponibles.
+✔️ Zone de travail : endroit où le document est écrit.
+✔️ Règle : réglage des marges et retraits.
+✔️ Barre d'état : informations sur le document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🛠️ 6. CAS PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Ouvrir Word et retrouver les commandes nécessaires pour mettre
+un titre en gras.
+
+Procédure :
+
+1️⃣ Ouvrir Word.
+2️⃣ Écrire un titre.
+3️⃣ Sélectionner le titre.
+4️⃣ Ouvrir 📑 Accueil.
+5️⃣ Choisir **Gras**.
+6️⃣ Vérifier le résultat.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 7. TRAVAIL PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créer un document et utiliser au moins cinq commandes différentes.
+
+Par exemple :
+
+📝 écrire un texte ;
+🔠 modifier la police ;
+🔢 modifier la taille ;
+🎨 modifier la mise en forme ;
+↔️ modifier l'alignement.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧠 8. À RETENIR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⭐ L'interface de Word contient plusieurs zones spécialisées.
+
+⭐ Chaque zone possède un rôle précis.
+
+⭐ Connaître l'interface permet de travailler plus rapidement.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 CONTENU D'ORIGINE CONSERVÉ
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+MODULE 2 — INTERFACE DE WORD
+
+Objectif
+Identifier les principales parties de l'interface de Word.
+
+Cours
+L'interface comprend notamment la barre de titre, le ruban, les onglets,
+la zone de travail, les règles, les barres de défilement et la barre d'état.
+
+Exemple
+Repérer l'onglet Accueil pour modifier la police et l'alignement.
+
+Exercice
+Identifier cinq éléments de l'interface et expliquer leur rôle.
+
+Correction
+Barre de titre : nom du document.
+Ruban : commandes disponibles.
+Zone de travail : endroit où le document est écrit.
+Règle : réglage des marges et retraits.
+Barre d'état : informations sur le document.
+
+Cas pratique
+Ouvrir Word et retrouver les commandes nécessaires pour mettre un titre en gras.
+
+Travail pratique
+Créer un document et utiliser au moins cinq commandes différentes.

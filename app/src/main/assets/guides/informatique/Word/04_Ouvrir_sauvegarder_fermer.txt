@@ -1,0 +1,370 @@
+📘 MODULE 4 — OUVRIR, ENREGISTRER ET FERMER UN DOCUMENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 OBJECTIF
+
+À la fin de ce module, vous devez être capable de :
+
+🔹 ouvrir un document Word existant ;
+🔹 enregistrer les modifications ;
+🔹 utiliser « Enregistrer sous » pour créer une nouvelle copie ;
+🔹 fermer correctement un document ;
+🔹 distinguer les différentes opérations sur un fichier.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📚 1. COURS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+💡 Lorsque vous travaillez avec Word, quatre opérations sont
+essentielles :
+
+📂 OUVRIR
+→ accéder à un document existant.
+
+💾 ENREGISTRER
+→ conserver les modifications effectuées sur le document.
+
+📝 ENREGISTRER SOUS
+→ créer une nouvelle version du document avec un autre nom
+ou dans un autre emplacement.
+
+❌ FERMER
+→ quitter le document actuellement ouvert.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📐 2. SCHÉMA DU TRAVAIL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        📂 OUVRIR
+            ↓
+       📝 MODIFIER
+            ↓
+       💾 ENREGISTRER
+            ↓
+      📄 DOCUMENT MIS À JOUR
+            │
+            ├───────────────┐
+            ↓               ↓
+     📝 ENREGISTRER      ❌ FERMER
+           SOUS
+            ↓
+      📄 NOUVELLE COPIE
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📂 3. OUVRIR UN DOCUMENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Pour ouvrir un document existant :
+
+1️⃣ Ouvrir Microsoft Word.
+
+2️⃣ Choisir l'option permettant d'ouvrir un document.
+
+3️⃣ Rechercher le dossier dans lequel le fichier est enregistré.
+
+4️⃣ Sélectionner le document.
+
+5️⃣ Ouvrir le fichier.
+
+6️⃣ Vérifier que le bon document est affiché.
+
+💡 Exemple :
+
+📁 Documents
+   ↓
+📄 Rapport_Activite_2026
+   ↓
+🖥️ Ouverture dans Word
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💾 4. ENREGISTRER LES MODIFICATIONS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Lorsque vous modifiez un document déjà enregistré, vous devez
+enregistrer les changements afin de les conserver.
+
+Exemple :
+
+📄 Rapport
+   ↓
+✏️ Ajouter une nouvelle information
+   ↓
+💾 Enregistrer
+   ↓
+✅ Modification conservée
+
+⚠️ Attention :
+
+Si vous fermez le document sans enregistrer les dernières
+modifications, celles-ci peuvent être perdues.
+
+💡 Bonne habitude :
+
+💾 Enregistrez régulièrement pendant votre travail.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📝 5. « ENREGISTRER » ET « ENREGISTRER SOUS »
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Ces deux commandes sont différentes.
+
+💾 ENREGISTRER
+
+Utilisez cette commande lorsque vous souhaitez conserver
+les modifications dans le fichier actuel.
+
+Exemple :
+
+📄 Rapport_2026
+   ↓
+✏️ Modification
+   ↓
+💾 Enregistrer
+   ↓
+📄 Rapport_2026 mis à jour
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📝 ENREGISTRER SOUS
+
+Cette commande permet de créer une nouvelle copie.
+
+Exemple :
+
+📄 Rapport_2026
+   ↓
+📝 Enregistrer sous
+   ↓
+📄 Rapport_2026_V2
+   ↓
+✅ Deux versions existent
+
+Ainsi, le document original peut être conservé.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🔄 6. POURQUOI CRÉER UNE COPIE ?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Avant une modification importante, il peut être utile de créer
+une copie de sécurité.
+
+Exemple :
+
+📄 Rapport_Final
+        ↓
+📝 Enregistrer sous
+        ↓
+📄 Rapport_Final_Avant_Modification
+
+Puis vous pouvez travailler sur la nouvelle version.
+
+💡 Avantage :
+
+Si une modification ne convient pas, l'ancienne version reste
+disponible.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ 7. FERMER UN DOCUMENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Lorsque le travail est terminé :
+
+1️⃣ Enregistrer les dernières modifications.
+
+2️⃣ Vérifier que le document est correctement sauvegardé.
+
+3️⃣ Fermer le document.
+
+4️⃣ Si Word demande confirmation pour enregistrer, vérifier
+les modifications avant de choisir l'action appropriée.
+
+⚠️ Ne fermez pas précipitamment un document contenant un travail
+non enregistré.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💡 8. EXEMPLE COMPLET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 Situation :
+
+Vous avez reçu un rapport nommé :
+
+📄 Rapport_Mensuel.docx
+
+Vous devez le modifier sans détruire la version originale.
+
+Étapes :
+
+1️⃣ Ouvrir Rapport_Mensuel.docx.
+2️⃣ Lire le contenu.
+3️⃣ Faire les modifications.
+4️⃣ Choisir « Enregistrer sous ».
+5️⃣ Donner le nouveau nom :
+
+📄 Rapport_Mensuel_V2.docx
+
+6️⃣ Enregistrer.
+7️⃣ Vérifier les deux fichiers.
+8️⃣ Fermer le document.
+
+Résultat :
+
+📄 Rapport_Mensuel.docx
+   → version originale
+
+📄 Rapport_Mensuel_V2.docx
+   → nouvelle version
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✏️ 9. EXERCICE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 Travail demandé :
+
+1️⃣ Créer un document Word.
+
+2️⃣ Écrire :
+
+MON PREMIER DOCUMENT
+
+3️⃣ Enregistrer le fichier sous :
+
+📄 Exercice_Word_01
+
+4️⃣ Ajouter une deuxième phrase.
+
+5️⃣ Enregistrer les modifications.
+
+6️⃣ Utiliser ensuite « Enregistrer sous » pour créer :
+
+📄 Exercice_Word_01_V2
+
+7️⃣ Fermer le document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ 10. CORRECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Une réalisation correcte doit contenir :
+
+☑️ le document original ;
+☑️ la première sauvegarde ;
+☑️ la modification ;
+☑️ une nouvelle version ;
+☑️ les deux fichiers accessibles.
+
+La différence doit être comprise :
+
+💾 Enregistrer
+→ modifie le fichier actuel.
+
+📝 Enregistrer sous
+→ crée une nouvelle version ou copie.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🛠️ 11. CAS PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🏢 Vous préparez un rapport professionnel.
+
+La première version est :
+
+📄 Rapport_Projet.docx
+
+Avant d'effectuer une modification importante, créez :
+
+📄 Rapport_Projet_Avant_Modification.docx
+
+Effectuez ensuite les changements sur la nouvelle version.
+
+🎯 Objectif :
+
+Pouvoir revenir à l'ancienne version si nécessaire.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 12. TRAVAIL PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créez un document contenant :
+
+📌 Un titre
+📌 Une date
+📌 Votre nom
+📌 Une courte présentation
+📌 Trois informations importantes
+
+Puis :
+
+1️⃣ Enregistrez la première version.
+2️⃣ Ajoutez deux nouvelles informations.
+3️⃣ Enregistrez.
+4️⃣ Créez une copie avec « Enregistrer sous ».
+5️⃣ Fermez le document.
+6️⃣ Rouvrez les deux versions.
+
+🎯 Vérifiez que les versions sont bien différentes.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎯 13. MINI-PROJET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📋 Projet : gérer les versions d'un rapport.
+
+Créer :
+
+📄 Rapport_V1
+📄 Rapport_V2
+📄 Rapport_Final
+
+Chaque version doit représenter une étape différente
+du travail.
+
+🎯 Compétence finale :
+
+Vous devez savoir ouvrir, modifier, enregistrer, créer une copie
+et fermer correctement un document Word.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧠 14. À RETENIR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📂 Ouvrir
+→ accéder à un document existant.
+
+💾 Enregistrer
+→ conserver les modifications dans le fichier actuel.
+
+📝 Enregistrer sous
+→ créer une nouvelle copie ou version.
+
+❌ Fermer
+→ quitter le document.
+
+⭐ Bonne pratique :
+Toujours enregistrer avant de fermer un document important.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 CONTENU D'ORIGINE CONSERVÉ
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+MODULE 4 — OUVRIR, SAUVEGARDER ET FERMER
+
+Objectif
+Gérer correctement les fichiers Word.
+
+Cours
+Ouvrir permet d'accéder à un document existant. Enregistrer conserve les
+modifications. Enregistrer sous permet de créer une nouvelle copie sous un
+autre nom.
+
+Exercice
+Créer un document, l'enregistrer, le modifier puis sauvegarder les modifications.
+
+Correction
+Le fichier final doit contenir les dernières modifications.
+
+Cas pratique
+Créer une copie d'un rapport avant de modifier son contenu.
+
+Travail pratique
+Produire deux versions d'un même document.

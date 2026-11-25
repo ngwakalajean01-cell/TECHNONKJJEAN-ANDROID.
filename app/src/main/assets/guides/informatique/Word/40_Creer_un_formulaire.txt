@@ -1,0 +1,117 @@
+📘 MODULE 40 — CRÉER UN FORMULAIRE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 OBJECTIF
+
+Créer un formulaire permettant de recueillir des informations.
+
+À la fin de ce module, vous devez pouvoir appliquer cette compétence
+dans un document Word réel.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📚 1. COURS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Un formulaire peut contenir des champs comme nom, téléphone, adresse, date et choix. Une présentation claire facilite son remplissage.
+
+💡 Cette compétence doit toujours être utilisée pour améliorer
+la clarté, la lisibilité et l'organisation du document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧭 2. MÉTHODE PAS À PAS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1️⃣ Définir les informations. 2️⃣ Créer les champs. 3️⃣ Organiser les sections. 4️⃣ Ajouter les consignes. 5️⃣ Tester le formulaire.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💡 3. EXEMPLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Exemple professionnel :
+
+🏷️ TITRE
+→ présentation claire
+
+📝 CONTENU
+→ informations organisées
+
+🎯 RÉSULTAT
+→ document lisible et cohérent
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✏️ 4. EXERCICE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créez un formulaire d'inscription avec cinq informations.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ 5. CORRECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Chaque champ doit être clairement identifié.
+
+☑️ Vérifier la lisibilité.
+☑️ Vérifier la mise en page.
+☑️ Vérifier que toutes les informations demandées sont présentes.
+☑️ Enregistrer le document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🛠️ 6. CAS PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créez une fiche d'inscription pour une formation.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 7. TRAVAIL PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Réalisez maintenant un document complet en utilisant cette compétence.
+
+1️⃣ Créez un nouveau document.
+2️⃣ Appliquez la technique étudiée.
+3️⃣ Ajoutez un titre et des informations réelles ou fictives.
+4️⃣ Vérifiez la présentation.
+5️⃣ Enregistrez le fichier.
+6️⃣ Relisez le résultat.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎯 8. MINI-PROJET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Réalisez un formulaire complet prêt à imprimer.
+
+Le document final doit être :
+
+☑️ clair ;
+☑️ lisible ;
+☑️ bien organisé ;
+☑️ professionnel ;
+☑️ correctement enregistré.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧠 9. À RETENIR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⭐ Comprendre la fonction avant de l'utiliser.
+⭐ Travailler étape par étape.
+⭐ Vérifier le résultat après chaque modification.
+⭐ Toujours enregistrer son travail.
+⭐ Relire le document avant de l'imprimer ou de le partager.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 CONTENU D'ORIGINE CONSERVÉ
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+MODULE 40 — CRÉER UN FORMULAIRE
+
+Objectif
+Créer un document permettant de recueillir des informations.
+
+Exemple
+Nom, téléphone, adresse, activité, signature.
+
+Exercice
+Créer un formulaire d'inscription.
+
+Correction
+Chaque information demandée doit avoir un espace prévu pour la réponse.

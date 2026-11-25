@@ -1,0 +1,391 @@
+📘 MODULE 6 — COPIER, COUPER ET COLLER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 OBJECTIF
+
+À la fin de ce module, vous devez être capable de :
+
+🔹 copier du texte ;
+🔹 couper du texte ;
+🔹 coller du contenu à un nouvel emplacement ;
+🔹 comprendre la différence entre copier et couper ;
+🔹 utiliser les raccourcis clavier ;
+🔹 reproduire rapidement une information ;
+🔹 déplacer une information sans la retaper.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📚 1. COURS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+💡 Les commandes Copier, Couper et Coller permettent de travailler
+plus rapidement avec du texte et d'autres éléments.
+
+📋 COPIER
+→ conserve l'original et crée une copie.
+
+✂️ COUPER
+→ retire la sélection de son emplacement pour pouvoir la déplacer.
+
+📌 COLLER
+→ insère le contenu copié ou coupé à l'endroit choisi.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📐 2. SCHÉMA : COPIER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📄 TEXTE ORIGINAL
+      │
+      ↓
+📋 COPIER
+      │
+      ↓
+📍 NOUVEL EMPLACEMENT
+      │
+      ↓
+📌 COLLER
+
+Résultat :
+
+📄 ORIGINAL
++
+📄 COPIE
+
+✅ L'original reste à son emplacement.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✂️ 3. SCHÉMA : COUPER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📄 TEXTE ORIGINAL
+      │
+      ↓
+✂️ COUPER
+      │
+      ↓
+📍 NOUVEL EMPLACEMENT
+      │
+      ↓
+📌 COLLER
+
+Résultat :
+
+📍 ANCIEN EMPLACEMENT → vide
+📍 NOUVEL EMPLACEMENT → contenu déplacé
+
+✅ Le contenu change d'emplacement.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🆚 4. COPIER OU COUPER ?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📋 COPIER
+
+Utilisez Copier lorsque vous voulez conserver le texte original
+et créer une ou plusieurs copies.
+
+Exemple :
+
+📍 Adresse originale
+      ↓
+📋 Copier
+      ↓
+📌 Coller dans Lettre 1
+      ↓
+📌 Coller dans Lettre 2
+
+➡️ L'adresse originale reste disponible.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✂️ COUPER
+
+Utilisez Couper lorsque vous voulez déplacer un contenu.
+
+Exemple :
+
+📄 Paragraphe en haut
+      ↓
+✂️ Couper
+      ↓
+📍 Fin du document
+      ↓
+📌 Coller
+
+➡️ Le paragraphe change de place.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+⌨️ 5. RACCOURCIS CLAVIER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Sur de nombreux systèmes, les raccourcis suivants sont utilisés :
+
+📋 Copier
+Ctrl + C
+
+✂️ Couper
+Ctrl + X
+
+📌 Coller
+Ctrl + V
+
+↩️ Annuler une action
+Ctrl + Z
+
+🔁 Rétablir une action
+Ctrl + Y
+
+💡 Ces raccourcis permettent de travailler rapidement
+sans rechercher chaque commande dans les menus.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧭 6. COMMENT COPIER UN TEXTE ?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1️⃣ Sélectionner le texte.
+
+2️⃣ Choisir 📋 Copier.
+
+3️⃣ Placer le curseur à l'endroit souhaité.
+
+4️⃣ Choisir 📌 Coller.
+
+5️⃣ Vérifier le résultat.
+
+Exemple :
+
+Avant :
+
+📄 Bonjour Monsieur,
+
+Après copie :
+
+📄 Bonjour Monsieur,
+
+📄 Bonjour Monsieur,
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✂️ 7. COMMENT DÉPLACER UN TEXTE ?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1️⃣ Sélectionner le texte.
+
+2️⃣ Choisir ✂️ Couper.
+
+3️⃣ Placer le curseur au nouvel emplacement.
+
+4️⃣ Choisir 📌 Coller.
+
+5️⃣ Vérifier que le texte a bien changé de place.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💡 8. EXEMPLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 Situation :
+
+Vous avez une adresse qui doit apparaître dans plusieurs lettres.
+
+Adresse :
+
+TECHNONKJJEAN
+Kinshasa
+RDC
+
+Au lieu de retaper l'adresse plusieurs fois :
+
+1️⃣ Sélectionner l'adresse.
+2️⃣ 📋 Copier.
+3️⃣ Ouvrir la première lettre.
+4️⃣ 📌 Coller.
+5️⃣ Ouvrir la deuxième lettre.
+6️⃣ 📌 Coller.
+
+✅ Résultat :
+
+Vous gagnez du temps et réduisez les erreurs de saisie.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+⚠️ 9. ERREURS À ÉVITER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+❌ Copier sans sélectionner correctement le texte.
+
+❌ Couper un passage par erreur.
+
+❌ Coller au mauvais endroit.
+
+❌ Oublier de vérifier le résultat.
+
+❌ Retaper plusieurs fois une information déjà disponible.
+
+💡 Avant de couper un long passage, vérifiez toujours
+la sélection.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✏️ 10. EXERCICE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 Travail demandé :
+
+1️⃣ Créer un document.
+
+2️⃣ Écrire un paragraphe de cinq lignes.
+
+3️⃣ Sélectionner le paragraphe.
+
+4️⃣ Le copier.
+
+5️⃣ Le coller deux fois sous le texte original.
+
+6️⃣ Vérifier que l'original est toujours présent.
+
+7️⃣ Sélectionner ensuite une des copies.
+
+8️⃣ La couper.
+
+9️⃣ La coller à la fin du document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ 11. CORRECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Le résultat doit montrer :
+
+📄 Paragraphe original
+📄 Copie 1
+📄 Copie 2
+
+Après le déplacement d'une copie :
+
+📄 Paragraphe original
+📄 Copie restante
+📍 Paragraphe déplacé à son nouvel emplacement
+
+🎯 Vérification :
+
+☑️ l'original est toujours présent ;
+☑️ une copie a été créée ;
+☑️ le contenu déplacé se trouve au nouvel emplacement.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🛠️ 12. CAS PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🏢 Vous devez préparer plusieurs lettres administratives.
+
+Chaque lettre doit contenir la même adresse.
+
+Au lieu de retaper l'adresse :
+
+📋 Copier
+   ↓
+📌 Coller
+   ↓
+📄 Lettre 1
+
+📌 Coller
+   ↓
+📄 Lettre 2
+
+📌 Coller
+   ↓
+📄 Lettre 3
+
+🎯 Objectif :
+
+Gagner du temps tout en conservant une présentation identique.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 13. TRAVAIL PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créez un document contenant :
+
+🏷️ un titre ;
+📍 une adresse ;
+📝 trois paragraphes.
+
+Effectuez ensuite :
+
+1️⃣ Copier l'adresse.
+2️⃣ Coller l'adresse sous le premier paragraphe.
+3️⃣ Coller l'adresse sous le deuxième paragraphe.
+4️⃣ Sélectionner le troisième paragraphe.
+5️⃣ Le couper.
+6️⃣ Le coller à la fin du document.
+
+🎯 Vérifiez la nouvelle organisation du document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎯 14. MINI-PROJET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📋 Projet : préparer une lettre à partir d'informations
+réutilisables.
+
+Créez une lettre contenant :
+
+👤 nom du destinataire ;
+📍 adresse ;
+📅 date ;
+📝 message ;
+✍️ signature.
+
+Puis créez une deuxième lettre.
+
+Utilisez :
+
+📋 Copier pour les informations identiques.
+
+✂️ Couper pour déplacer les informations.
+
+📌 Coller pour les insérer au bon endroit.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧠 15. À RETENIR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📋 COPIER
+→ reproduire sans supprimer l'original.
+
+✂️ COUPER
+→ déplacer un contenu.
+
+📌 COLLER
+→ insérer le contenu copié ou coupé.
+
+⌨️ Ctrl + C
+→ Copier.
+
+⌨️ Ctrl + X
+→ Couper.
+
+⌨️ Ctrl + V
+→ Coller.
+
+⭐ Bonne pratique :
+
+Après chaque opération, vérifiez visuellement le résultat.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 CONTENU D'ORIGINE CONSERVÉ
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+MODULE 6 — COPIER, COUPER ET COLLER
+
+Objectif
+Déplacer et reproduire rapidement des informations.
+
+Cours
+Copier conserve le texte original et crée une copie. Couper déplace le contenu.
+Coller insère le contenu copié ou coupé à l'endroit choisi.
+
+Exercice
+Copier un paragraphe et le placer deux fois dans le document.
+
+Correction
+Le paragraphe original doit rester présent et deux copies supplémentaires
+doivent être insérées.
+
+Cas pratique
+Réutiliser une adresse dans plusieurs lettres.

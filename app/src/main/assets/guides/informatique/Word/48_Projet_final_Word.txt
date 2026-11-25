@@ -1,0 +1,128 @@
+📘 MODULE 48 — PROJET FINAL WORD
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 OBJECTIF
+
+Mettre en pratique l'ensemble des compétences acquises dans Word.
+
+À la fin de ce module, vous devez pouvoir appliquer cette compétence
+dans un document Word réel.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📚 1. COURS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Le projet final consiste à créer un dossier professionnel complet combinant texte, mise en forme, tableaux, images, pagination et export PDF.
+
+💡 Cette compétence doit toujours être utilisée pour améliorer
+la clarté, la lisibilité et l'organisation du document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧭 2. MÉTHODE PAS À PAS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1️⃣ Planifier. 2️⃣ Créer la page de garde. 3️⃣ Ajouter les sections. 4️⃣ Insérer tableau et image. 5️⃣ Ajouter pagination. 6️⃣ Relire. 7️⃣ Exporter en PDF.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💡 3. EXEMPLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Exemple professionnel :
+
+🏷️ TITRE
+→ présentation claire
+
+📝 CONTENU
+→ informations organisées
+
+🎯 RÉSULTAT
+→ document lisible et cohérent
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✏️ 4. EXERCICE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créez un rapport professionnel de plusieurs pages.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ 5. CORRECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Le projet doit être lisible, cohérent, correctement enregistré et exporté.
+
+☑️ Vérifier la lisibilité.
+☑️ Vérifier la mise en page.
+☑️ Vérifier que toutes les informations demandées sont présentes.
+☑️ Enregistrer le document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🛠️ 6. CAS PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Réalisez un rapport sur une activité réelle ou fictive.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 7. TRAVAIL PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Réalisez maintenant un document complet en utilisant cette compétence.
+
+1️⃣ Créez un nouveau document.
+2️⃣ Appliquez la technique étudiée.
+3️⃣ Ajoutez un titre et des informations réelles ou fictives.
+4️⃣ Vérifiez la présentation.
+5️⃣ Enregistrez le fichier.
+6️⃣ Relisez le résultat.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎯 8. MINI-PROJET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 Projet final : produire un document complet prêt à être présenté ou imprimé.
+
+Le document final doit être :
+
+☑️ clair ;
+☑️ lisible ;
+☑️ bien organisé ;
+☑️ professionnel ;
+☑️ correctement enregistré.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧠 9. À RETENIR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⭐ Comprendre la fonction avant de l'utiliser.
+⭐ Travailler étape par étape.
+⭐ Vérifier le résultat après chaque modification.
+⭐ Toujours enregistrer son travail.
+⭐ Relire le document avant de l'imprimer ou de le partager.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 CONTENU D'ORIGINE CONSERVÉ
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+MODULE 48 — PROJET FINAL MICROSOFT WORD
+
+Projet
+Créer un dossier professionnel complet comprenant :
+
+1. Une page de garde.
+2. Une lettre professionnelle.
+3. Un CV.
+4. Un tableau de données.
+5. Une facture.
+6. Un rapport.
+7. Une image correctement positionnée.
+8. Un en-tête et un pied de page.
+9. Une numérotation des pages.
+10. Une table des matières.
+11. Une version finale exportée en PDF.
+
+Critères de réussite
+Le dossier doit être lisible, correctement structuré, cohérent,
+sans erreurs évidentes et prêt à être présenté ou partagé.
+
+Résultat attendu
+L'apprenant doit être capable de produire seul un dossier professionnel
+complet avec Microsoft Word.

@@ -1,0 +1,414 @@
+📘 MODULE 5 — ENTRER ET MODIFIER UN TEXTE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 OBJECTIF
+
+À la fin de ce module, vous devez être capable de :
+
+🔹 saisir correctement du texte ;
+🔹 placer et déplacer le curseur ;
+🔹 sélectionner un mot, une phrase ou un paragraphe ;
+🔹 supprimer du contenu ;
+🔹 corriger une erreur ;
+🔹 déplacer ou remplacer du texte ;
+🔹 vérifier un document avant son utilisation.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📚 1. COURS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+💡 La saisie consiste à écrire du texte dans un document Word.
+
+Pour travailler efficacement, il faut savoir utiliser :
+
+📝 le clavier → pour saisir le texte ;
+🖱️ la souris ou le pavé tactile → pour déplacer le curseur ;
+⌨️ les touches du clavier → pour corriger et modifier ;
+📋 la sélection → pour agir sur une partie précise du texte.
+
+Le curseur indique l'endroit où le prochain caractère sera inséré.
+
+Exemple :
+
+Bonjour| Monsieur
+
+Le symbole | représente ici la position du curseur.
+
+Si vous écrivez « Jean » :
+
+Bonjour Jean| Monsieur
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧭 2. SAISIR UN TEXTE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Pour saisir un texte :
+
+1️⃣ Ouvrir ou créer un document Word.
+
+2️⃣ Cliquer dans la zone de travail.
+
+3️⃣ Vérifier la position du curseur.
+
+4️⃣ Commencer à écrire.
+
+5️⃣ Utiliser la touche Entrée pour commencer un nouveau paragraphe.
+
+6️⃣ Continuer la saisie.
+
+💡 Exemple :
+
+Bonjour Monsieur,
+
+Je vous adresse ce message concernant
+notre activité du mois.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎯 3. DÉPLACER LE CURSEUR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Le curseur peut être déplacé avec :
+
+🖱️ la souris ;
+⌨️ les touches ← ↑ ↓ → ;
+🏠 la touche permettant d'aller au début d'une ligne ;
+🔚 la touche permettant d'aller à la fin d'une ligne.
+
+💡 Avant de modifier un texte, vérifiez toujours la position
+du curseur.
+
+⚠️ Une mauvaise position du curseur peut entraîner une
+modification au mauvais endroit.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📋 4. SÉLECTIONNER DU TEXTE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Pour modifier une partie précise du texte, il faut souvent
+la sélectionner.
+
+On peut sélectionner :
+
+🔹 un mot ;
+🔹 une phrase ;
+🔹 plusieurs lignes ;
+🔹 un paragraphe ;
+🔹 une partie entière du document.
+
+Exemple :
+
+Avant :
+
+Bonjour Monsieur Jean
+
+Si vous sélectionnez « Jean », vous pouvez ensuite le remplacer.
+
+Après :
+
+Bonjour Monsieur Pierre
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✂️ 5. SUPPRIMER DU TEXTE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Pour supprimer un caractère ou un élément :
+
+⬅️ Retour arrière → supprime généralement le caractère situé
+avant le curseur.
+
+➡️ Suppr/Delete → supprime généralement le caractère situé
+après le curseur ou le contenu sélectionné.
+
+Si un texte est sélectionné, une touche de suppression permet
+de supprimer la sélection.
+
+⚠️ Attention :
+
+Avant de supprimer un long passage, vérifiez que la bonne partie
+du texte est sélectionnée.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✏️ 6. CORRIGER UNE ERREUR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Lorsqu'une faute est détectée :
+
+1️⃣ Repérer l'erreur.
+
+2️⃣ Placer le curseur au bon endroit.
+
+3️⃣ Corriger le mot ou sélectionner le mot complet.
+
+4️⃣ Remplacer le contenu incorrect.
+
+5️⃣ Relire la phrase.
+
+💡 Exemple :
+
+❌ Je sui present aujourd'hui.
+
+Correction :
+
+✅ Je suis présent aujourd'hui.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🔄 7. REMPLACER UN TEXTE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Pour remplacer un mot :
+
+1️⃣ Sélectionner le mot incorrect.
+
+2️⃣ Commencer à saisir le nouveau mot.
+
+3️⃣ Vérifier le résultat.
+
+Exemple :
+
+❌ Réunion du lendi.
+
+⬇️
+
+✅ Réunion du lundi.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+↔️ 8. DÉPLACER DU TEXTE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Un passage peut être déplacé vers un autre emplacement.
+
+Méthode générale :
+
+1️⃣ Sélectionner le texte.
+
+2️⃣ Utiliser la commande permettant de couper.
+
+3️⃣ Placer le curseur au nouvel emplacement.
+
+4️⃣ Utiliser la commande permettant de coller.
+
+Schéma :
+
+📋 SÉLECTIONNER
+      ↓
+✂️ COUPER
+      ↓
+📍 NOUVEL EMPLACEMENT
+      ↓
+📋 COLLER
+      ↓
+✅ TEXTE DÉPLACÉ
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📋 9. COPIER SANS SUPPRIMER L'ORIGINAL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Lorsque vous voulez conserver le texte original tout en
+créant une deuxième copie :
+
+1️⃣ Sélectionner le texte.
+2️⃣ Copier.
+3️⃣ Placer le curseur ailleurs.
+4️⃣ Coller.
+
+Exemple :
+
+Texte original
+      ↓
+📋 COPIER
+      ↓
+📍 Nouvel emplacement
+      ↓
+📋 COLLER
+
+Le texte original reste présent.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💡 10. EXEMPLE COMPLET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Texte initial :
+
+Bonjour Monsieu,
+Je vous informe que la reunion aura lieu lendi.
+
+Erreurs :
+
+❌ Monsieu
+❌ reunion
+❌ lendi
+
+Après correction :
+
+✅ Bonjour Monsieur,
+Je vous informe que la réunion aura lieu lundi.
+
+🎯 Travail effectué :
+
+🔎 identifier les erreurs ;
+📍 placer le curseur ;
+✏️ corriger les mots ;
+👀 relire le texte.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✏️ 11. EXERCICE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Saisissez exactement le texte suivant :
+
+« Bonjour Madame,
+
+Je vous informe que notre reunon est prevue pour lendi
+a neuf heures. Merci de votre presence. »
+
+🎯 Le texte contient volontairement trois erreurs.
+
+Votre mission :
+
+1️⃣ Trouver les trois erreurs.
+2️⃣ Les corriger.
+3️⃣ Relire le paragraphe.
+4️⃣ Vérifier que le reste du texte n'a pas été supprimé.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ 12. CORRECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Texte corrigé :
+
+« Bonjour Madame,
+
+Je vous informe que notre réunion est prévue pour lundi
+à neuf heures. Merci de votre présence. »
+
+Corrections :
+
+❌ reunon → ✅ réunion
+❌ prevue → ✅ prévue
+❌ lendi → ✅ lundi
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🛠️ 13. CAS PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📄 Vous recevez une lettre administrative sous forme de brouillon.
+
+La lettre contient :
+
+🔴 fautes de frappe ;
+🔴 mots manquants ;
+🔴 espaces mal placés ;
+🔴 informations à corriger.
+
+Votre travail consiste à :
+
+1️⃣ saisir la lettre dans Word ;
+2️⃣ relire chaque phrase ;
+3️⃣ corriger les erreurs ;
+4️⃣ supprimer les informations inutiles ;
+5️⃣ ajouter les informations manquantes ;
+6️⃣ enregistrer la version corrigée.
+
+🎯 Objectif :
+
+Obtenir un document propre et prêt à être utilisé.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 14. TRAVAIL PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créez un document contenant trois paragraphes.
+
+📌 PARAGRAPHE 1
+Présentez votre nom et votre activité.
+
+📌 PARAGRAPHE 2
+Décrivez une activité réalisée récemment.
+
+📌 PARAGRAPHE 3
+Expliquez votre objectif professionnel.
+
+Ensuite :
+
+🔹 ajoutez volontairement trois erreurs ;
+🔹 relisez le document ;
+🔹 corrigez les erreurs ;
+🔹 déplacez une phrase ;
+🔹 copiez une phrase à un autre endroit ;
+🔹 supprimez une phrase inutile.
+
+🎯 Enregistrez le résultat.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎯 15. MINI-PROJET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📋 Projet : préparer une lettre professionnelle.
+
+La lettre doit contenir :
+
+🏷️ un objet ;
+👤 un destinataire ;
+📝 un message ;
+📅 une date ;
+✍️ une signature.
+
+Pendant la préparation :
+
+☑️ saisir le texte ;
+☑️ corriger les fautes ;
+☑️ déplacer une phrase ;
+☑️ supprimer une information inutile ;
+☑️ relire le document ;
+☑️ enregistrer la version finale.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧠 16. À RETENIR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📝 Saisir → écrire le contenu.
+
+📍 Curseur → indique l'endroit où le texte sera inséré.
+
+📋 Sélectionner → choisir la partie à modifier.
+
+✂️ Couper → retirer temporairement une sélection pour la déplacer.
+
+📋 Copier → créer une copie sans supprimer l'original.
+
+📌 Coller → insérer le contenu copié ou coupé.
+
+✏️ Modifier → corriger ou remplacer le contenu.
+
+👀 Relire → vérifier le résultat final.
+
+⭐ Bonne pratique :
+
+Toujours relire un document avant de l'imprimer, de l'envoyer
+ou de le publier.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 CONTENU D'ORIGINE CONSERVÉ
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+MODULE 5 — ENTRER ET MODIFIER UN TEXTE
+
+Objectif
+Saisir et corriger du texte efficacement.
+
+Cours
+La saisie consiste à placer le curseur et écrire. Le texte peut ensuite être
+sélectionné, supprimé, déplacé ou corrigé.
+
+Exemple
+Saisir une lettre puis corriger les fautes avant l'impression.
+
+Exercice
+Saisir un paragraphe comportant volontairement trois erreurs puis les corriger.
+
+Correction
+Les trois erreurs doivent être identifiées et remplacées sans supprimer
+accidentellement le reste du texte.
+
+Cas pratique
+Corriger une lettre administrative reçue en brouillon.

@@ -1,0 +1,174 @@
+🌐 GUIDE NUMÉRIQUE — MODULE 22
+📘 Authentification et comptes
+
+🎯 OBJECTIF
+À la fin de ce module, l'apprenant doit pouvoir comprendre les comptes utilisateurs et les méthodes d'authentification.
+
+📚 1. COURS
+
+Le numérique regroupe les technologies et les méthodes permettant de créer, traiter, conserver, transmettre et utiliser des informations à l'aide d'appareils électroniques.
+
+Dans ce module, nous allons étudier : comprendre les comptes utilisateurs et les méthodes d'authentification.
+
+🔎 NOTIONS IMPORTANTES
+• Comprendre les termes essentiels du sujet.
+• Identifier les outils concernés.
+• Connaître les bonnes pratiques.
+• Reconnaître les erreurs fréquentes.
+• Savoir appliquer les connaissances dans une situation réelle.
+
+🧭 2. MÉTHODE PAS À PAS
+
+① Lire attentivement le sujet.
+② Identifier l'outil ou la fonction concernée.
+③ Préparer l'appareil ou l'environnement de travail.
+④ Effectuer chaque opération dans l'ordre.
+⑤ Vérifier le résultat obtenu.
+⑥ Corriger les erreurs éventuelles.
+⑦ Enregistrer ou sauvegarder le travail.
+⑧ Répéter l'opération jusqu'à être autonome.
+
+💡 3. EXEMPLE CONCRET
+
+Exemple : une personne souhaite utiliser une technologie numérique pour comprendre les comptes utilisateurs et les méthodes d'authentification.
+
+Elle commence par identifier son besoin, choisit l'outil adapté, réalise les opérations nécessaires, vérifie le résultat puis conserve les informations importantes.
+
+⚠️ Erreur fréquente :
+Faire une opération sans vérifier le résultat.
+
+✅ Bonne pratique :
+Toujours contrôler ce qui a été effectué avant de continuer.
+
+✏️ 4. EXERCICES
+
+Exercice 1 : définir les principaux termes du module.
+
+Exercice 2 : citer au moins trois outils ou technologies liés au sujet.
+
+Exercice 3 : expliquer à quoi servent ces outils.
+
+Exercice 4 : donner deux exemples d'utilisation dans la vie quotidienne.
+
+Exercice 5 : donner deux exemples d'utilisation dans le travail.
+
+Exercice 6 : identifier trois erreurs à éviter.
+
+Exercice 7 : proposer une méthode étape par étape pour réaliser une tâche liée au module.
+
+Exercice 8 : expliquer comment vérifier que le travail a été correctement réalisé.
+
+📝 Travail personnel :
+Décris une situation réelle dans laquelle tu pourrais utiliser les connaissances de ce module.
+
+✅ 5. CORRECTIONS
+
+Correction 1 :
+Les notions importantes doivent être définies avec des mots simples et précis.
+
+Correction 2 :
+Les outils cités doivent réellement correspondre au sujet étudié.
+
+Correction 3 :
+Chaque outil doit être associé à une fonction précise.
+
+Correction 4 :
+Les exemples doivent montrer une utilisation concrète dans la vie quotidienne.
+
+Correction 5 :
+Les exemples professionnels doivent montrer comment le numérique peut faciliter le travail.
+
+Correction 6 :
+Une erreur peut entraîner une perte d'information, une mauvaise manipulation ou un problème de sécurité.
+
+Correction 7 :
+Une bonne méthode respecte un ordre logique : préparation → action → vérification → sauvegarde.
+
+Correction 8 :
+Le résultat doit être contrôlé avant de considérer la tâche comme terminée.
+
+🛠️ 6. CAS PRATIQUE
+
+Situation :
+Tu dois résoudre un problème numérique dans ta vie quotidienne.
+
+Mission :
+1. Identifier le besoin.
+2. Choisir l'outil approprié.
+3. Préparer les informations nécessaires.
+4. Réaliser l'opération.
+5. Vérifier le résultat.
+6. Sauvegarder les informations importantes.
+7. Expliquer à une autre personne comment tu as procédé.
+
+🧪 7. TRAVAIL PRATIQUE
+
+Réalise toi-même une activité correspondant au thème de ce module.
+
+📱 Si tu travailles avec un smartphone :
+• ouvre l'application concernée ;
+• observe les différents boutons et menus ;
+• réalise l'opération ;
+• vérifie le résultat ;
+• prends une note de ce que tu as appris.
+
+💻 Si tu travailles avec un ordinateur :
+• organise ton espace de travail ;
+• réalise l'opération ;
+• sauvegarde ton travail ;
+• vérifie le fichier obtenu.
+
+🎯 8. MINI-PROJET
+
+Réalise une petite activité numérique permettant de démontrer que tu maîtrises le sujet.
+
+Ton mini-projet doit contenir :
+☑ un objectif ;
+☑ les outils utilisés ;
+☑ les étapes réalisées ;
+☑ le résultat obtenu ;
+☑ les difficultés rencontrées ;
+☑ les solutions trouvées.
+
+📊 9. TABLEAU DE SUIVI
+
+Compétence | À apprendre | En cours | Maîtrisée
+Comprendre le sujet | ☐ | ☐ | ☐
+Utiliser l'outil | ☐ | ☐ | ☐
+Réaliser les étapes | ☐ | ☐ | ☐
+Éviter les erreurs | ☐ | ☐ | ☐
+Résoudre un problème | ☐ | ☐ | ☐
+Réaliser le travail pratique | ☐ | ☐ | ☐
+
+🧠 10. À RETENIR
+
+⭐ Comprendre avant d'agir.
+⭐ Utiliser l'outil adapté au besoin.
+⭐ Suivre les étapes dans l'ordre.
+⭐ Vérifier le résultat.
+⭐ Sauvegarder les informations importantes.
+⭐ Protéger ses données.
+⭐ Être responsable dans l'utilisation du numérique.
+
+🏁 TRAVAIL FINAL
+
+Explique avec tes propres mots ce que tu as appris dans ce module.
+
+Ensuite, réalise une activité pratique et présente :
+1. Le problème ou besoin.
+2. La solution choisie.
+3. Les outils utilisés.
+4. Les étapes suivies.
+5. Le résultat obtenu.
+6. Les difficultés rencontrées.
+7. Les solutions appliquées.
+
+🎓 AUTOÉVALUATION
+
+Je peux expliquer le sujet : ☐ Oui ☐ Partiellement ☐ Non
+
+Je peux réaliser la tâche : ☐ Oui ☐ Partiellement ☐ Non
+
+Je peux aider une autre personne : ☐ Oui ☐ Partiellement ☐ Non
+
+🌐 FIN DU MODULE 22

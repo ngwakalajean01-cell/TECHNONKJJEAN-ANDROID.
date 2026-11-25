@@ -1,0 +1,385 @@
+📘 MODULE 10 — INTERLIGNE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 OBJECTIF
+
+À la fin de ce module, vous devez être capable de :
+
+🔹 comprendre ce qu'est l'interligne ;
+🔹 modifier l'espace entre les lignes ;
+🔹 choisir un interligne adapté au document ;
+🔹 améliorer la lisibilité d'un texte ;
+🔹 éviter les espaces excessifs ou insuffisants ;
+🔹 préparer un document administratif propre.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📚 1. QU'EST-CE QUE L'INTERLIGNE ?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📏 L'interligne correspond à l'espace vertical entre
+les lignes d'un même paragraphe.
+
+💡 Il permet de rendre un texte :
+
+👀 plus facile à lire ;
+📐 plus aéré ;
+📝 plus organisé.
+
+Exemple :
+
+Interligne serré :
+Ligne 1
+Ligne 2
+Ligne 3
+
+Interligne plus aéré :
+Ligne 1
+
+Ligne 2
+
+Ligne 3
+
+🎯 Le choix dépend du type de document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📐 2. POURQUOI UTILISER L'INTERLIGNE ?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Un texte trop serré peut être difficile à lire.
+
+Un texte trop espacé peut occuper inutilement beaucoup
+de pages.
+
+⭐ L'objectif est donc de trouver un bon équilibre.
+
+Schéma :
+
+❌ Trop serré
+TexteTexte
+TexteTexte
+TexteTexte
+
+✅ Bien espacé
+Texte texte
+
+Texte texte
+
+Texte texte
+
+❌ Trop espacé
+Texte texte
+
+
+Texte texte
+
+
+Texte texte
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🔢 3. EXEMPLES D'INTERLIGNES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Selon la version de Word et le contexte, on peut rencontrer
+des options comme :
+
+🔹 Simple
+→ espace normal entre les lignes.
+
+🔹 1,15
+→ légèrement plus aéré.
+
+🔹 1,5
+→ texte davantage espacé.
+
+🔹 Double
+→ espace important entre les lignes.
+
+💡 Ces réglages sont des exemples courants. Le choix final
+doit dépendre des consignes et du type de document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📄 4. QUEL INTERLIGNE CHOISIR ?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📝 Texte courant :
+→ un interligne simple ou légèrement augmenté peut convenir.
+
+📚 Rapport :
+→ choisir selon les consignes de l'organisation ou de
+l'établissement.
+
+🎓 Travail académique :
+→ respecter les consignes demandées.
+
+📋 Document administratif :
+→ privilégier une présentation claire et régulière.
+
+✍️ Document à annoter :
+→ un espace plus important peut faciliter les annotations.
+
+⚠️ Il n'existe pas un seul interligne obligatoire pour
+tous les documents.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧭 5. COMMENT MODIFIER L'INTERLIGNE ?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1️⃣ Sélectionner le paragraphe.
+
+2️⃣ Ouvrir les options de paragraphe ou d'espacement.
+
+3️⃣ Rechercher l'option d'interligne.
+
+4️⃣ Choisir la valeur souhaitée.
+
+5️⃣ Observer le résultat.
+
+6️⃣ Comparer avec la présentation précédente.
+
+7️⃣ Conserver le réglage qui respecte les consignes
+et améliore la lecture.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📐 6. INTERLIGNE ET ESPACEMENT DES PARAGRAPHES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⚠️ Il faut distinguer :
+
+📏 l'interligne
+→ espace entre les lignes d'un même paragraphe.
+
+↕️ l'espacement avant/après
+→ espace entre deux paragraphes.
+
+Exemple :
+
+Paragraphe 1
+Ligne 1
+Ligne 2
+
+↕️ espace après
+
+Paragraphe 2
+Ligne 1
+Ligne 2
+
+🎯 Ces deux réglages peuvent être utilisés ensemble.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💡 7. EXEMPLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Texte :
+
+La formation informatique permet de développer
+des compétences utiles dans la vie professionnelle.
+
+Avec un interligne plus confortable, le texte devient
+plus facile à parcourir visuellement.
+
+🎯 Objectif :
+
+Obtenir une page aérée sans créer de grands espaces inutiles.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✏️ 8. EXERCICE 1
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créez un paragraphe de plusieurs lignes.
+
+Utilisez successivement :
+
+1️⃣ interligne simple ;
+
+2️⃣ interligne 1,15 ;
+
+3️⃣ interligne 1,5 ;
+
+4️⃣ interligne double.
+
+👀 Comparez les quatre résultats.
+
+Questions :
+
+🔹 Quel résultat est le plus compact ?
+🔹 Quel résultat est le plus aéré ?
+🔹 Lequel vous semble le plus confortable à lire ?
+🔹 Lequel utilise le plus d'espace ?
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ 9. CORRECTION DE L'EXERCICE 1
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Le résultat dépend du contenu et de la mise en page.
+
+En général :
+
+📏 Simple
+→ compact.
+
+📐 1,15
+→ légèrement plus aéré.
+
+📖 1,5
+→ plus aéré.
+
+📄 Double
+→ très aéré.
+
+🎯 La bonne réponse consiste à choisir un réglage adapté
+aux consignes et à la lisibilité recherchée.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✏️ 10. EXERCICE 2
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créez un petit rapport contenant trois paragraphes.
+
+Appliquez :
+
+📌 paragraphe 1 → interligne simple ;
+
+📌 paragraphe 2 → interligne 1,5 ;
+
+📌 paragraphe 3 → interligne double.
+
+Comparez ensuite la longueur totale du document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🛠️ 11. CAS PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🏢 Vous devez préparer un rapport administratif.
+
+Le rapport contient :
+
+🏷️ un titre ;
+📌 plusieurs sous-titres ;
+📝 plusieurs paragraphes ;
+✍️ une signature.
+
+Votre mission :
+
+🔹 choisir un interligne lisible ;
+🔹 éviter les espaces excessifs ;
+🔹 garder une présentation régulière ;
+🔹 vérifier l'espacement entre les paragraphes ;
+🔹 imprimer ou exporter le document après vérification.
+
+🎯 Résultat attendu :
+
+Un rapport propre, lisible et professionnel.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 12. TRAVAIL PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créez un document intitulé :
+
+🏷️ RAPPORT D'ACTIVITÉ
+
+Ajoutez :
+
+📌 Introduction
+📝 un paragraphe de présentation.
+
+📌 Activités réalisées
+📝 un paragraphe de description.
+
+📌 Résultats
+📝 un paragraphe de conclusion.
+
+Travail demandé :
+
+1️⃣ Choisir une police lisible.
+
+2️⃣ Choisir une taille adaptée.
+
+3️⃣ Régler l'interligne.
+
+4️⃣ Régler l'espacement entre les paragraphes.
+
+5️⃣ Vérifier l'alignement.
+
+6️⃣ Relire le document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎯 13. MINI-PROJET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📋 Projet : créer une page administrative bien espacée.
+
+La page doit contenir :
+
+🏷️ un titre ;
+📌 trois sections ;
+📝 plusieurs paragraphes ;
+✍️ une signature.
+
+Appliquez :
+
+🔹 une hiérarchie de tailles ;
+🔹 un alignement adapté ;
+🔹 un interligne cohérent ;
+🔹 un espacement raisonnable entre les paragraphes.
+
+🎯 Objectif :
+
+Créer un document agréable à lire et professionnel.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+⚠️ 14. ERREURS À ÉVITER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+❌ utiliser un interligne trop serré ;
+
+❌ utiliser un interligne excessivement grand ;
+
+❌ modifier chaque paragraphe avec un réglage différent
+sans raison ;
+
+❌ confondre interligne et espacement entre paragraphes ;
+
+❌ oublier les consignes de présentation ;
+
+❌ sacrifier la lisibilité pour remplir ou réduire artificiellement
+le nombre de pages.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧠 15. À RETENIR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📏 INTERLIGNE
+→ espace vertical entre les lignes d'un paragraphe.
+
+↕️ ESPACEMENT DES PARAGRAPHES
+→ espace avant ou après un paragraphe.
+
+👀 Une bonne mise en page doit rester lisible.
+
+📚 Les rapports et travaux académiques peuvent avoir des
+consignes précises.
+
+⭐ Bonne pratique :
+
+Toujours vérifier les consignes du document avant de choisir
+l'interligne.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 CONTENU D'ORIGINE CONSERVÉ
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+MODULE 10 — INTERLIGNE
+
+Objectif
+Régler l'espacement vertical entre les lignes.
+
+Cours
+L'interligne améliore la lisibilité. Un document administratif doit éviter
+des espaces excessifs ou insuffisants.
+
+Exercice
+Créer un paragraphe avec plusieurs interlignes et comparer le résultat.
+
+Correction
+Choisir l'interligne offrant la meilleure lisibilité.

@@ -1,0 +1,362 @@
+📘 MODULE 8 — POLICES, TAILLES ET COULEURS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 OBJECTIF
+
+À la fin de ce module, vous devez être capable de :
+
+🔹 choisir une police adaptée ;
+🔹 modifier la taille des caractères ;
+🔹 créer une hiérarchie entre titre, sous-titre et texte ;
+🔹 utiliser les couleurs de manière lisible ;
+🔹 créer une présentation claire et professionnelle.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📚 1. COURS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+💡 La police, la taille et la couleur influencent directement
+la lisibilité et la présentation d'un document.
+
+🔤 POLICE
+→ définit l'apparence des caractères.
+
+🔠 TAILLE
+→ définit la grandeur du texte.
+
+🎨 COULEUR
+→ permet de différencier ou mettre en évidence certaines
+informations.
+
+Une bonne présentation doit rester :
+
+👀 lisible ;
+📐 organisée ;
+🎯 cohérente ;
+🧹 simple.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📐 2. SCHÉMA DE LA HIÉRARCHIE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🏷️ TITRE PRINCIPAL
+        ↓
+     GRAND
+        ↓
+📌 SOUS-TITRE
+        ↓
+    MOYEN
+        ↓
+📝 TEXTE COURANT
+        ↓
+      NORMAL
+
+Exemple :
+
+🏷️ RAPPORT D'ACTIVITÉ
+        ↓
+📌 Activités réalisées
+        ↓
+📝 Les activités du mois sont présentées ci-dessous.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🔤 3. CHOISIR UNE POLICE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Une police doit être facile à lire.
+
+💡 Avant de choisir une police, posez-vous ces questions :
+
+🔹 Est-elle facile à lire ?
+🔹 Les lettres sont-elles suffisamment distinctes ?
+🔹 Convient-elle au type de document ?
+🔹 Est-elle utilisée de manière cohérente ?
+
+📄 Pour un document professionnel, évitez de mélanger trop
+de polices différentes.
+
+⭐ Bonne pratique :
+
+Utiliser une police principale et, si nécessaire, une deuxième
+police pour certains éléments particuliers.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🔠 4. CHOISIR LA TAILLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+La taille permet de créer une hiérarchie visuelle.
+
+Exemple :
+
+🏷️ TITRE
+18 points
+
+📌 SOUS-TITRE
+14 points
+
+📝 TEXTE COURANT
+11 ou 12 points
+
+💡 Ces valeurs sont des exemples de mise en page.
+La taille réelle peut être adaptée au document, au support
+et à la police utilisée.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎨 5. UTILISER LES COULEURS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Les couleurs peuvent servir à :
+
+🔴 attirer l'attention ;
+🟢 indiquer une validation ;
+🔵 identifier une information ;
+🟠 signaler une attention particulière.
+
+⚠️ Une couleur doit rester suffisamment contrastée avec
+l'arrière-plan.
+
+❌ Évitez :
+
+🌈 trop de couleurs différentes ;
+🎨 des couleurs difficiles à lire ;
+🟡 du texte clair sur un fond clair ;
+🔴 des couleurs utilisées sans signification.
+
+✅ Préférez :
+
+🎨 quelques couleurs cohérentes ;
+👀 un contraste suffisant ;
+📐 une présentation régulière.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧭 6. COMMENT MODIFIER UNE POLICE ?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1️⃣ Sélectionner le texte.
+
+2️⃣ Ouvrir la liste des polices.
+
+3️⃣ Choisir la police souhaitée.
+
+4️⃣ Observer le résultat.
+
+5️⃣ Vérifier que le texte reste lisible.
+
+6️⃣ Appliquer la même logique aux autres parties
+du document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🔠 7. COMMENT MODIFIER LA TAILLE ?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1️⃣ Sélectionner le texte.
+
+2️⃣ Choisir la taille.
+
+3️⃣ Vérifier l'équilibre avec les autres éléments.
+
+4️⃣ Corriger si le texte est trop grand ou trop petit.
+
+💡 Exemple :
+
+🏷️ Titre → 18 points
+📌 Sous-titre → 14 points
+📝 Texte → 11 ou 12 points
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎨 8. COMMENT MODIFIER LA COULEUR ?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1️⃣ Sélectionner le texte.
+
+2️⃣ Ouvrir l'outil de couleur du texte.
+
+3️⃣ Choisir une couleur suffisamment lisible.
+
+4️⃣ Vérifier le contraste.
+
+5️⃣ Relire le document.
+
+🎯 La couleur doit aider le lecteur, pas le distraire.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💡 9. EXEMPLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créons une petite page professionnelle :
+
+🏷️ RAPPORT D'ACTIVITÉ
+→ grande taille et mise en évidence.
+
+📌 Activités du mois
+→ taille intermédiaire.
+
+📝 Les principales activités réalisées pendant le mois
+sont présentées dans cette section.
+→ texte courant.
+
+🎨 Une couleur peut être utilisée pour le titre ou
+une information importante.
+
+Résultat recherché :
+
+👀 lecture facile
++
+📐 organisation claire
++
+🎯 informations hiérarchisées
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✏️ 10. EXERCICE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créez une page contenant :
+
+🏷️ TITRE PRINCIPAL
+📌 SOUS-TITRE 1
+📝 Texte courant
+
+📌 SOUS-TITRE 2
+📝 Texte courant
+
+Travail demandé :
+
+1️⃣ Choisir une police lisible.
+2️⃣ Donner une taille plus grande au titre.
+3️⃣ Donner une taille intermédiaire aux sous-titres.
+4️⃣ Garder une taille normale pour le texte.
+5️⃣ Utiliser une couleur pour le titre.
+6️⃣ Vérifier la lisibilité.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ 11. CORRECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+La page doit présenter trois niveaux clairement visibles :
+
+🏷️ Niveau 1 → titre principal.
+
+📌 Niveau 2 → sous-titres.
+
+📝 Niveau 3 → texte courant.
+
+🎯 Vérification :
+
+☑️ le titre est identifiable ;
+☑️ les sous-titres sont distincts ;
+☑️ le texte reste facile à lire ;
+☑️ les couleurs ne gênent pas la lecture ;
+☑️ les tailles sont cohérentes.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🛠️ 12. CAS PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🏢 Vous devez préparer un rapport pour une organisation.
+
+Le rapport contient :
+
+🏷️ titre du rapport ;
+📌 noms des différentes sections ;
+📝 contenu de chaque section ;
+⚠️ informations importantes.
+
+Votre mission :
+
+🔹 créer une hiérarchie claire ;
+🔹 utiliser une police lisible ;
+🔹 différencier les tailles ;
+🔹 utiliser quelques couleurs cohérentes ;
+🔹 conserver une présentation professionnelle.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 13. TRAVAIL PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créez une page intitulée :
+
+🏷️ MON RAPPORT PROFESSIONNEL
+
+Ajoutez trois sections :
+
+📌 1. PRÉSENTATION
+📌 2. ACTIVITÉS
+📌 3. RÉSULTATS
+
+Ajoutez un paragraphe sous chaque section.
+
+Puis :
+
+🔹 choisissez une police ;
+🔹 appliquez une taille au titre ;
+🔹 appliquez une autre taille aux sous-titres ;
+🔹 utilisez une couleur pour le titre ;
+🔹 vérifiez le contraste ;
+🔹 relisez toute la page.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎯 14. MINI-PROJET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📋 Projet : créer une page de présentation professionnelle.
+
+La page doit contenir :
+
+🏷️ un titre ;
+📌 trois sous-titres ;
+📝 plusieurs paragraphes ;
+🎨 une couleur principale ;
+🔠 plusieurs niveaux de taille.
+
+🎯 Objectif :
+
+Obtenir une page organisée, lisible et équilibrée.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧠 15. À RETENIR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🔤 Police
+→ apparence des caractères.
+
+🔠 Taille
+→ grandeur du texte.
+
+🎨 Couleur
+→ mise en évidence et organisation visuelle.
+
+🏷️ Titre
+→ doit être facilement identifiable.
+
+📌 Sous-titre
+→ organise les différentes parties.
+
+📝 Texte courant
+→ doit rester confortable à lire.
+
+⭐ Bonne pratique :
+
+La présentation doit servir le contenu. Une page très colorée
+ou avec trop de polices peut devenir plus difficile à lire.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 CONTENU D'ORIGINE CONSERVÉ
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+MODULE 8 — POLICES, TAILLES ET COULEURS
+
+Objectif
+Choisir une présentation lisible et professionnelle.
+
+Cours
+Une police adaptée améliore la lecture. Les titres peuvent être plus grands
+que le texte courant. Les couleurs doivent rester sobres et lisibles.
+
+Exemple
+Titre 18 points, sous-titre 14 points, texte courant 11 ou 12 points.
+
+Exercice
+Créer une page avec trois niveaux de texte.
+
+Correction
+Chaque niveau doit être visuellement identifiable.

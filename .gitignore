@@ -1,0 +1,60 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+.studio/
+
+# ===== PROTECTION DES CONFIGURATIONS ET SECRETS =====
+**/local.properties
+**/google-services.json
+key.properties
+**/key.properties
+secrets.properties
+**/secrets.properties
+.env
+.env.*
+**/.env
+**/.env.*
+
+# ===== CLES ET CERTIFICATS DE SIGNATURE =====
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+
+# ===== FICHIERS GENERES ET COMPILATIONS =====
+**/.gradle/
+**/build/
+*.apk
+*.aab
+
+# ===== SAUVEGARDES ET DONNEES LOCALES =====
+SAUVEGARDES/
+**/SAUVEGARDES/
+
+# ===== FICHIERS LOCAUX SUPPLEMENTAIRES =====
+.kotlin/
+build.log
+
+# ===== SCRIPTS DE MODIFICATION LOCALE A CONSERVER SUR LE TELEPHONE =====
+add_flow.py
+fix_contact_message.py
+patch_navigation.py
+reorganize.py
+replace_clientapp.py
+
+# ===== ANCIENNES VERSIONS DE MAINACTIVITY A CONSERVER LOCALEMENT =====
+/app/src/main/java/com/technonkjjean/app/MainActivity.kt.*
+/app/src/main/java/com/technonkjjean/app/MainActivity.*.kt
+
+# Sauvegardes locales de MainActivity a ne jamais transferer
+/app/src/main/java/com/technonkjjean/app/MainActivity.backup*
+/app/src/main/java/com/technonkjjean/app/MainActivity.*.bak

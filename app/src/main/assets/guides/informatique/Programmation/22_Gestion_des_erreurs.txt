@@ -1,0 +1,179 @@
+📘 CONTENU PÉDAGOGIQUE ENRICHI
+
+🎯 OBJECTIF
+Comprendre le principe de « Gestion des erreurs » en programmation et savoir l'appliquer dans un petit programme.
+
+📚 1. COURS
+
+La programmation consiste à donner des instructions précises à un ordinateur.
+
+💻 Les notions fondamentales comprennent :
+• variables ;
+• types de données ;
+• conditions ;
+• boucles ;
+• fonctions ;
+• listes/tableaux ;
+• entrées et sorties ;
+• erreurs et débogage.
+
+🎯 Le thème « Gestion des erreurs » doit être compris à la fois théoriquement et pratiquement.
+
+🧠 Méthode :
+Problème → analyse → algorithme → code → test → correction → résultat.
+
+
+🧭 2. MÉTHODE PAS À PAS
+
+1️⃣ Définissez le problème.
+2️⃣ Identifiez les données d'entrée.
+3️⃣ Déterminez le résultat attendu.
+4️⃣ Écrivez les étapes de résolution.
+5️⃣ Implémentez « Gestion des erreurs » dans le code.
+6️⃣ Exécutez le programme.
+7️⃣ Analysez les erreurs.
+8️⃣ Corrigez puis testez de nouveau.
+
+
+💡 3. EXEMPLE
+
+💻 EXEMPLE
+
+Problème : créer un petit programme utilisant « Gestion des erreurs ».
+
+Entrée → traitement → résultat
+
+Test 1 : donnée normale
+Test 2 : donnée différente
+Test 3 : donnée incorrecte
+
+Le programme doit produire un résultat compréhensible et gérer correctement les erreurs prévues.
+
+
+✏️ 4. EXERCICE
+
+Exercice 1 :
+Expliquez avec vos propres mots le principe de « Gestion des erreurs ».
+
+Exercice 2 :
+Réalisez une petite activité pratique utilisant « Gestion des erreurs ».
+
+Exercice 3 :
+Donnez un exemple concret dans votre domaine de travail.
+
+Exercice 4 :
+Identifiez deux erreurs qu'un débutant pourrait commettre.
+
+Exercice 5 :
+Expliquez comment vérifier que le résultat obtenu est correct.
+
+✅ 5. CORRECTION
+
+Correction 1 :
+Il faut définir clairement le principe de « Gestion des erreurs » et expliquer son utilité.
+
+Correction 2 :
+L'activité doit être réalisée étape par étape, puis vérifiée.
+
+Correction 3 :
+L'exemple doit correspondre à une situation réelle.
+
+Correction 4 :
+Les erreurs doivent être identifiées puis corrigées.
+
+Correction 5 :
+Le résultat doit être comparé à l'objectif initial.
+
+🛠️ 6. CAS PRATIQUE
+
+Situation :
+Vous êtes chargé de réaliser une tâche professionnelle utilisant « Gestion des erreurs ».
+
+Travail demandé :
+1. Analyser le besoin.
+2. Préparer les informations.
+3. Réaliser l'opération.
+4. Vérifier le résultat.
+5. Corriger les erreurs.
+6. Présenter le résultat final.
+
+🧪 7. TRAVAIL PRATIQUE
+
+Réalisez vous-même une activité complète sur votre téléphone ou ordinateur selon le module.
+
+📋 À vérifier :
+☐ J'ai compris le principe.
+☐ J'ai suivi les étapes.
+☐ J'ai obtenu un résultat.
+☐ J'ai vérifié le résultat.
+☐ J'ai corrigé mes erreurs.
+☐ J'ai enregistré mon travail.
+
+🎯 8. MINI-PROJET
+
+Créez un petit projet réel utilisant « Gestion des erreurs ».
+
+Le projet doit contenir :
+• un objectif ;
+• une préparation ;
+• une réalisation ;
+• un contrôle ;
+• un résultat final ;
+• une courte conclusion.
+
+🧠 9. À RETENIR
+
+⭐ Comprendre avant d'exécuter.
+⭐ Suivre les étapes dans l'ordre.
+⭐ Vérifier le résultat.
+⭐ Corriger les erreurs.
+⭐ Pratiquer régulièrement.
+⭐ Utiliser la technique dans une situation réelle.
+
+📌 CONTENU D'ORIGINE CONSERVÉ
+
+MODULE — 22 Gestion des erreurs
+
+OBJECTIF
+Comprendre et appliquer les principes de programmation correspondant
+à ce module.
+
+COURS
+La programmation consiste à donner à un ordinateur une suite d'instructions
+permettant de résoudre un problème. Un programme utilise notamment des
+variables, conditions, boucles, fonctions et structures de données.
+
+EXEMPLE
+Une variable peut contenir une valeur :
+
+age = 20
+
+Une condition peut ensuite vérifier cette valeur avant d'exécuter
+une instruction.
+
+EXERCICE
+Écrire un petit programme correspondant à l'objectif du module.
+Identifier les données d'entrée, le traitement et le résultat attendu.
+
+CORRECTION
+Vérifier que le programme produit le résultat demandé et que les instructions
+sont organisées correctement.
+
+CAS PRATIQUE
+Résoudre un problème concret : calcul, classement, gestion de données,
+automatisation ou création d'une petite application.
+
+TRAVAIL PRATIQUE
+Créer le programme, le tester avec plusieurs valeurs et corriger les erreurs.
+
+BONNES PRATIQUES
+Utiliser des noms de variables compréhensibles, organiser le code,
+commenter les parties importantes et tester régulièrement.
+
+À RETENIR
+Un bon programme doit être compréhensible, testable, organisé et adapté
+au problème qu'il doit résoudre.
+
+PROJET
+Les compétences de ce module seront réutilisées dans le projet final
+de programmation.

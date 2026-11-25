@@ -1,0 +1,206 @@
+📘 MODULE 1 — DÉCOUVRIR MICROSOFT WORD
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 OBJECTIF
+
+À la fin de ce module, vous devez être capable de :
+
+🔹 expliquer ce qu'est Microsoft Word ;
+🔹 reconnaître son rôle dans le traitement de texte ;
+🔹 identifier les principaux usages de Word ;
+🔹 créer un premier document simple ;
+🔹 enregistrer et exporter un document en PDF.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📚 1. COURS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+💡 Microsoft Word est un logiciel de traitement de texte.
+
+Il permet notamment de :
+
+📝 créer des documents ;
+✏️ modifier un texte ;
+🎨 mettre en forme un document ;
+🖨️ imprimer un document ;
+📄 exporter un document en PDF.
+
+Word peut être utilisé pour créer :
+
+📨 des lettres ;
+📄 des rapports ;
+📋 des CV ;
+🧾 des factures ;
+🎓 des travaux scolaires ;
+📜 des certificats ;
+🏢 des documents administratifs.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧭 2. COMMENT UTILISER WORD ?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Étape 1️⃣
+➡️ Ouvrir Microsoft Word.
+
+Étape 2️⃣
+➡️ Choisir un nouveau document vierge.
+
+Étape 3️⃣
+➡️ Saisir le texte à l'aide du clavier.
+
+Étape 4️⃣
+➡️ Mettre le texte en forme si nécessaire.
+
+Étape 5️⃣
+➡️ Enregistrer le document.
+
+Étape 6️⃣
+➡️ Exporter le document en PDF si nécessaire.
+
+📌 Schéma simple :
+
+OUVRIR WORD
+     ↓
+NOUVEAU DOCUMENT
+     ↓
+ÉCRIRE LE TEXTE
+     ↓
+METTRE EN FORME
+     ↓
+💾 ENREGISTRER
+     ↓
+📄 EXPORTER EN PDF
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💡 3. EXEMPLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créer une lettre professionnelle contenant :
+
+📌 un titre ;
+📝 plusieurs paragraphes ;
+📅 une date ;
+✍️ une signature.
+
+Exemple de structure :
+
+        LETTRE PROFESSIONNELLE
+        ──────────────────────
+
+Objet : Demande d'information
+
+Madame, Monsieur,
+
+Je vous adresse cette lettre afin de solliciter
+les informations nécessaires concernant votre service.
+
+Je vous remercie pour votre attention.
+
+                    Fait à Kinshasa, le ............
+
+                    Signature
+                    Nom et prénom
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✏️ 4. EXERCICE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créer un document contenant :
+
+1️⃣ Un titre.
+2️⃣ Deux paragraphes.
+3️⃣ Une date.
+4️⃣ Une signature.
+
+🎯 Consigne :
+Le document doit être propre, lisible et correctement organisé.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ 5. CORRECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Le document doit comporter :
+
+✔️ un titre clairement visible ;
+✔️ deux paragraphes séparés ;
+✔️ une date ;
+✔️ une signature placée à la fin.
+
+📌 Vérification :
+
+☐ Titre présent
+☐ Deux paragraphes présents
+☐ Date présente
+☐ Signature présente
+☐ Document enregistré
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🛠️ 6. CAS PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créer une demande officielle adressée à une administration.
+
+La demande doit contenir :
+
+📌 le nom du destinataire ;
+📌 l'objet ;
+📝 le contenu de la demande ;
+📅 la date ;
+✍️ la signature.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 7. TRAVAIL PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Réaliser le document complet dans Word.
+
+Puis :
+
+1️⃣ Enregistrer le document.
+2️⃣ Vérifier son contenu.
+3️⃣ Corriger les éventuelles erreurs.
+4️⃣ Exporter le document au format PDF.
+5️⃣ Ouvrir le PDF pour vérifier le résultat.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎯 8. MINI-PROJET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créer une lettre professionnelle complète destinée
+à une administration de votre choix.
+
+Le document doit contenir :
+
+📄 un titre ;
+📌 un objet ;
+📝 au moins trois paragraphes ;
+📅 une date ;
+✍️ une signature.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧠 À RETENIR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⭐ Word est un logiciel de traitement de texte.
+
+⭐ Il permet de créer, modifier et mettre en forme
+des documents.
+
+⭐ Il permet également d'enregistrer, imprimer
+et exporter des documents en PDF.
+
+📌 Formule à retenir :
+
+WORD
+↓
+📝 CRÉER
+↓
+✏️ MODIFIER
+↓
+🎨 METTRE EN FORME
+↓
+💾 ENREGISTRER
+↓
+📄 EXPORTER
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

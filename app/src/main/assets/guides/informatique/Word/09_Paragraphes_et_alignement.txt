@@ -1,0 +1,433 @@
+📘 MODULE 9 — PARAGRAPHES ET ALIGNEMENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 OBJECTIF
+
+À la fin de ce module, vous devez être capable de :
+
+🔹 comprendre ce qu'est un paragraphe ;
+🔹 créer et organiser des paragraphes ;
+🔹 aligner un texte à gauche ;
+🔹 centrer un texte ;
+🔹 aligner un texte à droite ;
+🔹 justifier un texte ;
+🔹 choisir l'alignement adapté à chaque situation ;
+🔹 présenter un document propre et professionnel.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📚 1. QU'EST-CE QU'UN PARAGRAPHE ?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📝 Un paragraphe est un ensemble de phrases regroupées
+autour d'une même idée.
+
+Dans Word, appuyer sur la touche :
+
+↵ ENTRÉE
+
+permet généralement de commencer un nouveau paragraphe.
+
+💡 Exemple :
+
+Premier paragraphe :
+Je présente mon activité professionnelle.
+
+Deuxième paragraphe :
+Je présente ensuite les résultats obtenus.
+
+Chaque partie constitue un paragraphe différent.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📐 2. LES QUATRE TYPES D'ALIGNEMENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Word propose principalement quatre alignements :
+
+⬅️ ALIGNÉ À GAUCHE
+Le texte commence du côté gauche.
+
+↔️ CENTRÉ
+Le texte est placé au milieu.
+
+➡️ ALIGNÉ À DROITE
+Le texte se termine du côté droit.
+
+📄 JUSTIFIÉ
+Le texte est réparti entre les deux marges.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧭 3. SCHÉMA DES ALIGNEMENTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⬅️ GAUCHE
+
+Je suis un texte aligné à gauche.
+Je commence au même endroit à gauche.
+
+        ↔️ CENTRÉ
+
+          Je suis un texte centré.
+          Je suis placé au milieu.
+
+➡️ DROITE
+
+             Je suis aligné à droite.
+             Je termine vers la marge droite.
+
+📄 JUSTIFIÉ
+
+Je suis un paragraphe justifié. Le texte est réparti
+de manière régulière entre la marge gauche et la marge droite.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+⬅️ 4. ALIGNEMENT À GAUCHE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+L'alignement à gauche est très courant.
+
+Il convient notamment :
+
+📄 aux textes courants ;
+✉️ aux lettres ;
+📝 aux notes ;
+📋 aux informations générales.
+
+💡 Exemple :
+
+Nom : Jean Ngwakala
+Profession : Technicien
+Ville : Kinshasa
+
+🎯 Le bord gauche du texte reste régulièrement aligné.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+↔️ 5. ALIGNEMENT CENTRÉ
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Le texte centré est placé au milieu de la page.
+
+Il peut être utilisé pour :
+
+🏷️ les titres ;
+🎓 les diplômes ;
+📜 certaines invitations ;
+🎉 certaines affiches.
+
+💡 Exemple :
+
+          RAPPORT D'ACTIVITÉ
+
+          ANNÉE 2026
+
+⚠️ Évitez de centrer de longs paragraphes si cela rend
+la lecture difficile.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+➡️ 6. ALIGNEMENT À DROITE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+L'alignement à droite place le texte contre la marge droite.
+
+Il peut être utilisé pour :
+
+📅 une date ;
+✍️ une signature ;
+📍 certaines informations ;
+📄 des éléments particuliers d'un document.
+
+💡 Exemple :
+
+Kinshasa, le 2 octobre 2026
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📄 7. ALIGNEMENT JUSTIFIÉ
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Le texte justifié est aligné sur les marges gauche et droite.
+
+Il est souvent utilisé dans :
+
+📚 les rapports ;
+📖 les documents longs ;
+📄 les mémoires ;
+📝 les documents professionnels.
+
+💡 Exemple :
+
+Un paragraphe justifié présente ses lignes de manière
+régulière entre la marge gauche et la marge droite.
+
+⭐ Dans un rapport, le texte justifié peut donner une
+présentation structurée et régulière.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧭 8. COMMENT ALIGNER UN PARAGRAPHE ?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1️⃣ Sélectionner le paragraphe.
+
+2️⃣ Aller dans les commandes d'alignement.
+
+3️⃣ Choisir :
+
+⬅️ gauche
+↔️ centré
+➡️ droite
+📄 justifié
+
+4️⃣ Observer le résultat.
+
+5️⃣ Vérifier que l'alignement correspond au type de contenu.
+
+💡 Il est également possible d'appliquer l'alignement
+à plusieurs paragraphes en les sélectionnant ensemble.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+⌨️ 9. RACCOURCIS CLAVIER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Dans Microsoft Word, les raccourcis courants sont :
+
+⬅️ Ctrl + L
+→ aligner à gauche.
+
+↔️ Ctrl + E
+→ centrer.
+
+➡️ Ctrl + R
+→ aligner à droite.
+
+📄 Ctrl + J
+→ justifier.
+
+⭐ Astuce :
+
+Mémoriser ces raccourcis permet de travailler plus rapidement.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💡 10. EXEMPLE COMPLET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Imaginons un document professionnel.
+
+🏷️ TITRE
+→ centré.
+
+📅 DATE
+→ alignée à droite.
+
+📝 INTRODUCTION
+→ alignée à gauche ou selon le style du document.
+
+📄 CORPS DU RAPPORT
+→ souvent justifié.
+
+✍️ SIGNATURE
+→ peut être placée à droite ou selon la présentation
+souhaitée.
+
+Schéma :
+
+        🏷️ TITRE
+           ↔️
+
+                         📅 DATE
+                            ➡️
+
+📝 Introduction
+⬅️
+
+📄 Corps du rapport
+→ JUSTIFIÉ ←
+
+                         ✍️ Signature
+                              ➡️
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✏️ 11. EXERCICE 1
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créez quatre paragraphes contenant chacun deux phrases.
+
+Paragraphe 1 :
+⬅️ appliquer l'alignement à gauche.
+
+Paragraphe 2 :
+↔️ appliquer l'alignement centré.
+
+Paragraphe 3 :
+➡️ appliquer l'alignement à droite.
+
+Paragraphe 4 :
+📄 appliquer l'alignement justifié.
+
+🎯 Objectif :
+
+Observer visuellement la différence entre les quatre
+alignements.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ 12. CORRECTION DE L'EXERCICE 1
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+☑️ Paragraphe 1 → gauche.
+
+☑️ Paragraphe 2 → centré.
+
+☑️ Paragraphe 3 → droite.
+
+☑️ Paragraphe 4 → justifié.
+
+🎯 Chaque paragraphe doit respecter l'alignement demandé.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✏️ 13. EXERCICE 2
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créez le document suivant :
+
+🏷️ RAPPORT DE TRAVAIL
+
+📅 Kinshasa, le 2 octobre 2026
+
+📝 Introduction
+
+Le présent document présente les principales activités
+réalisées pendant la période concernée.
+
+✍️ Jean Ngwakala
+
+Travail demandé :
+
+1️⃣ Centrer le titre.
+2️⃣ Aligner la date à droite.
+3️⃣ Présenter le texte de manière lisible.
+4️⃣ Placer la signature selon une présentation cohérente.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🛠️ 14. CAS PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🏢 Vous devez préparer un rapport pour une organisation.
+
+Le document contient :
+
+🏷️ un titre ;
+📅 une date ;
+📝 plusieurs paragraphes ;
+✍️ une signature.
+
+Votre mission :
+
+🔹 centrer le titre ;
+🔹 placer correctement la date ;
+🔹 organiser les paragraphes ;
+🔹 utiliser un alignement adapté ;
+🔹 vérifier que l'ensemble est propre.
+
+🎯 Résultat attendu :
+
+Un document facile à lire et professionnel.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 15. TRAVAIL PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créez un rapport intitulé :
+
+🏷️ RAPPORT D'ACTIVITÉ
+
+Ajoutez :
+
+📅 une date ;
+
+📌 trois sous-titres ;
+
+📝 trois paragraphes ;
+
+✍️ votre nom.
+
+Appliquez :
+
+↔️ centrage au titre ;
+
+➡️ alignement à droite à la date ;
+
+📄 justification aux paragraphes ;
+
+✍️ alignement adapté à votre nom.
+
+Puis relisez tout le document.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎯 16. MINI-PROJET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📋 Projet : créer une page professionnelle complète.
+
+La page doit contenir :
+
+🏷️ un titre ;
+📅 une date ;
+📌 deux ou trois sections ;
+📝 plusieurs paragraphes ;
+✍️ une signature.
+
+Utilisez au minimum :
+
+↔️ un texte centré ;
+
+➡️ un texte à droite ;
+
+⬅️ un texte à gauche ;
+
+📄 un texte justifié.
+
+🎯 Objectif :
+
+Démontrer que vous savez choisir et appliquer les
+différents alignements.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧠 17. À RETENIR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⬅️ Gauche
+→ adapté au texte courant et à de nombreuses informations.
+
+↔️ Centré
+→ souvent utilisé pour les titres et certains éléments
+de présentation.
+
+➡️ Droite
+→ utile pour les dates, signatures et informations
+particulières.
+
+📄 Justifié
+→ souvent utilisé pour les rapports et documents longs.
+
+⭐ Bonne pratique :
+
+L'alignement doit améliorer la lecture et l'organisation
+du document. Il ne faut pas utiliser un alignement simplement
+pour décorer la page.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 CONTENU D'ORIGINE CONSERVÉ
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+MODULE 9 — PARAGRAPHES ET ALIGNEMENT
+
+Objectif
+Organiser correctement les paragraphes.
+
+Cours
+Word permet l'alignement à gauche, centré, à droite et justifié.
+L'alignement justifié est souvent utilisé dans les rapports.
+
+Exercice
+Créer quatre paragraphes et appliquer un alignement différent
+à chacun.
+
+Correction
+Chaque paragraphe doit respecter l'alignement demandé.

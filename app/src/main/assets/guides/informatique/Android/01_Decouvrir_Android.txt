@@ -1,0 +1,177 @@
+📘 CONTENU PÉDAGOGIQUE ENRICHI
+
+🎯 OBJECTIF
+Comprendre « Decouvrir Android » dans l'environnement Android et savoir l'utiliser de manière pratique.
+
+📚 1. COURS
+
+Android est un système d'exploitation mobile utilisé notamment sur les smartphones et tablettes.
+
+📱 Un environnement Android comprend notamment :
+• les applications ;
+• les paramètres ;
+• les fichiers ;
+• les permissions ;
+• les comptes ;
+• le stockage ;
+• les connexions réseau ;
+• les mises à jour.
+
+🎯 Le module « Decouvrir Android » explique une fonction ou une technique utile dans cet environnement.
+
+⚠️ Toujours vérifier les permissions demandées par une application et utiliser des sources fiables.
+
+
+🧭 2. MÉTHODE PAS À PAS
+
+1️⃣ Identifiez le besoin.
+2️⃣ Ouvrez le menu Android correspondant.
+3️⃣ Recherchez la fonction « Decouvrir Android ».
+4️⃣ Lisez les informations affichées.
+5️⃣ Effectuez l'action demandée.
+6️⃣ Vérifiez le résultat.
+7️⃣ Revenez en arrière si nécessaire.
+8️⃣ Notez la méthode pour pouvoir la reproduire.
+
+
+💡 3. EXEMPLE
+
+📱 EXEMPLE PRATIQUE
+
+Vous utilisez un téléphone Android pour effectuer une tâche liée à « Decouvrir Android ».
+
+Vous :
+➡️ identifiez le menu ;
+➡️ ouvrez la fonction ;
+➡️ effectuez l'opération ;
+➡️ vérifiez le résultat ;
+➡️ sécurisez les données si nécessaire.
+
+
+✏️ 4. EXERCICE
+
+Exercice 1 :
+Expliquez avec vos propres mots le principe de « Decouvrir Android ».
+
+Exercice 2 :
+Réalisez une petite activité pratique utilisant « Decouvrir Android ».
+
+Exercice 3 :
+Donnez un exemple concret dans votre domaine de travail.
+
+Exercice 4 :
+Identifiez deux erreurs qu'un débutant pourrait commettre.
+
+Exercice 5 :
+Expliquez comment vérifier que le résultat obtenu est correct.
+
+✅ 5. CORRECTION
+
+Correction 1 :
+Il faut définir clairement le principe de « Decouvrir Android » et expliquer son utilité.
+
+Correction 2 :
+L'activité doit être réalisée étape par étape, puis vérifiée.
+
+Correction 3 :
+L'exemple doit correspondre à une situation réelle.
+
+Correction 4 :
+Les erreurs doivent être identifiées puis corrigées.
+
+Correction 5 :
+Le résultat doit être comparé à l'objectif initial.
+
+🛠️ 6. CAS PRATIQUE
+
+Situation :
+Vous êtes chargé de réaliser une tâche professionnelle utilisant « Decouvrir Android ».
+
+Travail demandé :
+1. Analyser le besoin.
+2. Préparer les informations.
+3. Réaliser l'opération.
+4. Vérifier le résultat.
+5. Corriger les erreurs.
+6. Présenter le résultat final.
+
+🧪 7. TRAVAIL PRATIQUE
+
+Réalisez vous-même une activité complète sur votre téléphone ou ordinateur selon le module.
+
+📋 À vérifier :
+☐ J'ai compris le principe.
+☐ J'ai suivi les étapes.
+☐ J'ai obtenu un résultat.
+☐ J'ai vérifié le résultat.
+☐ J'ai corrigé mes erreurs.
+☐ J'ai enregistré mon travail.
+
+🎯 8. MINI-PROJET
+
+Créez un petit projet réel utilisant « Decouvrir Android ».
+
+Le projet doit contenir :
+• un objectif ;
+• une préparation ;
+• une réalisation ;
+• un contrôle ;
+• un résultat final ;
+• une courte conclusion.
+
+🧠 9. À RETENIR
+
+⭐ Comprendre avant d'exécuter.
+⭐ Suivre les étapes dans l'ordre.
+⭐ Vérifier le résultat.
+⭐ Corriger les erreurs.
+⭐ Pratiquer régulièrement.
+⭐ Utiliser la technique dans une situation réelle.
+
+📌 CONTENU D'ORIGINE CONSERVÉ
+
+MODULE — 01 Decouvrir Android
+
+OBJECTIF
+Comprendre et utiliser correctement un smartphone Android dans un contexte
+personnel, éducatif et professionnel.
+
+COURS
+Android est un système d'exploitation mobile utilisé sur de nombreux
+smartphones et tablettes. Il permet d'installer des applications, gérer
+des fichiers, communiquer, accéder à Internet et utiliser différents
+services numériques.
+
+EXEMPLE
+Pour installer une application, ouvrir la boutique d'applications,
+rechercher l'application souhaitée, vérifier son identité et ses
+autorisations, puis procéder à l'installation.
+
+EXERCICE
+Réaliser l'opération correspondant à ce module sur un appareil Android
+et expliquer les étapes suivies.
+
+CORRECTION
+Vérifier que chaque étape a été réalisée dans le bon ordre et que le
+résultat obtenu correspond à l'objectif du module.
+
+CAS PRATIQUE
+Utiliser un smartphone Android pour réaliser une tâche professionnelle :
+communiquer, consulter un document, prendre une photo, envoyer un fichier
+ou rechercher une information.
+
+TRAVAIL PRATIQUE
+Réaliser la tâche de manière autonome puis expliquer la procédure à une
+autre personne.
+
+SÉCURITÉ
+Ne jamais installer une application provenant d'une source inconnue sans
+avoir vérifié son origine et ses autorisations. Ne jamais communiquer
+inutilement ses mots de passe ou codes de sécurité.
+
+À RETENIR
+Un smartphone bien configuré, sauvegardé et sécurisé est un véritable
+outil de travail.
+
+PROJET
+Les compétences de ce module seront utilisées dans le projet final Android.

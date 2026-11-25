@@ -1,0 +1,174 @@
+📘 CONTENU PÉDAGOGIQUE ENRICHI
+
+🎯 OBJECTIF
+Apprendre à utiliser « Inserer des icones » dans Microsoft PowerPoint pour créer des présentations claires, professionnelles et faciles à comprendre.
+
+📚 1. COURS
+
+PowerPoint permet de créer des présentations composées de diapositives.
+
+📌 Une bonne présentation utilise :
+• un titre clair ;
+• des textes courts ;
+• des images pertinentes ;
+• des formes ou graphiques si nécessaire ;
+• une organisation logique ;
+• une présentation lisible.
+
+🎯 Le thème « Inserer des icones » doit être utilisé pour améliorer la qualité de la présentation.
+
+💡 Règle pratique :
+Une idée principale → une diapositive claire → des éléments lisibles.
+
+
+🧭 2. MÉTHODE PAS À PAS
+
+1️⃣ Ouvrez PowerPoint.
+2️⃣ Créez une présentation.
+3️⃣ Ajoutez ou sélectionnez la diapositive concernée.
+4️⃣ Appliquez « Inserer des icones ».
+5️⃣ Vérifiez l'alignement et la lisibilité.
+6️⃣ Utilisez l'aperçu pour contrôler le résultat.
+7️⃣ Enregistrez la présentation.
+8️⃣ Lancez le diaporama pour effectuer une vérification finale.
+
+
+💡 3. EXEMPLE
+
+📽️ EXEMPLE
+
+Vous préparez une présentation sur un projet.
+
+Diapositive 1 : titre du projet
+Diapositive 2 : contexte
+Diapositive 3 : objectifs
+Diapositive 4 : activités
+Diapositive 5 : résultats
+Diapositive 6 : conclusion
+
+Vous appliquez « Inserer des icones » pour rendre la présentation plus claire et professionnelle.
+
+
+✏️ 4. EXERCICE
+
+Exercice 1 :
+Expliquez avec vos propres mots le principe de « Inserer des icones ».
+
+Exercice 2 :
+Réalisez une petite activité pratique utilisant « Inserer des icones ».
+
+Exercice 3 :
+Donnez un exemple concret dans votre domaine de travail.
+
+Exercice 4 :
+Identifiez deux erreurs qu'un débutant pourrait commettre.
+
+Exercice 5 :
+Expliquez comment vérifier que le résultat obtenu est correct.
+
+✅ 5. CORRECTION
+
+Correction 1 :
+Il faut définir clairement le principe de « Inserer des icones » et expliquer son utilité.
+
+Correction 2 :
+L'activité doit être réalisée étape par étape, puis vérifiée.
+
+Correction 3 :
+L'exemple doit correspondre à une situation réelle.
+
+Correction 4 :
+Les erreurs doivent être identifiées puis corrigées.
+
+Correction 5 :
+Le résultat doit être comparé à l'objectif initial.
+
+🛠️ 6. CAS PRATIQUE
+
+Situation :
+Vous êtes chargé de réaliser une tâche professionnelle utilisant « Inserer des icones ».
+
+Travail demandé :
+1. Analyser le besoin.
+2. Préparer les informations.
+3. Réaliser l'opération.
+4. Vérifier le résultat.
+5. Corriger les erreurs.
+6. Présenter le résultat final.
+
+🧪 7. TRAVAIL PRATIQUE
+
+Réalisez vous-même une activité complète sur votre téléphone ou ordinateur selon le module.
+
+📋 À vérifier :
+☐ J'ai compris le principe.
+☐ J'ai suivi les étapes.
+☐ J'ai obtenu un résultat.
+☐ J'ai vérifié le résultat.
+☐ J'ai corrigé mes erreurs.
+☐ J'ai enregistré mon travail.
+
+🎯 8. MINI-PROJET
+
+Créez un petit projet réel utilisant « Inserer des icones ».
+
+Le projet doit contenir :
+• un objectif ;
+• une préparation ;
+• une réalisation ;
+• un contrôle ;
+• un résultat final ;
+• une courte conclusion.
+
+🧠 9. À RETENIR
+
+⭐ Comprendre avant d'exécuter.
+⭐ Suivre les étapes dans l'ordre.
+⭐ Vérifier le résultat.
+⭐ Corriger les erreurs.
+⭐ Pratiquer régulièrement.
+⭐ Utiliser la technique dans une situation réelle.
+
+📌 CONTENU D'ORIGINE CONSERVÉ
+
+MODULE — 13 Inserer des icones
+
+OBJECTIF
+Apprendre à concevoir une présentation claire, structurée et professionnelle
+avec Microsoft PowerPoint.
+
+COURS
+PowerPoint permet de créer des présentations composées de diapositives.
+Une bonne présentation doit utiliser des titres courts, des informations
+lisibles et des éléments visuels adaptés au sujet.
+
+EXEMPLE
+Créer une présentation de cinq diapositives :
+1. Page de titre
+2. Présentation du sujet
+3. Informations principales
+4. Exemple ou illustration
+5. Conclusion et contacts
+
+EXERCICE
+Créer une présentation sur un thème professionnel ou éducatif en appliquant
+la fonctionnalité étudiée dans ce module.
+
+CORRECTION
+La présentation doit être organisée, lisible et cohérente. Les éléments
+doivent être correctement positionnés et les animations utilisées avec
+modération.
+
+CAS PRATIQUE
+Préparer une présentation destinée à être présentée devant un groupe.
+
+TRAVAIL PRATIQUE
+Créer, enregistrer puis présenter le fichier devant un public.
+
+À RETENIR
+Une bonne présentation ne consiste pas à remplir les diapositives de texte.
+Elle doit aider le public à comprendre rapidement le message.
+
+PROJET
+Les compétences de ce module seront réutilisées dans le projet final
+Microsoft PowerPoint.

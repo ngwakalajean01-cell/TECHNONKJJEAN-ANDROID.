@@ -1,0 +1,413 @@
+📘 MODULE 7 — FORMATAGE DU TEXTE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 OBJECTIF
+
+À la fin de ce module, vous devez être capable de :
+
+🔹 modifier la police d'un texte ;
+🔹 modifier la taille des caractères ;
+🔹 utiliser le gras ;
+🔹 utiliser l'italique ;
+🔹 utiliser le soulignement ;
+🔹 modifier la couleur du texte ;
+🔹 mettre certains mots en évidence ;
+🔹 appliquer un formatage uniquement à la partie sélectionnée.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📚 1. COURS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+💡 Le formatage permet d'améliorer la présentation d'un document
+et de rendre les informations plus faciles à lire.
+
+Les principales options sont :
+
+🔤 POLICE
+→ change l'apparence des caractères.
+
+🔠 TAILLE
+→ agrandit ou réduit les caractères.
+
+🅱️ GRAS
+→ rend le texte plus épais et visible.
+
+𝘐 ITALIQUE
+→ incline les caractères.
+
+U̲ SOULIGNEMENT
+→ ajoute une ligne sous le texte.
+
+🎨 COULEUR
+→ change la couleur des caractères.
+
+🖍️ MISE EN ÉVIDENCE
+→ attire l'attention sur une information importante.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📐 2. SCHÉMA DU FORMATAGE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📝 ÉCRIRE LE TEXTE
+        ↓
+📋 SÉLECTIONNER
+        ↓
+┌───────────────────────┐
+│ 🔤 Police             │
+│ 🔠 Taille             │
+│ 🅱️ Gras               │
+│ 𝘐 Italique            │
+│ U̲ Souligné            │
+│ 🎨 Couleur            │
+└───────────────────────┘
+        ↓
+👀 VÉRIFIER
+        ↓
+✅ TEXTE MIS EN FORME
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧭 3. COMMENT FORMATER UN TEXTE ?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Pour appliquer un formatage :
+
+1️⃣ Saisir le texte.
+
+2️⃣ Sélectionner le mot, la phrase ou le paragraphe.
+
+3️⃣ Choisir l'outil de formatage.
+
+4️⃣ Vérifier immédiatement le résultat.
+
+5️⃣ Continuer avec les autres éléments si nécessaire.
+
+⚠️ Important :
+
+Le formatage s'applique généralement à la sélection.
+Vérifiez donc toujours ce qui est sélectionné avant de modifier
+l'apparence du texte.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🅱️ 4. METTRE UN TEXTE EN GRAS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Le gras permet de faire ressortir une information importante.
+
+Exemple :
+
+Texte normal :
+Rapport d'activité
+
+Texte en gras :
+🅱️ RAPPORT D'ACTIVITÉ
+
+🎯 Utilisations :
+
+🏷️ titres ;
+📌 mots importants ;
+⚠️ avertissements ;
+📊 informations essentielles.
+
+Méthode :
+
+1️⃣ Sélectionner le texte.
+2️⃣ Choisir l'option Gras.
+3️⃣ Vérifier le résultat.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+𝘐 5. UTILISER L'ITALIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+L'italique permet de donner une présentation différente au texte.
+
+Exemple :
+
+Normal :
+Information importante.
+
+Italique :
+𝘐 Information importante.
+
+🎯 Utilisations possibles :
+
+💡 remarques ;
+📖 citations ;
+📝 termes à mettre légèrement en évidence.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+U̲ 6. UTILISER LE SOULIGNEMENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Le soulignement ajoute une ligne sous le texte.
+
+Exemple :
+
+U̲ INFORMATION IMPORTANTE
+
+Méthode :
+
+1️⃣ Sélectionner le texte.
+2️⃣ Choisir l'option Souligner.
+3️⃣ Vérifier le résultat.
+
+⚠️ Évitez de souligner trop de texte, car cela peut rendre
+la lecture moins claire.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🔤 7. MODIFIER LA POLICE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+La police détermine l'apparence des caractères.
+
+Exemple :
+
+🔤 Police A
+🔤 Police B
+🔤 Police C
+
+Pour modifier une police :
+
+1️⃣ Sélectionner le texte.
+2️⃣ Ouvrir la liste des polices.
+3️⃣ Choisir une police.
+4️⃣ Vérifier l'apparence.
+
+💡 Pour un document professionnel, privilégiez une police
+simple et facile à lire.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🔠 8. MODIFIER LA TAILLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+La taille détermine la grandeur des caractères.
+
+Exemple :
+
+Petit texte
+Moyen texte
+GRAND TITRE
+
+🎯 Utilisation :
+
+🏷️ Titre → généralement plus grand.
+📌 Sous-titre → taille intermédiaire.
+📝 Texte normal → taille adaptée à la lecture.
+
+Méthode :
+
+1️⃣ Sélectionner le texte.
+2️⃣ Choisir la taille.
+3️⃣ Vérifier la lisibilité.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎨 9. MODIFIER LA COULEUR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+La couleur peut servir à attirer l'attention.
+
+Exemple :
+
+🔴 Alerte
+🟢 Validation
+🔵 Information
+🟠 Attention
+
+⚠️ Ne multipliez pas les couleurs sans raison.
+Une présentation claire reste plus importante que le nombre
+de couleurs utilisées.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🖍️ 10. METTRE UN MOT EN ÉVIDENCE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Pour mettre une information en évidence :
+
+1️⃣ Sélectionner le mot ou la phrase.
+2️⃣ Choisir l'outil d'évidence approprié.
+3️⃣ Vérifier que le texte reste lisible.
+
+Exemple :
+
+📌 IMPORTANT : veuillez vérifier le document avant l'envoi.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💡 11. EXEMPLE COMPLET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Texte initial :
+
+RAPPORT D'ACTIVITÉ
+
+Nous avons réalisé plusieurs activités ce mois-ci.
+La réunion aura lieu lundi.
+
+Formatage possible :
+
+🅱️ RAPPORT D'ACTIVITÉ
+→ titre en gras et plus grand.
+
+𝘐 Nous avons réalisé plusieurs activités ce mois-ci.
+→ remarque ou information secondaire.
+
+📌 La réunion aura lieu lundi.
+→ information importante mise en évidence.
+
+🎯 Objectif :
+
+Créer une hiérarchie visuelle entre les informations.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✏️ 12. EXERCICE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Saisissez le texte suivant :
+
+MON RAPPORT
+
+Activité informatique
+
+La formation commence lundi.
+
+Travail demandé :
+
+1️⃣ Mettre « MON RAPPORT » en gras.
+2️⃣ Agrandir le titre.
+3️⃣ Mettre « Activité informatique » en italique.
+4️⃣ Souligner « formation ».
+5️⃣ Mettre « lundi » en évidence.
+6️⃣ Vérifier que le reste du texte n'est pas modifié.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ 13. CORRECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Le document doit présenter :
+
+🅱️ MON RAPPORT
+→ titre en gras et plus grand.
+
+𝘐 Activité informatique
+→ sous-titre en italique.
+
+La **formation** commence **lundi**.
+→ les éléments demandés doivent être mis en évidence.
+
+🎯 Vérification :
+
+☑️ titre correctement formaté ;
+☑️ sous-titre correctement formaté ;
+☑️ mot « formation » souligné ;
+☑️ mot « lundi » mis en évidence ;
+☑️ texte restant inchangé.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🛠️ 14. CAS PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🏢 Vous préparez un rapport professionnel.
+
+Le document contient plusieurs informations.
+
+Votre mission :
+
+🏷️ mettre les titres en évidence ;
+📌 distinguer les sous-titres ;
+📝 conserver le texte normal facile à lire ;
+⚠️ mettre les avertissements en évidence ;
+🎯 éviter un formatage excessif.
+
+Résultat recherché :
+
+Un document clair, professionnel et facile à parcourir.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 15. TRAVAIL PRATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Créez un document avec :
+
+🏷️ un titre principal ;
+📌 trois sous-titres ;
+📝 trois paragraphes ;
+⚠️ une information importante.
+
+Appliquez :
+
+🔹 une taille différente au titre ;
+🔹 le gras aux sous-titres ;
+🔹 l'italique à une phrase ;
+🔹 le soulignement à un mot ;
+🔹 une couleur à une information importante.
+
+Puis relisez tout le document.
+
+🎯 Objectif :
+
+Obtenir une présentation équilibrée et lisible.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎯 16. MINI-PROJET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📋 Projet : créer une page professionnelle.
+
+La page doit contenir :
+
+🏷️ un titre ;
+📚 des sous-titres ;
+📝 du texte ;
+📌 des informations importantes ;
+⚠️ un avertissement.
+
+Utilisez plusieurs outils de formatage, mais gardez une
+présentation simple et cohérente.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧠 17. À RETENIR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🅱️ Gras
+→ mettre en évidence.
+
+𝘐 Italique
+→ modifier l'inclinaison du texte.
+
+U̲ Souligner
+→ ajouter une ligne sous le texte.
+
+🔤 Police
+→ modifier l'apparence des caractères.
+
+🔠 Taille
+→ modifier la grandeur des caractères.
+
+🎨 Couleur
+→ attirer l'attention ou différencier une information.
+
+📋 Sélection
+→ déterminer sur quelle partie le formatage sera appliqué.
+
+⭐ Bonne pratique :
+
+Sélectionnez toujours le texte avant de le formater et vérifiez
+le résultat après chaque modification.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 CONTENU D'ORIGINE CONSERVÉ
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+MODULE 7 — FORMATAGE DU TEXTE
+
+Objectif
+Améliorer la présentation d'un document.
+
+Cours
+Le formatage permet d'utiliser le gras, l'italique, le soulignement,
+la taille, la police et d'autres effets.
+
+Exercice
+Mettre le titre en gras, les sous-titres en italique et certains mots
+importants en évidence.
+
+Correction
+Les changements doivent être appliqués uniquement aux éléments demandés.

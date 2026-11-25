@@ -1,0 +1,251 @@
+🛒 GUIDE POUR COMMERÇANT — MODULE 2
+📘 Profil du commerçant
+
+🎯 OBJECTIF
+
+À la fin de ce module, l'apprenant doit pouvoir identifier les qualités et compétences nécessaires pour gérer un commerce.
+
+📚 1. COURS
+
+Le commerce consiste à proposer des biens ou des services répondant aux besoins des clients tout en assurant une gestion correcte des achats, des ventes, des dépenses et des recettes.
+
+Dans ce module, nous étudions : Profil du commerçant.
+
+🔎 NOTIONS IMPORTANTES
+
+• Produit ou service
+• Client
+• Fournisseur
+• Prix d'achat
+• Prix de vente
+• Marge
+• Recette
+• Dépense
+• Stock
+• Caisse
+• Bénéfice
+• Gestion
+
+💡 PRINCIPE ESSENTIEL
+
+Un bon commerçant ne doit pas seulement vendre.
+
+Il doit également :
+✅ connaître ses coûts ;
+✅ contrôler son stock ;
+✅ suivre sa caisse ;
+✅ connaître ses bénéfices ;
+✅ servir correctement ses clients ;
+✅ protéger son argent et ses marchandises ;
+✅ préparer le développement de son activité.
+
+🧭 2. MÉTHODE PAS À PAS
+
+① Identifier le besoin commercial.
+② Déterminer les produits ou services concernés.
+③ Identifier les coûts.
+④ Organiser les ressources disponibles.
+⑤ Réaliser l'opération commerciale.
+⑥ Enregistrer l'opération.
+⑦ Vérifier les résultats.
+⑧ Corriger les erreurs.
+⑨ Conserver les documents importants.
+⑩ Analyser les résultats pour améliorer l'activité.
+
+💰 EXEMPLE DE CALCUL
+
+Prix d'achat = 10 000 FC
+
+Prix de vente = 13 000 FC
+
+Marge commerciale = Prix de vente − Prix d'achat
+
+Marge = 13 000 − 10 000 = 3 000 FC
+
+⚠️ Attention :
+La marge n'est pas automatiquement le bénéfice final, car d'autres dépenses peuvent exister : transport, loyer, communication, salaires, pertes, etc.
+
+💡 3. EXEMPLE CONCRET
+
+Un commerçant achète 20 produits à 5 000 FC chacun.
+
+Coût d'achat total :
+20 × 5 000 = 100 000 FC
+
+Il vend chaque produit à 6 500 FC.
+
+Recette théorique :
+20 × 6 500 = 130 000 FC
+
+Marge commerciale :
+130 000 − 100 000 = 30 000 FC
+
+Le commerçant doit ensuite tenir compte des autres dépenses pour déterminer le résultat réel.
+
+✏️ 4. EXERCICES
+
+Exercice 1 :
+Définir les principales notions commerciales étudiées dans ce module.
+
+Exercice 2 :
+Donner trois exemples de produits ou services pouvant être vendus.
+
+Exercice 3 :
+Identifier trois dépenses possibles d'un commerce.
+
+Exercice 4 :
+Expliquer la différence entre prix d'achat et prix de vente.
+
+Exercice 5 :
+Calculer la marge pour un produit acheté 8 000 FC et vendu 11 000 FC.
+
+Exercice 6 :
+Expliquer pourquoi il est important d'enregistrer les ventes.
+
+Exercice 7 :
+Proposer trois moyens d'améliorer la satisfaction des clients.
+
+Exercice 8 :
+Décrire une méthode permettant de contrôler quotidiennement un commerce.
+
+✅ 5. CORRECTIONS
+
+Correction 1 :
+Les notions doivent être définies avec des mots simples et adaptés à l'activité commerciale.
+
+Correction 2 :
+Les produits ou services doivent correspondre à un besoin réel des clients.
+
+Correction 3 :
+Les dépenses peuvent comprendre notamment le transport, le loyer, la communication, les salaires ou l'achat de marchandises.
+
+Correction 4 :
+Le prix d'achat correspond au montant payé pour obtenir la marchandise. Le prix de vente correspond au montant demandé au client.
+
+Correction 5 :
+11 000 − 8 000 = 3 000 FC de marge commerciale.
+
+Correction 6 :
+L'enregistrement permet de connaître les ventes réalisées et facilite le contrôle de la caisse et des résultats.
+
+Correction 7 :
+Bien accueillir le client, écouter ses besoins et fournir un service correct sont des exemples de bonnes pratiques.
+
+Correction 8 :
+Contrôler les ventes, la caisse, le stock et les dépenses permet d'avoir une vision claire de l'activité.
+
+🛠️ 6. CAS PRATIQUE
+
+Situation :
+
+Tu gères un petit commerce et tu dois améliorer son organisation.
+
+Mission :
+
+1. Identifier les produits vendus.
+2. Noter les prix d'achat.
+3. Noter les prix de vente.
+4. Calculer les marges.
+5. Vérifier le stock.
+6. Contrôler la caisse.
+7. Noter les dépenses.
+8. Identifier les problèmes.
+9. Proposer des solutions.
+10. Préparer un plan d'amélioration.
+
+🧪 7. TRAVAIL PRATIQUE
+
+Crée un tableau simple de gestion commerciale.
+
+| Produit | Quantité | Prix achat | Prix vente | Marge |
+|---|---:|---:|---:|---:|
+| Produit A | 10 | 5 000 FC | 6 500 FC | 1 500 FC |
+| Produit B | 5 | 8 000 FC | 10 000 FC | 2 000 FC |
+
+Ajoute au moins cinq produits de ton choix.
+
+🎯 8. MINI-PROJET
+
+Imagine la création d'un petit commerce.
+
+Présente :
+
+☑ Nom du commerce
+☑ Activité
+☑ Produits ou services
+☑ Clients ciblés
+☑ Fournisseurs
+☑ Capital de départ
+☑ Prix d'achat
+☑ Prix de vente
+☑ Stock initial
+☑ Dépenses prévues
+☑ Stratégie de vente
+☑ Moyens de communication
+☑ Objectif de résultat
+
+📊 9. TABLEAU DE SUIVI
+
+Compétence | À apprendre | En cours | Maîtrisée
+
+Connaître les produits | ☐ | ☐ | ☐
+Calculer les coûts | ☐ | ☐ | ☐
+Fixer les prix | ☐ | ☐ | ☐
+Gérer le stock | ☐ | ☐ | ☐
+Gérer la caisse | ☐ | ☐ | ☐
+Calculer la marge | ☐ | ☐ | ☐
+Servir les clients | ☐ | ☐ | ☐
+Analyser les résultats | ☐ | ☐ | ☐
+
+🧠 10. À RETENIR
+
+⭐ Acheter correctement.
+⭐ Connaître ses coûts.
+⭐ Fixer les prix avec méthode.
+⭐ Contrôler les stocks.
+⭐ Enregistrer les ventes.
+⭐ Contrôler la caisse.
+⭐ Séparer autant que possible l'argent personnel et l'argent du commerce.
+⭐ Servir correctement les clients.
+⭐ Éviter les crédits non maîtrisés.
+⭐ Réinvestir intelligemment.
+⭐ Analyser régulièrement les résultats.
+
+🏁 TRAVAIL FINAL
+
+Prépare un dossier complet pour un petit commerce.
+
+Le dossier doit présenter :
+
+1. L'activité commerciale.
+2. Les produits.
+3. Les clients.
+4. Les fournisseurs.
+5. Le capital nécessaire.
+6. Les coûts.
+7. Les prix.
+8. Les marges.
+9. Le stock.
+10. La caisse.
+11. Les dépenses.
+12. La stratégie commerciale.
+13. Le marketing.
+14. Les risques.
+15. Les solutions.
+16. Le plan de développement.
+
+🎓 AUTOÉVALUATION
+
+Je comprends le sujet :
+☐ Oui ☐ Partiellement ☐ Non
+
+Je peux appliquer la méthode :
+☐ Oui ☐ Partiellement ☐ Non
+
+Je peux effectuer les calculs :
+☐ Oui ☐ Partiellement ☐ Non
+
+Je peux gérer une activité commerciale :
+☐ Oui ☐ Partiellement ☐ Non
+
+🛒 FIN DU MODULE 2
