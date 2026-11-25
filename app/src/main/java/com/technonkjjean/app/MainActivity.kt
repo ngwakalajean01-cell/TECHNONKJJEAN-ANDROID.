@@ -22858,7 +22858,6 @@ private suspend fun openPrivateConversationAttachment(
         }
     }
 
-@Composable
 
 
 @Composable
@@ -23242,6 +23241,7 @@ private fun PrivateGroupFinalizeScreen(
                                 }
 }
 
+@Composable
 private fun NavigationPriveeAccueil(
     prefs: android.content.SharedPreferences,
     sessionToken: String,
@@ -27467,6 +27467,7 @@ if (pendingAccessLoading) {
 
 }
 
+}
 @Composable
 private fun PrivateCallScreen(
     privateCallType: String,
