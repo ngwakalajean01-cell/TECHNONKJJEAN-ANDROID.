@@ -31,8 +31,8 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Installer Android API 37
-        run: sdkmanager "platforms;android-37" "platform-tools"
+      - name: Installer Android API 37 (canal preview si nécessaire)
+        run: sdkmanager --channel=3 "platforms;android-37" "platform-tools"
 
       - name: Préparer les configurations privées
         env:
