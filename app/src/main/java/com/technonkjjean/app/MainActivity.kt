@@ -22290,11 +22290,9 @@ private fun PrivateSecondaryPages(
                                                             }
                                                             onTicketFeedbackChange(
                                                                 "Votre demande pour le ticket $ticketNumber a été transmise à ADM. Elle reste en attente de validation. Aucun ticket n'est activé pour le moment."
-                                                                "Votre demande pour le ticket $ticketNumber a été transmise à ADM. Elle reste en attente de validation. Aucun ticket n'est activé pour le moment."
 )
                                                         } catch (e: Exception) {
                                                             onTicketFeedbackChange(
-                                                                e.message ?: "Erreur lors de l'envoi."
                                                                 e.message ?: "Erreur lors de l'envoi."
 )
                                                         } finally {
