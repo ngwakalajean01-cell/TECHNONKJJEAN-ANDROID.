@@ -6111,16 +6111,14 @@ private fun VoirPublicationsAccueil(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        if (headerProfileBitmap != null) {
+                        headerProfileBitmap?.let { profileBitmap ->
                             Image(
-                                bitmap = headerProfileBitmap.asImageBitmap(),
+                                bitmap = profileBitmap.asImageBitmap(),
                                 contentDescription = "Ouvrir mon profil",
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop
                             )
-                        } else {
-                            Text("👤", fontSize = 27.sp)
-                        }
+                        } ?: Text("👤", fontSize = 27.sp)
                     }
                 }
             }
@@ -6460,16 +6458,14 @@ private fun VoirPublicationsAccueil(
                                             .background(Color(0xFFEAF0FA)),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        if (headerProfileBitmap != null) {
+                                        headerProfileBitmap?.let { profileBitmap ->
                                             Image(
-                                                bitmap = headerProfileBitmap.asImageBitmap(),
+                                                bitmap = profileBitmap.asImageBitmap(),
                                                 contentDescription = "Votre photo de profil",
                                                 modifier = Modifier.fillMaxSize(),
                                                 contentScale = ContentScale.Crop
                                             )
-                                        } else {
-                                            Text("👤", fontSize = 30.sp)
-                                        }
+                                        } ?: Text("👤", fontSize = 30.sp)
                                     }
                                     Text(
                                         "＋ Ajouter votre story",
@@ -21995,7 +21991,7 @@ private fun PrivateSecondaryPages(
                                 if (privatePhotoBitmap != null) {
                                     onPhotoDialogChange(true)
                                 } else {
-                                    privatePhotoPicker.launch("image/*")
+                                    onPickPhoto()
                                 }
                             },
                         contentAlignment = Alignment.Center
@@ -22069,7 +22065,7 @@ private fun PrivateSecondaryPages(
 
                     Button(
                         onClick = {
-                            privatePhotoPicker.launch("image/*")
+                            onPickPhoto()
                         },
                         enabled = !privatePhotoSending,
                         modifier = Modifier.fillMaxWidth(),
@@ -22386,7 +22382,7 @@ private fun PrivateSecondaryPages(
             playerState = privatePlayerState,
             onBack = { onNavigatePage("Discussions") },
             onRequestAudioPermission = {
-                privateAudioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                onRequestAudioPermission()
             }
         )
 
