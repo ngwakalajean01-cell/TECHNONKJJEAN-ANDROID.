@@ -18,8 +18,8 @@ android {
     compileSdk 37
     defaultConfig {
         applicationId "com.technonkjjean.app"
-        buildConfigField "String", "SUPABASE_URL", "\"${localProperties.getProperty("SUPABASE_URL", "")}\""
-        buildConfigField "String", "SUPABASE_KEY", "\"${localProperties.getProperty("SUPABASE_KEY", "")}\""
+        buildConfigField "String", "SUPABASE_URL", groovy.json.JsonOutput.toJson(localProperties.getProperty("SUPABASE_URL", ""))
+        buildConfigField "String", "SUPABASE_KEY", groovy.json.JsonOutput.toJson(localProperties.getProperty("SUPABASE_KEY", ""))
         minSdk 24
         targetSdk 37
         versionCode 1
