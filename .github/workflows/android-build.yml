@@ -1,6 +1,10 @@
 name: Compilation Android TECHNONKJJEAN
 
 on:
+  push:
+    branches:
+      - main
+      - optimisation/performance-cache-io
   pull_request:
     branches: [main]
   workflow_dispatch:
