@@ -3998,18 +3998,23 @@ private fun VoirPublicationsAccueil(
     val headerProfileUserId = prefs.getString(USER_ID, "").orEmpty()
     var headerPhotoRefresh by remember { mutableStateOf(0) }
     val headerPhotoFile = java.io.File(context.filesDir, "profile_photo.jpg")
-    val headerProfileBitmap = remember(
+    var headerProfileBitmap by remember {
+        mutableStateOf<android.graphics.Bitmap?>(null)
+    }
+    LaunchedEffect(
         headerProfileUserId,
         headerPhotoFile.lastModified(),
         headerPhotoRefresh
     ) {
-        if (headerPhotoFile.exists()) {
-            runCatching {
-                android.graphics.BitmapFactory.decodeFile(
-                    headerPhotoFile.absolutePath
-                )
-            }.getOrNull()
-        } else null
+        headerProfileBitmap = withContext(kotlinx.coroutines.Dispatchers.IO) {
+            if (headerPhotoFile.isFile) {
+                runCatching {
+                    android.graphics.BitmapFactory.decodeFile(
+                        headerPhotoFile.absolutePath
+                    )
+                }.getOrNull()
+            } else null
+        }
     }
 
 
@@ -4109,41 +4114,46 @@ private fun VoirPublicationsAccueil(
         }
     }
     val communityPhotos = remember {
-        androidx.compose.runtime.mutableStateMapOf<String, android.graphics.Bitmap>().apply {
+        androidx.compose.runtime.mutableStateMapOf<String, android.graphics.Bitmap>()
+    }
+    val communityProfilePhotos = remember {
+        androidx.compose.runtime.mutableStateMapOf<String, android.graphics.Bitmap>()
+    }
+
+    // Les photos en cache sont décodées hors du thread UI pour éviter
+    // de bloquer l'affichage du fil communautaire au démarrage.
+    LaunchedEffect(communityPosts.size) {
+        val postsSnapshot = communityPosts.map { JSONObject(it.toString()) }
+        val restoredPhotos = withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val postPhotos = mutableMapOf<String, android.graphics.Bitmap>()
+            val profilePhotos = mutableMapOf<String, android.graphics.Bitmap>()
             runCatching {
                 val photoCacheDir = File(context.filesDir, "community_media_cache")
-                photoCacheDir.mkdirs()
-                communityPosts.forEach { post ->
+                val profileCacheDir = File(context.filesDir, "community_profile_cache")
+
+                postsSnapshot.forEach { post ->
                     val postId = post.optString("id", "")
                     if (postId.isNotBlank()) {
                         val safeId = postId.replace(Regex("[^A-Za-z0-9_-]"), "_")
                         val cachedPhoto = File(photoCacheDir, "$safeId.jpg")
                         if (cachedPhoto.isFile) {
-                            android.graphics.BitmapFactory.decodeFile(cachedPhoto.absolutePath)
-                                ?.let { put(postId, it) }
+                            runCatching {
+                                android.graphics.BitmapFactory.decodeFile(cachedPhoto.absolutePath)
+                            }.getOrNull()?.let { postPhotos[postId] = it }
                         }
                     }
-                }
-            }
-        }
-    }
-    val communityProfilePhotos = remember {
-        androidx.compose.runtime.mutableStateMapOf<String, android.graphics.Bitmap>().apply {
-            runCatching {
-                val profileCacheDir = File(context.filesDir, "community_profile_cache")
-                profileCacheDir.mkdirs()
 
-                fun restoreProfilePhoto(userId: String) {
-                    if (userId.isBlank()) return
-                    val safeId = userId.replace(Regex("[^A-Za-z0-9_-]"), "_")
-                    val cachedFile = File(profileCacheDir, "$safeId.jpg")
-                    if (cachedFile.isFile) {
-                        android.graphics.BitmapFactory.decodeFile(cachedFile.absolutePath)
-                            ?.let { put(userId, it) }
+                    fun restoreProfilePhoto(userId: String) {
+                        if (userId.isBlank() || profilePhotos.containsKey(userId)) return
+                        val safeId = userId.replace(Regex("[^A-Za-z0-9_-]"), "_")
+                        val cachedFile = File(profileCacheDir, "$safeId.jpg")
+                        if (cachedFile.isFile) {
+                            runCatching {
+                                android.graphics.BitmapFactory.decodeFile(cachedFile.absolutePath)
+                            }.getOrNull()?.let { profilePhotos[userId] = it }
+                        }
                     }
-                }
 
-                communityPosts.forEach { post ->
                     restoreProfilePhoto(post.optString("user_id", ""))
                     val comments = post.optJSONArray("comments") ?: JSONArray()
                     for (i in 0 until comments.length()) {
@@ -4152,7 +4162,10 @@ private fun VoirPublicationsAccueil(
                     }
                 }
             }
+            postPhotos to profilePhotos
         }
+        communityPhotos.putAll(restoredPhotos.first)
+        communityProfilePhotos.putAll(restoredPhotos.second)
     }
     val communityVideos = remember {
         androidx.compose.runtime.mutableStateMapOf<String, String>().apply {
@@ -17817,9 +17830,11 @@ private fun ContentPage(
     LaunchedEffect(profileSessionToken) {
         val cachedProfilePhoto = java.io.File(context.filesDir, "profile_photo.jpg")
         if (cachedProfilePhoto.exists()) {
-            profilePhotoBitmap = runCatching {
-                android.graphics.BitmapFactory.decodeFile(cachedProfilePhoto.absolutePath)
-            }.getOrNull()
+            profilePhotoBitmap = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    android.graphics.BitmapFactory.decodeFile(cachedProfilePhoto.absolutePath)
+                }.getOrNull()
+            }
         }
         if (profileSessionToken.isNotBlank()) {
             try {
@@ -17840,10 +17855,14 @@ private fun ContentPage(
                         val photoResponse = httpClient.get(photoUrl)
                         if (photoResponse.status.value in 200..299) {
                             val bytes = photoResponse.body<ByteArray>()
-                            runCatching { cachedProfilePhoto.writeBytes(bytes) }
-                            profilePhotoBitmap = android.graphics.BitmapFactory.decodeByteArray(
-                                bytes, 0, bytes.size
-                            )
+                            profilePhotoBitmap = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                runCatching {
+                                    cachedProfilePhoto.writeBytes(bytes)
+                                    android.graphics.BitmapFactory.decodeByteArray(
+                                        bytes, 0, bytes.size
+                                    )
+                                }.getOrNull()
+                            }
                         }
                     }
                 }
@@ -18433,12 +18452,14 @@ private fun ContentDetailPage(
     }
 
     LaunchedEffect(content.id, content.fileUrl, content.contentType) {
-        previewBitmap = loadContentPreview(
-            context = context,
-            contentId = content.id,
-            fileUrl = content.fileUrl,
-            contentType = content.contentType
-        )
+        previewBitmap = withContext(kotlinx.coroutines.Dispatchers.IO) {
+            loadContentPreview(
+                context = context,
+                contentId = content.id,
+                fileUrl = content.fileUrl,
+                contentType = content.contentType
+            )
+        }
     }
 
     Column(
