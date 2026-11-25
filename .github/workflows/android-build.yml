@@ -57,7 +57,7 @@ jobs:
             echo "::error::Le secret GOOGLE_SERVICES_JSON_BASE64 est absent. Le fichier Firebase n'est pas publié dans Git."
             exit 1
           fi
-          printf 'SUPABASE_URL=%s\nSUPABASE_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_KEY" > local.properties
+          printf 'SUPABASE_URL=%s\\nSUPABASE_KEY=%s\\n' "$SUPABASE_URL" "$SUPABASE_KEY" > local.properties
           printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
           test -s app/google-services.json
 
@@ -71,3 +71,5 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+
+# Relance après mise à jour du secret Firebase.
