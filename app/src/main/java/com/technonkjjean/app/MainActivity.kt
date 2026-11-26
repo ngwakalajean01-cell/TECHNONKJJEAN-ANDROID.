@@ -26247,7 +26247,8 @@ privateCallStatus = "ringing"
                             }
                         )
                     }
-                    PrivateConversationComposer(
+                    if (activeConversationType == "direct") {
+                        PrivateConversationComposer(
                     activeConversationId = activeConversationId,
                     conversationMessagesState = conversationMessagesState,
                     conversationErrorState = conversationErrorState,
@@ -26273,28 +26274,17 @@ privateCallStatus = "ringing"
                     clientName = clientName,
                     privateRpc = { name, payload -> privateRpc(name, payload) },
                     uploadAttachment = { id ->
-                uploadPrivateConversationAttachment(
-                    sessionToken,
-                    id,
-                    privateContext,
-                    privateAttachmentUri,
-                    privateAttachmentMime,
-                    privateAttachmentType,
-                    privateAttachmentName
-                )
-            },
+                        uploadPrivateConversationAttachment(
+                            sessionToken, id, privateContext, privateAttachmentUri,
+                            privateAttachmentMime, privateAttachmentType, privateAttachmentName
+                        )
+                    },
                     uploadAudio = { id, file, duration, clientId ->
                         uploadPrivateConversationAudio(sessionToken, id, file, duration, clientId)
                     },
                     onPickDocument = { privateDocumentPicker.launch(arrayOf("*/*")) },
                     onPickImage = { privateImagePicker.launch("image/*") },
                     onPickVideo = { privateVideoPicker.launch("video/*") },
-                    onPickGif = { privateGifPicker.launch(arrayOf("image/gif")) },
-                    onPickSticker = { privateStickerPicker.launch(arrayOf("image/*")) },
-                    onOpenTool = { tool ->
-                        privateMessageToolType = tool
-                        activePage = "PrivateMessageTool"
-                    },
                     onToggleAudioRecording = {
                         if (privateChatAudioRecording) {
                             stopPrivateChatAudioRecording()
@@ -26304,18 +26294,74 @@ privateCallStatus = "ringing"
                                     privateContext,
                                     android.Manifest.permission.RECORD_AUDIO
                                 ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                            if (permissionGranted) {
-                                startPrivateChatAudioRecording()
-                            } else {
-                                privateChatAudioPermission.launch(
-                                    android.Manifest.permission.RECORD_AUDIO
-                                )
+                            if (permissionGranted) startPrivateChatAudioRecording()
+                            else privateChatAudioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                        }
+                    },
+                    onMessagesRefresh = { messageRefresh++ },
+                    onDiscussionsRefresh = { discussionsRefresh++ },
+                            onPickGif = { privateGifPicker.launch(arrayOf("image/gif")) },
+                            onPickSticker = { privateStickerPicker.launch(arrayOf("image/*")) },
+                            onOpenTool = { tool ->
+                                privateMessageToolType = tool
+                                activePage = "PrivateMessageTool"
                             }
+                        )
+                    } else {
+                        GroupConversationComposer(
+                    activeConversationId = activeConversationId,
+                    conversationMessagesState = conversationMessagesState,
+                    conversationErrorState = conversationErrorState,
+                    messageDraftState = messageDraftState,
+                    sendingMessageState = sendingMessageState,
+                    editingPrivateMessageIdState = editingPrivateMessageIdState,
+                    privateAttachmentMenuExpandedState = privateAttachmentMenuExpandedState,
+                    privateAttachmentUriState = privateAttachmentUriState,
+                    privateAttachmentTypeState = privateAttachmentTypeState,
+                    privateAttachmentNameState = privateAttachmentNameState,
+                    privateAttachmentMimeState = privateAttachmentMimeState,
+                    privateAttachmentSendingState = privateAttachmentSendingState,
+                    privateChatAudioFileState = privateChatAudioFileState,
+                    privateChatAudioDurationMsState = privateChatAudioDurationMsState,
+                    privateChatAudioRecordingState = privateChatAudioRecordingState,
+                    privateChatAudioSendingState = privateChatAudioSendingState,
+                    privateChatAudioClientIdState = privateChatAudioClientIdState,
+                    privateChatAudioMessageState = privateChatAudioMessageState,
+                    privateScope = privateScope,
+                    privateGreen = privateGreen,
+                    prefs = prefs,
+                    sessionToken = sessionToken,
+                    clientName = clientName,
+                    privateRpc = { name, payload -> privateRpc(name, payload) },
+                    uploadAttachment = { id ->
+                        uploadPrivateConversationAttachment(
+                            sessionToken, id, privateContext, privateAttachmentUri,
+                            privateAttachmentMime, privateAttachmentType, privateAttachmentName
+                        )
+                    },
+                    uploadAudio = { id, file, duration, clientId ->
+                        uploadPrivateConversationAudio(sessionToken, id, file, duration, clientId)
+                    },
+                    onPickDocument = { privateDocumentPicker.launch(arrayOf("*/*")) },
+                    onPickImage = { privateImagePicker.launch("image/*") },
+                    onPickVideo = { privateVideoPicker.launch("video/*") },
+                    onToggleAudioRecording = {
+                        if (privateChatAudioRecording) {
+                            stopPrivateChatAudioRecording()
+                        } else {
+                            val permissionGranted =
+                                androidx.core.content.ContextCompat.checkSelfPermission(
+                                    privateContext,
+                                    android.Manifest.permission.RECORD_AUDIO
+                                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                            if (permissionGranted) startPrivateChatAudioRecording()
+                            else privateChatAudioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
                         }
                     },
                     onMessagesRefresh = { messageRefresh++ },
                     onDiscussionsRefresh = { discussionsRefresh++ }
-                    )
+                        )
+                    }
                     
     }
 
@@ -28562,6 +28608,449 @@ private fun PrivateDiscussionItem(
         HorizontalDivider(color = Color(0xFFEFEFEF))
     }
 }
+
+private fun GroupConversationComposer(
+    activeConversationId: String?,
+    conversationMessagesState: androidx.compose.runtime.MutableState<List<JSONObject>>,
+    conversationErrorState: androidx.compose.runtime.MutableState<String>,
+    messageDraftState: androidx.compose.runtime.MutableState<String>,
+    sendingMessageState: androidx.compose.runtime.MutableState<Boolean>,
+    editingPrivateMessageIdState: androidx.compose.runtime.MutableState<String>,
+    privateAttachmentMenuExpandedState: androidx.compose.runtime.MutableState<Boolean>,
+    privateAttachmentUriState: androidx.compose.runtime.MutableState<android.net.Uri?>,
+    privateAttachmentTypeState: androidx.compose.runtime.MutableState<String>,
+    privateAttachmentNameState: androidx.compose.runtime.MutableState<String>,
+    privateAttachmentMimeState: androidx.compose.runtime.MutableState<String>,
+    privateAttachmentSendingState: androidx.compose.runtime.MutableState<Boolean>,
+    privateChatAudioFileState: androidx.compose.runtime.MutableState<java.io.File?>,
+    privateChatAudioDurationMsState: androidx.compose.runtime.MutableState<Int>,
+    privateChatAudioRecordingState: androidx.compose.runtime.MutableState<Boolean>,
+    privateChatAudioSendingState: androidx.compose.runtime.MutableState<Boolean>,
+    privateChatAudioClientIdState: androidx.compose.runtime.MutableState<String>,
+    privateChatAudioMessageState: androidx.compose.runtime.MutableState<String>,
+    privateScope: kotlinx.coroutines.CoroutineScope,
+    privateGreen: Color,
+    prefs: android.content.SharedPreferences,
+    sessionToken: String,
+    clientName: String,
+    privateRpc: suspend (String, JSONObject) -> JSONObject,
+    uploadAttachment: suspend (String) -> JSONObject,
+    uploadAudio: suspend (String, java.io.File, Int, String) -> JSONObject,
+    onPickDocument: () -> Unit,
+    onPickImage: () -> Unit,
+    onPickVideo: () -> Unit,
+    onToggleAudioRecording: () -> Unit,
+    onMessagesRefresh: () -> Unit,
+    onDiscussionsRefresh: () -> Unit
+) {
+    var conversationMessages by conversationMessagesState
+    var conversationError by conversationErrorState
+    var messageDraft by messageDraftState
+    var sendingMessage by sendingMessageState
+    var editingPrivateMessageId by editingPrivateMessageIdState
+    var privateAttachmentMenuExpanded by privateAttachmentMenuExpandedState
+    var privateAttachmentUri by privateAttachmentUriState
+    var privateAttachmentType by privateAttachmentTypeState
+    var privateAttachmentName by privateAttachmentNameState
+    var privateAttachmentMime by privateAttachmentMimeState
+    var privateAttachmentSending by privateAttachmentSendingState
+    var privateChatAudioFile by privateChatAudioFileState
+    var privateChatAudioDurationMs by privateChatAudioDurationMsState
+    var privateChatAudioRecording by privateChatAudioRecordingState
+    var privateChatAudioSending by privateChatAudioSendingState
+    var privateChatAudioClientId by privateChatAudioClientIdState
+    var privateChatAudioMessage by privateChatAudioMessageState
+
+            if (privateAttachmentUri != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = privateAttachmentName,
+                        modifier = Modifier.weight(1f),
+                        color = privateGreen,
+                        maxLines = 1
+                    )
+                    TextButton(
+                        onClick = {
+                            privateAttachmentUri = null
+                            privateAttachmentType = ""
+                            privateAttachmentName = ""
+                            privateAttachmentMime = ""
+                        }
+                    ) {
+                        Text("Annuler", color = Color.Red)
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box {
+                    Button(
+                        onClick = { privateAttachmentMenuExpanded = true },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = privateGreen
+                        ),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+                    ) {
+                        Text("+", fontSize = 23.sp)
+                    }
+
+                    DropdownMenu(
+                        expanded = privateAttachmentMenuExpanded,
+                        onDismissRequest = {
+                            privateAttachmentMenuExpanded = false
+                        }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("📄 DOCUMENTS") },
+                            onClick = {
+                                privateAttachmentMenuExpanded = false
+                                onPickDocument()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("🖼️ IMAGES") },
+                            onClick = {
+                                privateAttachmentMenuExpanded = false
+                                onPickImage()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("🎥 VIDÉO") },
+                            onClick = {
+                                privateAttachmentMenuExpanded = false
+                                onPickVideo()
+                            }
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(6.dp))
+
+                Button(
+                    enabled = !privateChatAudioSending &&
+                        editingPrivateMessageId.isBlank(),
+                    onClick = { onToggleAudioRecording() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (privateChatAudioRecording) {
+                            Color.Red
+                        } else {
+                            privateGreen
+                        }
+                    )
+                ) {
+                    Text(if (privateChatAudioRecording) "⏹" else "🎙")
+                }
+
+                OutlinedTextField(
+                    value = messageDraft,
+                    onValueChange = { if (it.length <= 4000) messageDraft = it },
+                    modifier = Modifier.weight(1f),
+                    placeholder = { Text(if (editingPrivateMessageId.isNotBlank()) "Modifier le message..." else "Écrire un message...") },
+                    maxLines = 4
+                )
+
+                if (privateChatAudioFile != null &&
+                    !privateChatAudioRecording
+                ) {
+                    Column(
+                        modifier = Modifier.widthIn(max = 150.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            privateChatAudioMessage,
+                            color = privateGreen,
+                            fontSize = 10.sp
+                        )
+
+                        Button(
+                            enabled = !privateChatAudioSending &&
+                                !sendingMessage,
+                            onClick = {
+                                val conversationId = activeConversationId
+                                val audioFile = privateChatAudioFile
+                                val audioClientId = privateChatAudioClientId
+                                val audioDuration = privateChatAudioDurationMs
+
+                                if (conversationId != null && audioFile != null) {
+                                    privateScope.launch {
+                                        privateChatAudioSending = true
+                                        conversationError = ""
+                                        try {
+                                            uploadAudio(
+                                                conversationId,
+                                                audioFile,
+                                                audioDuration,
+                                                audioClientId
+                                            )
+
+                                            audioFile.delete()
+                                            privateChatAudioFile = null
+                                            privateChatAudioClientId = ""
+                                            privateChatAudioDurationMs = 0
+                                            privateChatAudioMessage = "Audio envoyé."
+                                            onMessagesRefresh()
+                                            onDiscussionsRefresh()
+                                        } catch (e: Exception) {
+                                            conversationError = e.message
+                                                ?: "Échec de l'envoi audio."
+                                        } finally {
+                                            privateChatAudioSending = false
+                                        }
+                                    }
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = privateGreen
+                            )
+                        ) {
+                            Text(
+                                if (privateChatAudioSending) "Envoi…"
+                                else "Envoyer audio"
+                            )
+                        }
+
+                        TextButton(
+                            enabled = !privateChatAudioSending,
+                            onClick = {
+                                privateChatAudioFile?.delete()
+                                privateChatAudioFile = null
+                                privateChatAudioClientId = ""
+                                privateChatAudioDurationMs = 0
+                                privateChatAudioMessage = ""
+                            }
+                        ) {
+                            Text("Annuler", color = Color.Red)
+                        }
+                    }
+                }
+
+                if (editingPrivateMessageId.isNotBlank()) {
+                    TextButton(
+                        onClick = {
+                            editingPrivateMessageId = ""
+                            messageDraft = ""
+                        }
+                    ) {
+                        Text("Annuler", color = Color.Red)
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                if (privateAttachmentUri != null) {
+                    Button(
+                        enabled = !privateAttachmentSending && !sendingMessage,
+                        onClick = {
+                            val conversationId = activeConversationId
+                            if (conversationId != null) {
+                                privateScope.launch {
+                                    privateAttachmentSending = true
+                                    conversationError = ""
+                                    try {
+                                        uploadAttachment(conversationId)
+
+                                        privateAttachmentUri = null
+                                        privateAttachmentType = ""
+                                        privateAttachmentName = ""
+                                        privateAttachmentMime = ""
+
+                                        onMessagesRefresh()
+                                        onDiscussionsRefresh()
+                                        conversationError = "Pièce jointe envoyée avec succès."
+                                    } catch (e: Exception) {
+                                        conversationError =
+                                            e.message ?: "Échec de l'envoi de la pièce jointe."
+                                    } finally {
+                                        privateAttachmentSending = false
+                                    }
+                                }
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = privateGreen
+                        )
+                    ) {
+                        Text(if (privateAttachmentSending) "Envoi..." else "Envoyer le fichier")
+                    }
+                }
+
+                Button(
+                    enabled = messageDraft.isNotBlank() && !sendingMessage,
+                    onClick = {
+                        if (editingPrivateMessageId.isNotBlank()) {
+                            val textToEdit = messageDraft.trim()
+                            val messageIdToEdit = editingPrivateMessageId
+                            val conversationId = activeConversationId
+                            if (conversationId != null && textToEdit.isNotBlank()) {
+                                privateScope.launch {
+                                    sendingMessage = true
+                                    conversationError = ""
+                                    try {
+                                        val result = privateRpc(
+                                            "private_update_message",
+                                            JSONObject()
+                                                .put("p_session_token", sessionToken)
+                                                .put("p_conversation_id", conversationId)
+                                                .put("p_message_id", messageIdToEdit)
+                                                .put("p_body", textToEdit)
+                                        )
+                                        if (!result.optBoolean("success", false)) {
+                                            throw IllegalStateException(
+                                                result.optString("message", "Modification impossible.")
+                                            )
+                                        }
+                                        conversationMessages = conversationMessages.map { current ->
+                                            if (current.optString("id") == messageIdToEdit) {
+                                                JSONObject(current.toString())
+                                                    .put("body", textToEdit)
+                                                    .put("edited_at", result.optString("edited_at"))
+                                            } else current
+                                        }
+                                        val saved = JSONArray()
+                                        conversationMessages.filterNot {
+                                            it.optBoolean("pending", false)
+                                        }.forEach { saved.put(JSONObject(it.toString())) }
+                                        prefs.edit().putString(
+                                            "private_messages_cache_$conversationId",
+                                            saved.toString()
+                                        ).commit()
+                                        messageDraft = ""
+                                        editingPrivateMessageId = ""
+                                        onMessagesRefresh()
+                                        onDiscussionsRefresh()
+                                    } catch (e: Exception) {
+                                        conversationError = e.message ?: "Modification impossible."
+                                    } finally {
+                                        sendingMessage = false
+                                    }
+                                }
+                            }
+                        } else {
+                        val textToSend = messageDraft.trim()
+                        val conversationId = activeConversationId
+                        if (conversationId != null && textToSend.isNotBlank()) {
+                            privateScope.launch {
+                                sendingMessage = true
+                                conversationError = ""
+                                val pendingKey = "private_pending_messages_$conversationId"
+                                val cacheKey = "private_messages_cache_$conversationId"
+                                val clientId = java.util.UUID.randomUUID().toString()
+                                val queued = JSONObject()
+                                    .put("id", clientId)
+                                    .put("client_message_id", clientId)
+                                    .put("sender_user_id", prefs.getString(USER_ID, "").orEmpty())
+                                    .put("sender_name", clientName)
+                                    .put("message_type", "text")
+                                    .put("body", textToSend)
+                                    .put("created_at", java.time.Instant.now().toString())
+                                    .put("pending", true)
+
+                                try {
+                                    val queue = JSONArray()
+                                    val oldQueue = JSONArray(
+                                        prefs.getString(pendingKey, "[]") ?: "[]"
+                                    )
+                                    for (i in 0 until oldQueue.length()) {
+                                        oldQueue.optJSONObject(i)?.let {
+                                            queue.put(JSONObject(it.toString()))
+                                        }
+                                    }
+                                    queue.put(JSONObject(queued.toString()))
+
+                                    if (!prefs.edit().putString(pendingKey, queue.toString()).commit()) {
+                                        throw IllegalStateException(
+                                            "Impossible d'enregistrer le message sur le téléphone."
+                                        )
+                                    }
+
+                                    conversationMessages = conversationMessages + queued
+                                    messageDraft = ""
+
+                                    val result = privateRpc(
+                                        "private_send_message",
+                                        JSONObject()
+                                            .put("p_session_token", sessionToken)
+                                            .put("p_conversation_id", conversationId)
+                                            .put("p_message_type", "text")
+                                            .put("p_body", textToSend)
+                                            .put("p_media_path", JSONObject.NULL)
+                                            .put("p_media_mime_type", JSONObject.NULL)
+                                            .put("p_client_message_id", clientId)
+                                    )
+                                    if (!result.optBoolean("success", false)) {
+                                        throw IllegalStateException(
+                                            result.optString("message", "Message conservé en attente.")
+                                        )
+                                    }
+
+                                    val serverId = result.optString("message_id", "")
+                                    val delivered = JSONObject(queued.toString()).put("pending", false)
+                                    if (serverId.isNotBlank()) delivered.put("id", serverId)
+
+                                    conversationMessages = conversationMessages.map {
+                                        if (it.optString("client_message_id") == clientId) delivered else it
+                                    }
+
+                                    val remaining = JSONArray()
+                                    val currentQueue = JSONArray(
+                                        prefs.getString(pendingKey, "[]") ?: "[]"
+                                    )
+                                    for (i in 0 until currentQueue.length()) {
+                                        val item = currentQueue.optJSONObject(i)
+                                        if (item != null &&
+                                            item.optString("client_message_id") != clientId
+                                        ) {
+                                            remaining.put(JSONObject(item.toString()))
+                                        }
+                                    }
+
+                                    val saved = JSONArray()
+                                    conversationMessages.filterNot {
+                                        it.optBoolean("pending", false)
+                                    }.forEach { saved.put(JSONObject(it.toString())) }
+
+                                    prefs.edit()
+                                        .putString(pendingKey, remaining.toString())
+                                        .putString(cacheKey, saved.toString())
+                                        .commit()
+
+                                    onMessagesRefresh()
+                                    onDiscussionsRefresh()
+                                } catch (e: Exception) {
+                                    conversationError =
+                                        (e.message ?: "Échec de l'envoi.") +
+                                        " Le message reste enregistré sur ce téléphone."
+                                } finally {
+                                    sendingMessage = false
+                                }
+                            }
+                        }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = privateGreen)
+                ) {
+                    Text(
+                        when {
+                            sendingMessage -> "..."
+                            editingPrivateMessageId.isNotBlank() -> "Enregistrer"
+                            else -> "Envoyer"
+                        }
+                    )
+                }
+            }
+        
+}
+
 
 @Composable
 private fun PrivateConversationComposer(
