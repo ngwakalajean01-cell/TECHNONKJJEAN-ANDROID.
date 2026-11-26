@@ -168,7 +168,6 @@ private suspend fun privateRpc(
     ) {
         headers {
             append("apikey", BuildConfig.SUPABASE_KEY)
-            append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
         }
         contentType(ContentType.Application.Json)
         setBody(payload.toString())
@@ -376,7 +375,6 @@ internal suspend fun transmitClientLocation(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
             }
             contentType(ContentType.Application.Json)
             setBody(payload.toString())
@@ -2834,7 +2832,6 @@ private fun TrouvezIciToutAccueil(
             ) {
                 headers {
                     append("apikey", BuildConfig.SUPABASE_KEY)
-                    append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 }
                 parameter(
                     "select",
@@ -3009,7 +3006,6 @@ private fun TrouvezIciToutAccueil(
             ) {
                 headers {
                     append("apikey", BuildConfig.SUPABASE_KEY)
-                    append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                     append("Content-Type", "application/json")
                 }
                 setBody(
@@ -3082,7 +3078,6 @@ private fun TrouvezIciToutAccueil(
                         ) {
                             headers {
                                 append("apikey", BuildConfig.SUPABASE_KEY)
-                                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                                 append("Content-Type", "application/json")
                             }
                             setBody(
@@ -5380,7 +5375,6 @@ private fun VoirPublicationsAccueil(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
             }
             contentType(ContentType.Application.Json)
             setBody(arguments.toString())
@@ -18974,7 +18968,6 @@ private suspend fun validateClientSessionForApp(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
             setBody(JSONObject().put("p_session_token", sessionToken).toString())
@@ -19022,7 +19015,6 @@ private suspend fun createContentPaymentRequest(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
 
@@ -19076,7 +19068,6 @@ private suspend fun createOtherContentPaymentRequest(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
 
@@ -19135,7 +19126,6 @@ private suspend fun checkOtherContentPaymentAccess(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
             setBody(
@@ -19168,7 +19158,6 @@ private suspend fun checkDownloadAuthorization(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
 
@@ -19206,7 +19195,6 @@ private suspend fun consumeDownloadAuthorization(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
 
@@ -19327,7 +19315,6 @@ private suspend fun reserveDownloadAuthorization(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
             setBody(
@@ -19362,7 +19349,6 @@ private suspend fun finalizeDownloadAuthorization(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
             setBody(
@@ -19397,7 +19383,6 @@ private suspend fun releaseDownloadAuthorization(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
             setBody(
@@ -20852,7 +20837,6 @@ private suspend fun loadLatestPublishedContentId(): Long {
     ) {
         headers {
             append("apikey", BuildConfig.SUPABASE_KEY)
-            append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
         }
 
         parameter("select", "id")
@@ -24561,7 +24545,6 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                 ) {
                     headers {
                         append("apikey", BuildConfig.SUPABASE_KEY)
-                        append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                     }
                     contentType(ContentType.Application.Json)
                     setBody(
