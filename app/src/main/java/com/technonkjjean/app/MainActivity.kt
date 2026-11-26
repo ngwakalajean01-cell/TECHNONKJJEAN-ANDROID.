@@ -16963,7 +16963,7 @@ private suspend fun registerUser(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
+                // Clé publishable : uniquement dans l'en-tête apikey, jamais comme Bearer JWT.
                 append("Content-Type", "application/json")
             }
             setBody(
@@ -16997,7 +16997,7 @@ private suspend fun loginUser(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
+                // Clé publishable : uniquement dans l'en-tête apikey, jamais comme Bearer JWT.
                 append("Content-Type", "application/json")
             }
             setBody(
