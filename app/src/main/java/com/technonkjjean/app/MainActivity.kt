@@ -28609,6 +28609,7 @@ private fun PrivateDiscussionItem(
     }
 }
 
+@Composable
 private fun GroupConversationComposer(
     activeConversationId: String?,
     conversationMessagesState: androidx.compose.runtime.MutableState<List<JSONObject>>,
