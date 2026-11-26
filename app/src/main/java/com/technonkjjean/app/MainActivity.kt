@@ -22752,7 +22752,9 @@ private suspend fun openPrivateConversationAttachment(
         sessionToken: String
     ): List<livekit.org.webrtc.PeerConnection.IceServer> {
         return emptyList()
-    }@Composable
+    }
+
+    @Composable
 private fun PrivateGroupFinalizeScreen(
     prefs: android.content.SharedPreferences,
     sessionToken: String,
