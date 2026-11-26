@@ -27427,6 +27427,8 @@ if (pendingAccessLoading) {
 
 }
 
+}
+
 @Composable
 private fun PrivateCallScreen(
     privateCallType: String,
