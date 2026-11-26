@@ -25075,6 +25075,27 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         }
     }
 
+    LaunchedEffect(activePage, privateMessageToolType, sessionToken) {
+        if (activePage == "PrivateMessageTool" &&
+            privateMessageToolType == "contacts" &&
+            sessionToken.isNotBlank() &&
+            ajContacts.isEmpty()
+        ) {
+            runCatching {
+                val result = privateRpc(
+                    "private_get_contacts",
+                    JSONObject().put("p_session_token", sessionToken)
+                )
+                if (result.optBoolean("success", false)) {
+                    val rows = result.optJSONArray("contacts") ?: JSONArray()
+                    ajContacts = (0 until rows.length()).mapNotNull { index ->
+                        rows.optJSONObject(index)?.let { JSONObject(it.toString()) }
+                    }
+                }
+            }
+        }
+    }
+
     LaunchedEffect(activeConversationCalleeUserId, activeConversationType, sessionToken) {
         if (activeConversationType == "direct" && activeConversationCalleeUserId.isNotBlank()) {
             val contactId = activeConversationCalleeUserId
@@ -26418,6 +26439,7 @@ if (activePage == "Conversation") {
                                 if (scope == "all") {
                                     prefs.edit()
                                         .remove("private_pending_messages_$conversationId")
+                                        .remove("private_hidden_messages_$conversationId")
                                         .commit()
                                     mediaToRemove.forEach { mediaMessage ->
                                         try {
