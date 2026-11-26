@@ -29227,6 +29227,526 @@ private fun PrivateConversationHeader(
     }
 }
 
+
+@Composable
+private fun PrivateContactSettingsScreen(
+    page: String,
+    contactName: String,
+    contactPhone: String,
+    contactPhoto: android.graphics.Bitmap?,
+    privateGreen: Color,
+    busy: Boolean,
+    feedback: String,
+    selectedEphemeralSeconds: Int,
+    onBack: () -> Unit,
+    onOpenPage: (String) -> Unit,
+    onManageContact: (String) -> Unit,
+    onSetEphemeral: (Int) -> Unit,
+    onClearMessages: (String) -> Unit
+) {
+    var confirmationAction by remember(page) { mutableStateOf("") }
+    val pageTitle = when (page) {
+        "manage_contact" -> "Bloquer ou supprimer"
+        "ephemeral" -> "Messages éphémères"
+        "clear" -> "Supprimer notre discussion"
+        else -> "Profil du contact"
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack, enabled = !busy) {
+                Text("←", color = privateGreen, fontSize = 26.sp)
+            }
+            Text(
+                pageTitle,
+                color = privateGreen,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        HorizontalDivider(color = Color(0xFFE7ECE9))
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            when (page) {
+                "profile" -> {
+                    Box(
+                        modifier = Modifier
+                            .size(116.dp)
+                            .clip(RoundedCornerShape(58.dp))
+                            .background(Color(0xFFEAF3ED)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (contactPhoto != null) {
+                            Image(
+                                bitmap = contactPhoto.asImageBitmap(),
+                                contentDescription = "Photo de $contactName",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Text("👤", fontSize = 52.sp)
+                        }
+                    }
+                    Text(
+                        contactName.ifBlank { "Contact privé" },
+                        color = Color(0xFF202A24),
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        contactPhone.ifBlank { "Numéro non disponible" },
+                        color = Color.DarkGray,
+                        fontSize = 16.sp
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Button(
+                        onClick = { onOpenPage("manage_contact") },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !busy,
+                        colors = ButtonDefaults.buttonColors(containerColor = privateGreen)
+                    ) { Text("Bloquer ou supprimer cette personne", color = Color.White) }
+                    Button(
+                        onClick = { onOpenPage("ephemeral") },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !busy,
+                        colors = ButtonDefaults.buttonColors(containerColor = privateGreen)
+                    ) { Text("Messages éphémères", color = Color.White) }
+                    Button(
+                        onClick = { onOpenPage("clear") },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !busy,
+                        colors = ButtonDefaults.buttonColors(containerColor = privateGreen)
+                    ) { Text("Supprimer notre discussion", color = Color.White) }
+                }
+
+                "manage_contact" -> {
+                    Text(
+                        "Ces actions concernent uniquement ce contact privé. Elles ne suppriment jamais son compte TECHNONKJJEAN.",
+                        color = Color.DarkGray
+                    )
+                    Button(
+                        onClick = { confirmationAction = "remove_contact" },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !busy,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E))
+                    ) { Text("Supprimer définitivement ce contact", color = Color.White) }
+                    Text(
+                        "Retire votre relation de contact des deux listes et ferme cette discussion de votre côté.",
+                        color = Color.Gray,
+                        fontSize = 12.sp
+                    )
+                    OutlinedButton(
+                        onClick = { confirmationAction = "hide_contact" },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !busy
+                    ) { Text("Supprimer uniquement son affichage dans mon compte") }
+                    Text(
+                        "Masque le contact et la discussion uniquement dans votre compte. La relation de contact de l'autre personne reste intacte.",
+                        color = Color.Gray,
+                        fontSize = 12.sp
+                    )
+                    Button(
+                        onClick = { confirmationAction = "block" },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !busy,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8E1B1B))
+                    ) { Text("Bloquer tout", color = Color.White) }
+                    Text(
+                        "Empêche les messages privés entre vous deux, dans les deux sens.",
+                        color = Color.Gray,
+                        fontSize = 12.sp
+                    )
+                }
+
+                "ephemeral" -> {
+                    Text(
+                        "Choisissez la durée appliquée aux nouveaux messages de cette conversation privée.",
+                        color = Color.DarkGray
+                    )
+                    listOf(
+                        86400 to "24 h",
+                        151200 to "42 h",
+                        2592000 to "30 jours",
+                        259200 to "72 h",
+                        0 to "Non"
+                    ).forEach { option ->
+                        OutlinedButton(
+                            onClick = { onSetEphemeral(option.first) },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !busy
+                        ) {
+                            Text(
+                                (if (selectedEphemeralSeconds == option.first) "✓  " else "") +
+                                    option.second,
+                                color = privateGreen
+                            )
+                        }
+                    }
+                    Text(
+                        "Les messages déjà envoyés ne changent pas de durée.",
+                        color = Color.Gray,
+                        fontSize = 12.sp
+                    )
+                }
+
+                "clear" -> {
+                    Text(
+                        "Choisissez précisément les messages à effacer dans cette conversation privée.",
+                        color = Color.DarkGray
+                    )
+                    Button(
+                        onClick = { confirmationAction = "all" },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !busy,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E))
+                    ) { Text("Supprimer définitivement nos discussions", color = Color.White) }
+                    OutlinedButton(
+                        onClick = { confirmationAction = "mine" },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !busy
+                    ) { Text("Effacer uniquement mes messages") }
+                    OutlinedButton(
+                        onClick = { confirmationAction = "friend" },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !busy
+                    ) { Text("Effacer uniquement les messages de mon ami") }
+                    OutlinedButton(
+                        onClick = { onClearMessages("none") },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !busy
+                    ) { Text("N'effacer rien") }
+                    Text(
+                        "Les deux choix « uniquement » effacent les messages sélectionnés de votre affichage, sans les supprimer chez l'autre personne.",
+                        color = Color.Gray,
+                        fontSize = 12.sp
+                    )
+                }
+            }
+
+            if (busy) {
+                CircularProgressIndicator(color = privateGreen)
+            }
+            if (feedback.isNotBlank()) {
+                Text(
+                    feedback,
+                    color = if (feedback.contains("enregistré") ||
+                        feedback.contains("effacés")) privateGreen else Color(0xFFB3261E),
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+    }
+
+    if (confirmationAction.isNotBlank()) {
+        val actionTitle = when (confirmationAction) {
+            "remove_contact" -> "Supprimer ce contact ?"
+            "hide_contact" -> "Masquer ce contact ?"
+            "block" -> "Bloquer cette personne ?"
+            "all" -> "Supprimer définitivement ?"
+            "mine" -> "Effacer vos messages ?"
+            else -> "Effacer les messages de votre ami ?"
+        }
+        val actionText = when (confirmationAction) {
+            "remove_contact" -> "La relation de contact sera supprimée des deux côtés. Le compte de cette personne ne sera pas supprimé."
+            "hide_contact" -> "Ce contact et cette discussion ne seront plus affichés dans votre compte."
+            "block" -> "Cette personne ne pourra plus vous envoyer de messages privés et vous ne pourrez plus lui en envoyer."
+            "all" -> "Tous les messages de cette discussion seront supprimés définitivement pour les deux participants."
+            "mine" -> "Vos messages seront masqués uniquement dans votre compte."
+            else -> "Les messages de votre ami seront masqués uniquement dans votre compte."
+        }
+        AlertDialog(
+            onDismissRequest = { confirmationAction = "" },
+            title = { Text(actionTitle) },
+            text = { Text(actionText) },
+            confirmButton = {
+                TextButton(
+                    enabled = !busy,
+                    onClick = {
+                        val action = confirmationAction
+                        confirmationAction = ""
+                        when (action) {
+                            "remove_contact", "hide_contact", "block" -> onManageContact(action)
+                            else -> onClearMessages(action)
+                        }
+                    }
+                ) { Text("CONFIRMER", color = Color(0xFFB3261E)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmationAction = "" }) { Text("ANNULER") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun PrivateMessageToolScreen(
+    toolType: String,
+    contacts: List<JSONObject>,
+    privateGreen: Color,
+    privateContext: android.content.Context,
+    onBack: () -> Unit,
+    onSend: (String) -> Unit
+) {
+    var pollQuestion by remember(toolType) { mutableStateOf("") }
+    var pollOptionOne by remember(toolType) { mutableStateOf("") }
+    var pollOptionTwo by remember(toolType) { mutableStateOf("") }
+    var pollOptionThree by remember(toolType) { mutableStateOf("") }
+    var pollOptionFour by remember(toolType) { mutableStateOf("") }
+    var eventTitle by remember(toolType) { mutableStateOf("") }
+    var eventDate by remember(toolType) { mutableStateOf("") }
+    var eventPlace by remember(toolType) { mutableStateOf("") }
+    var eventDescription by remember(toolType) { mutableStateOf("") }
+    var locationText by remember(toolType) { mutableStateOf("") }
+    var locationUrl by remember(toolType) { mutableStateOf("") }
+    var locationFeedback by remember(toolType) { mutableStateOf("") }
+
+    fun readCurrentLocation() {
+        try {
+            val manager = privateContext.getSystemService(
+                android.content.Context.LOCATION_SERVICE
+            ) as android.location.LocationManager
+            val providers = manager.getProviders(true)
+            val location = providers.mapNotNull { provider ->
+                runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
+            }.maxByOrNull { it.time }
+            if (location == null) {
+                locationFeedback = "Position récente indisponible. Activez la localisation ou saisissez un lieu."
+            } else {
+                locationText = "Ma position : \${location.latitude}, \${location.longitude}"
+                locationUrl = "https://maps.google.com/?q=\${location.latitude},\${location.longitude}"
+                locationFeedback = "Position récupérée."
+            }
+        } catch (_: SecurityException) {
+            locationFeedback = "Autorisation de localisation refusée. Saisissez un lieu manuellement."
+        } catch (_: Exception) {
+            locationFeedback = "Impossible de récupérer la position. Saisissez un lieu manuellement."
+        }
+    }
+
+    val locationPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        if (permissions.values.any { it }) readCurrentLocation()
+        else locationFeedback = "Autorisation refusée. Vous pouvez saisir un lieu manuellement."
+    }
+
+    val title = when (toolType) {
+        "contacts" -> "Partager un contact"
+        "poll" -> "Créer un sondage"
+        "event" -> "Créer un événement"
+        else -> "Partager une position"
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack) {
+                Text("←", color = privateGreen, fontSize = 26.sp)
+            }
+            Text(title, color = privateGreen, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        }
+        HorizontalDivider(color = Color(0xFFE7ECE9))
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            when (toolType) {
+                "contacts" -> {
+                    Text("Sélectionnez un contact de votre carnet TECHNONKJJEAN.")
+                    if (contacts.isEmpty()) {
+                        Text("Aucun contact privé disponible.", color = Color.Gray)
+                    } else {
+                        contacts.forEach { contact ->
+                            OutlinedButton(
+                                onClick = {
+                                    val name = contact.optString("full_name", "Contact")
+                                    val phone = contact.optString("phone", "")
+                                    onSend("👤 CONTACT PARTAGÉ\nNom : \$name\nTéléphone : \${phone.ifBlank { "Non renseigné" }}")
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(horizontalAlignment = Alignment.Start) {
+                                    Text(contact.optString("full_name", "Contact"), color = privateGreen)
+                                    Text(contact.optString("phone", "Numéro non renseigné"), color = Color.Gray)
+                                }
+                            }
+                        }
+                    }
+                }
+                "poll" -> {
+                    OutlinedTextField(
+                        value = pollQuestion,
+                        onValueChange = { pollQuestion = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Question du sondage") }
+                    )
+                    OutlinedTextField(
+                        value = pollOptionOne,
+                        onValueChange = { pollOptionOne = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Choix 1") }
+                    )
+                    OutlinedTextField(
+                        value = pollOptionTwo,
+                        onValueChange = { pollOptionTwo = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Choix 2") }
+                    )
+                    OutlinedTextField(
+                        value = pollOptionThree,
+                        onValueChange = { pollOptionThree = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Choix 3 (facultatif)") }
+                    )
+                    OutlinedTextField(
+                        value = pollOptionFour,
+                        onValueChange = { pollOptionFour = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Choix 4 (facultatif)") }
+                    )
+                    Button(
+                        onClick = {
+                            val options = listOf(
+                                pollOptionOne, pollOptionTwo, pollOptionThree, pollOptionFour
+                            ).filter { it.isNotBlank() }
+                            if (pollQuestion.isNotBlank() && options.size >= 2) {
+                                onSend(
+                                    "📊 SONDAGE\n\${pollQuestion.trim()}\n" +
+                                        options.mapIndexed { index, option -> "\${index + 1}. \$option" }
+                                            .joinToString("\n") +
+                                        "\nRépondez avec le numéro de votre choix."
+                                )
+                            }
+                        },
+                        enabled = pollQuestion.isNotBlank() &&
+                            pollOptionOne.isNotBlank() && pollOptionTwo.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = privateGreen)
+                    ) { Text("Envoyer le sondage", color = Color.White) }
+                    Text(
+                        "Le sondage est partagé sous forme de question et de choix dans la discussion.",
+                        color = Color.Gray,
+                        fontSize = 12.sp
+                    )
+                }
+                "event" -> {
+                    OutlinedTextField(
+                        value = eventTitle,
+                        onValueChange = { eventTitle = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Nom de l'événement") }
+                    )
+                    OutlinedTextField(
+                        value = eventDate,
+                        onValueChange = { eventDate = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Date et heure") },
+                        placeholder = { Text("Ex. 28/11/2026 à 15h00") }
+                    )
+                    OutlinedTextField(
+                        value = eventPlace,
+                        onValueChange = { eventPlace = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Lieu") }
+                    )
+                    OutlinedTextField(
+                        value = eventDescription,
+                        onValueChange = { eventDescription = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Description (facultative)") }
+                    )
+                    Button(
+                        onClick = {
+                            onSend(
+                                "📅 ÉVÉNEMENT\nTitre : \${eventTitle.trim()}\n" +
+                                    "Date : \${eventDate.ifBlank { "À préciser" }}\n" +
+                                    "Lieu : \${eventPlace.ifBlank { "À préciser" }}\n" +
+                                    "Détails : \${eventDescription.ifBlank { "Aucun" }}"
+                            )
+                        },
+                        enabled = eventTitle.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = privateGreen)
+                    ) { Text("Partager l'événement", color = Color.White) }
+                }
+                else -> {
+                    OutlinedTextField(
+                        value = locationText,
+                        onValueChange = { locationText = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Lieu ou coordonnées") },
+                        placeholder = { Text("Saisissez un lieu ou utilisez votre position") }
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            val fine = androidx.core.content.ContextCompat.checkSelfPermission(
+                                privateContext,
+                                android.Manifest.permission.ACCESS_FINE_LOCATION
+                            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                            val coarse = androidx.core.content.ContextCompat.checkSelfPermission(
+                                privateContext,
+                                android.Manifest.permission.ACCESS_COARSE_LOCATION
+                            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                            if (fine || coarse) {
+                                readCurrentLocation()
+                            } else {
+                                locationPermissionLauncher.launch(
+                                    arrayOf(
+                                        android.Manifest.permission.ACCESS_FINE_LOCATION,
+                                        android.Manifest.permission.ACCESS_COARSE_LOCATION
+                                    )
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Utiliser ma position actuelle") }
+                    if (locationFeedback.isNotBlank()) {
+                        Text(locationFeedback, color = Color.Gray, fontSize = 12.sp)
+                    }
+                    Button(
+                        onClick = {
+                            onSend(
+                                "📍 POSITION PARTAGÉE\n\${locationText.trim()}\n" +
+                                    if (locationUrl.isNotBlank()) locationUrl else ""
+                            )
+                        },
+                        enabled = locationText.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = privateGreen)
+                    ) { Text("Partager la position", color = Color.White) }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ClientMessageBlock(
     userId: String,
