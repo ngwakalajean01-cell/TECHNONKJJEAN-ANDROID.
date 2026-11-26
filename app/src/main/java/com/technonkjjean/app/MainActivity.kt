@@ -26296,6 +26296,7 @@ if (activePage == "Conversation") {
                 privateGreen = privateGreen,
                 busy = privateContactBusy,
                 feedback = privateContactFeedback,
+                selectedEphemeralSeconds = privateEphemeralSeconds,
                 onBack = {
                     if (privateContactPage == "profile") {
                         activePage = "Conversation"
@@ -29528,8 +29529,8 @@ private fun PrivateMessageToolScreen(
             if (location == null) {
                 locationFeedback = "Position récente indisponible. Activez la localisation ou saisissez un lieu."
             } else {
-                locationText = "Ma position : \${location.latitude}, \${location.longitude}"
-                locationUrl = "https://maps.google.com/?q=\${location.latitude},\${location.longitude}"
+                locationText = "Ma position : ${location.latitude}, ${location.longitude}"
+                locationUrl = "https://maps.google.com/?q=${location.latitude},${location.longitude}"
                 locationFeedback = "Position récupérée."
             }
         } catch (_: SecurityException) {
@@ -29588,7 +29589,7 @@ private fun PrivateMessageToolScreen(
                                 onClick = {
                                     val name = contact.optString("full_name", "Contact")
                                     val phone = contact.optString("phone", "")
-                                    onSend("👤 CONTACT PARTAGÉ\nNom : \$name\nTéléphone : \${phone.ifBlank { "Non renseigné" }}")
+                                    onSend("👤 CONTACT PARTAGÉ\nNom : $name\nTéléphone : ${phone.ifBlank { "Non renseigné" }}")
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -29638,8 +29639,8 @@ private fun PrivateMessageToolScreen(
                             ).filter { it.isNotBlank() }
                             if (pollQuestion.isNotBlank() && options.size >= 2) {
                                 onSend(
-                                    "📊 SONDAGE\n\${pollQuestion.trim()}\n" +
-                                        options.mapIndexed { index, option -> "\${index + 1}. \$option" }
+                                    "📊 SONDAGE\n${pollQuestion.trim()}\n" +
+                                        options.mapIndexed { index, option -> "${index + 1}. $option" }
                                             .joinToString("\n") +
                                         "\nRépondez avec le numéro de votre choix."
                                 )
@@ -29685,10 +29686,10 @@ private fun PrivateMessageToolScreen(
                     Button(
                         onClick = {
                             onSend(
-                                "📅 ÉVÉNEMENT\nTitre : \${eventTitle.trim()}\n" +
-                                    "Date : \${eventDate.ifBlank { "À préciser" }}\n" +
-                                    "Lieu : \${eventPlace.ifBlank { "À préciser" }}\n" +
-                                    "Détails : \${eventDescription.ifBlank { "Aucun" }}"
+                                "📅 ÉVÉNEMENT\nTitre : ${eventTitle.trim()}\n" +
+                                    "Date : ${eventDate.ifBlank { "À préciser" }}\n" +
+                                    "Lieu : ${eventPlace.ifBlank { "À préciser" }}\n" +
+                                    "Détails : ${eventDescription.ifBlank { "Aucun" }}"
                             )
                         },
                         enabled = eventTitle.isNotBlank(),
@@ -29733,7 +29734,7 @@ private fun PrivateMessageToolScreen(
                     Button(
                         onClick = {
                             onSend(
-                                "📍 POSITION PARTAGÉE\n\${locationText.trim()}\n" +
+                                "📍 POSITION PARTAGÉE\n${locationText.trim()}\n" +
                                     if (locationUrl.isNotBlank()) locationUrl else ""
                             )
                         },
