@@ -25112,6 +25112,20 @@ val privateAudioPermission = rememberLauncherForActivityResult(
             activeConversationType == "direct"
         ) {
             loadPrivateProfilePhotos(listOf(activeConversationCalleeUserId))
+            if (sessionToken.isNotBlank()) {
+                runCatching {
+                    val expiryResult = privateRpc(
+                        "private_get_direct_ephemeral",
+                        JSONObject()
+                            .put("p_session_token", sessionToken)
+                            .put("p_conversation_id", conversationId)
+                    )
+                    if (expiryResult.optBoolean("success", false)) {
+                        privateEphemeralSeconds =
+                            expiryResult.optInt("disappearing_seconds", 0)
+                    }
+                }
+            }
             // Charger d'abord la copie locale : la photo reste visible hors connexion.
             val photoCacheFile = java.io.File(
                 privateContext.filesDir,
@@ -26383,6 +26397,11 @@ if (activePage == "Conversation") {
                             privateContactBusy = true
                             privateContactFeedback = ""
                             try {
+                                val mediaToRemove = if (scope == "all") {
+                                    conversationMessages.filter {
+                                        it.optString("media_path").isNotBlank()
+                                    }
+                                } else emptyList()
                                 val result = privateRpc(
                                     "private_clear_direct_messages",
                                     JSONObject()
@@ -26395,7 +26414,40 @@ if (activePage == "Conversation") {
                                         result.optString("message", "Suppression impossible.")
                                     )
                                 }
+                                var mediaCleanupFailed = false
                                 if (scope == "all") {
+                                    prefs.edit()
+                                        .remove("private_pending_messages_$conversationId")
+                                        .commit()
+                                    mediaToRemove.forEach { mediaMessage ->
+                                        try {
+                                            val cleanupResponse = httpClient.post(
+                                                "${BuildConfig.SUPABASE_URL.trimEnd('/')}/functions/v1/private-conversation-media"
+                                            ) {
+                                                headers {
+                                                    append("apikey", BuildConfig.SUPABASE_KEY)
+                                                    append("Authorization", "Bearer $sessionToken")
+                                                }
+                                                contentType(ContentType.Application.Json)
+                                                setBody(
+                                                    JSONObject()
+                                                        .put("action", "remove")
+                                                        .put("conversation_id", conversationId)
+                                                        .put("message_id", mediaMessage.optString("id"))
+                                                        .put("media_path", mediaMessage.optString("media_path"))
+                                                        .toString()
+                                                )
+                                            }
+                                            val cleanupResult = runCatching {
+                                                JSONObject(cleanupResponse.body<String>())
+                                            }.getOrNull()
+                                            if (cleanupResponse.status.value !in 200..299 ||
+                                                cleanupResult?.optBoolean("success", false) != true
+                                            ) mediaCleanupFailed = true
+                                        } catch (_: Exception) {
+                                            mediaCleanupFailed = true
+                                        }
+                                    }
                                     conversationMessages = emptyList()
                                 } else if (scope == "mine") {
                                     val ownId = prefs.getString(USER_ID, "").orEmpty()
@@ -26420,7 +26472,13 @@ if (activePage == "Conversation") {
                                 if (scope == "none") {
                                     activePage = "Conversation"
                                 } else {
-                                    privateContactFeedback = "Les messages sélectionnés ont été effacés de votre compte."
+                                    privateContactFeedback = if (mediaCleanupFailed) {
+                                        "Messages effacés, mais certains fichiers joints n'ont pas pu être nettoyés."
+                                    } else if (scope == "all") {
+                                        "La discussion a été supprimée définitivement."
+                                    } else {
+                                        "Les messages sélectionnés ont été effacés de votre compte."
+                                    }
                                 }
                             } catch (error: Exception) {
                                 privateContactFeedback = error.message
