@@ -1,0 +1,73 @@
+name: Publier l'APK du Run 24
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Nouveau tag de publication (ne pas utiliser v8.0.0)"
+        required: true
+        default: "v8.1.0"
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Télécharger l'artefact exact du Run 24
+        uses: actions/download-artifact@v4
+        with:
+          name: TECHNONKJJEAN-debug-apk
+          run-id: 45756568360
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ./artifact
+
+      - name: Vérifier et préparer l'APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find ./artifact -type f -name '*.apk')
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "ERREUR: une seule APK était attendue, trouvé: ${#apks[@]}"
+            find ./artifact -maxdepth 4 -type f -print
+            exit 1
+          fi
+          mkdir -p ./release
+          cp "${apks[0]}" ./release/TECHNONKJJEAN-V8.1.apk
+          test -s ./release/TECHNONKJJEAN-V8.1.apk
+          echo "APK extraite et non vide."
+          sha256sum ./release/TECHNONKJJEAN-V8.1.apk | tee ./release/SHA256SUMS.txt
+          unzip -t ./release/TECHNONKJJEAN-V8.1.apk
+
+      - name: Vérifier que le tag ne remplace pas une version existante
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "ERREUR: la release $TAG existe déjà. Aucun remplacement effectué."
+            exit 1
+          fi
+
+      - name: Créer la nouvelle Release sans toucher à V8.0.0
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          name: TECHNONKJJEAN ${{ inputs.release_tag }}
+          target_commitish: cd1e6c7f52584dea8b137af1d72c3061aea6781f
+          files: |
+            ./release/TECHNONKJJEAN-V8.1.apk
+            ./release/SHA256SUMS.txt
+          fail_on_unmatched_files: true
+          generate_release_notes: false
+          body: |
+            Nouvelle publication issue de la compilation GitHub Actions Run #24.
+
+            Commit source: cd1e6c7f52584dea8b137af1d72c3061aea6781f
+            Artefact source: TECHNONKJJEAN-debug-apk (ID 15088685780).
+
+            Cette publication est distincte de v8.0.0; la version existante n'est pas modifiée.
