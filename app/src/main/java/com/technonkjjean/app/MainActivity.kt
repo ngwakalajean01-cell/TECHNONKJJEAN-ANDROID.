@@ -28257,6 +28257,20 @@ private fun PrivateConversationComposer(
     var privateChatAudioSending by privateChatAudioSendingState
     var privateChatAudioClientId by privateChatAudioClientIdState
     var privateChatAudioMessage by privateChatAudioMessageState
+    var emojiMenuExpanded by remember { mutableStateOf(false) }
+    var audioElapsedMs by remember { mutableStateOf(0L) }
+
+    LaunchedEffect(privateChatAudioRecording) {
+        if (privateChatAudioRecording) {
+            val recordingStartedAt = System.currentTimeMillis()
+            while (privateChatAudioRecording) {
+                audioElapsedMs = System.currentTimeMillis() - recordingStartedAt
+                delay(120)
+            }
+        } else {
+            audioElapsedMs = privateChatAudioDurationMs.toLong()
+        }
+    }
 
             if (privateAttachmentUri != null) {
                 Row(
@@ -28293,12 +28307,13 @@ private fun PrivateConversationComposer(
                 Box {
                     Button(
                         onClick = { privateAttachmentMenuExpanded = true },
+                        modifier = Modifier.sizeIn(minWidth = 52.dp, minHeight = 52.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = privateGreen
                         ),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+                        contentPadding = PaddingValues(0.dp)
                     ) {
-                        Text("+", fontSize = 23.sp)
+                        Text("+", fontSize = 28.sp, fontWeight = FontWeight.Medium)
                     }
 
                     DropdownMenu(
@@ -28333,28 +28348,138 @@ private fun PrivateConversationComposer(
 
                 Spacer(modifier = Modifier.width(6.dp))
 
-                Button(
-                    enabled = !privateChatAudioSending &&
-                        editingPrivateMessageId.isBlank(),
-                    onClick = { onToggleAudioRecording() },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (privateChatAudioRecording) {
-                            Color.Red
-                        } else {
-                            privateGreen
-                        }
+                if (privateChatAudioRecording || privateChatAudioFile != null) {
+                    val audioWaveHeights = listOf(
+                        8, 14, 20, 11, 25, 16, 9, 22, 13, 27,
+                        17, 10, 23, 15, 26, 12, 19, 8, 22, 14
                     )
-                ) {
-                    Text(if (privateChatAudioRecording) "⏹" else "🎙")
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 54.dp)
+                            .clip(RoundedCornerShape(28.dp))
+                            .background(Color(0xFFF3F7F4))
+                            .border(
+                                1.dp,
+                                privateGreen.copy(alpha = 0.45f),
+                                RoundedCornerShape(28.dp)
+                            )
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            text = if (privateChatAudioRecording) "●" else "♫",
+                            color = if (privateChatAudioRecording) Color.Red else privateGreen,
+                            fontSize = 13.sp
+                        )
+                        Text(
+                            text = String.format(
+                                Locale.getDefault(),
+                                "%02d:%02d",
+                                (audioElapsedMs / 1000) / 60,
+                                (audioElapsedMs / 1000) % 60
+                            ),
+                            color = Color.DarkGray,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            audioWaveHeights.forEachIndexed { index, barHeight ->
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(barHeight.dp)
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(
+                                            if (privateChatAudioRecording && index % 3 == 0) {
+                                                Color.Red
+                                            } else {
+                                                privateGreen
+                                            }
+                                        )
+                                )
+                            }
+                        }
+                        Text(
+                            text = if (privateChatAudioRecording) "REC" else "Audio prêt",
+                            color = if (privateChatAudioRecording) Color.Red else privateGreen,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                } else {
+                    OutlinedTextField(
+                        value = messageDraft,
+                        onValueChange = { if (it.length <= 4000) messageDraft = it },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        placeholder = {
+                            Text(
+                                if (editingPrivateMessageId.isNotBlank()) {
+                                    "Modifier le message..."
+                                } else {
+                                    "Message"
+                                }
+                            )
+                        },
+                        trailingIcon = {
+                            Box {
+                                TextButton(
+                                    onClick = { emojiMenuExpanded = true },
+                                    contentPadding = PaddingValues(horizontal = 4.dp)
+                                ) {
+                                    Text("☺", fontSize = 23.sp, color = privateGreen)
+                                }
+                                DropdownMenu(
+                                    expanded = emojiMenuExpanded,
+                                    onDismissRequest = { emojiMenuExpanded = false }
+                                ) {
+                                    listOf("😀", "😂", "🥰", "😍", "😢", "😮", "👍", "🙏", "❤️", "🎉").forEach { emoji ->
+                                        DropdownMenuItem(
+                                            text = { Text(emoji, fontSize = 22.sp) },
+                                            onClick = {
+                                                messageDraft += emoji
+                                                emojiMenuExpanded = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(28.dp),
+                        maxLines = 4
+                    )
                 }
 
-                OutlinedTextField(
-                    value = messageDraft,
-                    onValueChange = { if (it.length <= 4000) messageDraft = it },
-                    modifier = Modifier.weight(1f),
-                    placeholder = { Text(if (editingPrivateMessageId.isNotBlank()) "Modifier le message..." else "Écrire un message...") },
-                    maxLines = 4
-                )
+                if (messageDraft.isBlank() && privateChatAudioFile == null ||
+                    privateChatAudioRecording
+                ) {
+                    Button(
+                        enabled = !privateChatAudioSending &&
+                            editingPrivateMessageId.isBlank(),
+                        onClick = { onToggleAudioRecording() },
+                        modifier = Modifier.sizeIn(minWidth = 52.dp, minHeight = 52.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (privateChatAudioRecording) {
+                                Color.Red
+                            } else {
+                                privateGreen
+                            }
+                        ),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text(
+                            if (privateChatAudioRecording) "■" else "🎙",
+                            fontSize = 22.sp
+                        )
+                    }
+                }
 
                 if (privateChatAudioFile != null &&
                     !privateChatAudioRecording
@@ -28481,8 +28606,10 @@ private fun PrivateConversationComposer(
                     }
                 }
 
+                if (messageDraft.isNotBlank() || editingPrivateMessageId.isNotBlank()) {
                 Button(
                     enabled = messageDraft.isNotBlank() && !sendingMessage,
+                    modifier = Modifier.sizeIn(minWidth = 52.dp, minHeight = 52.dp),
                     onClick = {
                         if (editingPrivateMessageId.isNotBlank()) {
                             val textToEdit = messageDraft.trim()
@@ -28643,6 +28770,7 @@ private fun PrivateConversationComposer(
                             else -> "Envoyer"
                         }
                     )
+                }
                 }
             }
         
