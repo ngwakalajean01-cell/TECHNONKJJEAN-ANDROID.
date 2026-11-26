@@ -23326,6 +23326,12 @@ private fun NavigationPriveeAccueil(
     var activeConversationType by activeConversationTypeState
     val activeConversationCalleeUserIdState = remember { mutableStateOf("") }
     var activeConversationCalleeUserId by activeConversationCalleeUserIdState
+    var activeConversationPhone by remember { mutableStateOf("") }
+    var privateContactPage by remember { mutableStateOf("profile") }
+    var privateContactBusy by remember { mutableStateOf(false) }
+    var privateContactFeedback by remember { mutableStateOf("") }
+    var privateEphemeralSeconds by remember { mutableIntStateOf(0) }
+    var privateMessageToolType by remember { mutableStateOf("") }
 
     // États indépendants des paramètres du groupe actuellement ouvert.
     var activeGroupSettings by remember { mutableStateOf<JSONObject?>(null) }
@@ -24032,6 +24038,18 @@ private fun NavigationPriveeAccueil(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         acceptPrivateAttachment(uri, "file")
+    }
+
+    val privateGifPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        acceptPrivateAttachment(uri, "image")
+    }
+
+    val privateStickerPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        acceptPrivateAttachment(uri, "image")
     }
 
     var privateNetworkRefresh by remember { mutableIntStateOf(0) }
@@ -25057,6 +25075,34 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         }
     }
 
+    LaunchedEffect(activeConversationCalleeUserId, activeConversationType, sessionToken) {
+        if (activeConversationType == "direct" && activeConversationCalleeUserId.isNotBlank()) {
+            val contactId = activeConversationCalleeUserId
+            activeConversationPhone = ajContacts.firstOrNull {
+                it.optString("user_id") == contactId
+            }?.optString("phone").orEmpty()
+            loadPrivateProfilePhotos(listOf(contactId))
+            if (activeConversationPhone.isBlank() && sessionToken.isNotBlank()) {
+                runCatching {
+                    val result = privateRpc(
+                        "private_get_contacts",
+                        JSONObject().put("p_session_token", sessionToken)
+                    )
+                    val rows = result.optJSONArray("contacts") ?: JSONArray()
+                    for (index in 0 until rows.length()) {
+                        val contact = rows.optJSONObject(index) ?: continue
+                        if (contact.optString("user_id") == contactId) {
+                            activeConversationPhone = contact.optString("phone")
+                            break
+                        }
+                    }
+                }
+            }
+        } else {
+            activeConversationPhone = ""
+        }
+    }
+
     LaunchedEffect(activeConversationId, activeConversationType, sessionToken) {
         val conversationId = activeConversationId
         activeConversationPhotoBitmap = null
@@ -25065,6 +25111,7 @@ val privateAudioPermission = rememberLauncherForActivityResult(
             conversationId != null &&
             activeConversationType == "direct"
         ) {
+            loadPrivateProfilePhotos(listOf(activeConversationCalleeUserId))
             // Charger d'abord la copie locale : la photo reste visible hors connexion.
             val photoCacheFile = java.io.File(
                 privateContext.filesDir,
@@ -25826,6 +25873,18 @@ privateCallStatus = "ringing"
             activeTab != "Discussions" || contactsOpen
     ) {
         when {
+            activePage == "PrivateContactSettings" && privateContactPage != "profile" -> {
+                privateContactPage = "profile"
+                privateContactFeedback = ""
+            }
+            activePage == "PrivateContactSettings" -> {
+                activePage = "Conversation"
+                privateContactFeedback = ""
+            }
+            activePage == "PrivateMessageTool" -> {
+                activePage = "Conversation"
+                privateMessageToolType = ""
+            }
             contactsOpen && ajScreen == "group_select" -> {
                 ajScreen = "list"
                 ajGroupSearchQuery = ""
@@ -25875,11 +25934,19 @@ privateCallStatus = "ringing"
     fun RenderPrivateConversationScreen() {
                     PrivateConversationHeader(
                         title = activeConversationTitle,
-                        photoBitmap = activeConversationPhotoBitmap,
+                        photoBitmap = activeConversationPhotoBitmap
+                            ?: privateProfilePhotos[activeConversationCalleeUserId],
                         conversationType = activeConversationType,
                         calleeUserId = activeConversationCalleeUserId,
                         privateGreen = privateGreen,
                         groupMenuExpanded = activeGroupMenuExpanded,
+                        onOpenProfile = {
+                            if (activeConversationType == "direct") {
+                                privateContactPage = "profile"
+                                privateContactFeedback = ""
+                                activePage = "PrivateContactSettings"
+                            }
+                        },
                         onBack = {
                             activeConversationId = null
                             activeConversationCalleeUserId = ""
@@ -26187,6 +26254,12 @@ privateCallStatus = "ringing"
                     onPickDocument = { privateDocumentPicker.launch(arrayOf("*/*")) },
                     onPickImage = { privateImagePicker.launch("image/*") },
                     onPickVideo = { privateVideoPicker.launch("video/*") },
+                    onPickGif = { privateGifPicker.launch(arrayOf("image/gif")) },
+                    onPickSticker = { privateStickerPicker.launch(arrayOf("image/*")) },
+                    onOpenTool = { tool ->
+                        privateMessageToolType = tool
+                        activePage = "PrivateMessageTool"
+                    },
                     onToggleAudioRecording = {
                         if (privateChatAudioRecording) {
                             stopPrivateChatAudioRecording()
@@ -26213,7 +26286,198 @@ privateCallStatus = "ringing"
 
 if (activePage == "Conversation") {
             RenderPrivateConversationScreen()
-} else if (activePage == "Appel privé") {
+} else if (activePage == "PrivateContactSettings") {
+            PrivateContactSettingsScreen(
+                page = privateContactPage,
+                contactName = activeConversationTitle,
+                contactPhone = activeConversationPhone,
+                contactPhoto = activeConversationPhotoBitmap
+                    ?: privateProfilePhotos[activeConversationCalleeUserId],
+                privateGreen = privateGreen,
+                busy = privateContactBusy,
+                feedback = privateContactFeedback,
+                onBack = {
+                    if (privateContactPage == "profile") {
+                        activePage = "Conversation"
+                    } else {
+                        privateContactPage = "profile"
+                        privateContactFeedback = ""
+                    }
+                },
+                onOpenPage = { page ->
+                    privateContactPage = page
+                    privateContactFeedback = ""
+                },
+                onManageContact = { action ->
+                    val conversationId = activeConversationId
+                    if (conversationId != null && !privateContactBusy) {
+                        privateScope.launch {
+                            privateContactBusy = true
+                            privateContactFeedback = ""
+                            try {
+                                val result = privateRpc(
+                                    "private_manage_direct_contact",
+                                    JSONObject()
+                                        .put("p_session_token", sessionToken)
+                                        .put("p_conversation_id", conversationId)
+                                        .put("p_action", action)
+                                )
+                                if (!result.optBoolean("success", false)) {
+                                    throw IllegalStateException(
+                                        result.optString("message", "Action impossible.")
+                                    )
+                                }
+                                activeConversationId = null
+                                activeConversationCalleeUserId = ""
+                                activeConversationTitle = ""
+                                activeConversationPhone = ""
+                                conversationMessages = emptyList()
+                                activePage = "Discussions"
+                                discussionsRefresh++
+                                privateContactPage = "profile"
+                                privateContactFeedback = ""
+                            } catch (error: Exception) {
+                                privateContactFeedback = error.message
+                                    ?: "Impossible d'effectuer cette action."
+                            } finally {
+                                privateContactBusy = false
+                            }
+                        }
+                    }
+                },
+                onSetEphemeral = { seconds ->
+                    val conversationId = activeConversationId
+                    if (conversationId != null && !privateContactBusy) {
+                        privateScope.launch {
+                            privateContactBusy = true
+                            privateContactFeedback = ""
+                            try {
+                                val result = privateRpc(
+                                    "private_set_direct_ephemeral",
+                                    JSONObject()
+                                        .put("p_session_token", sessionToken)
+                                        .put("p_conversation_id", conversationId)
+                                        .put("p_seconds", seconds)
+                                )
+                                if (!result.optBoolean("success", false)) {
+                                    throw IllegalStateException(
+                                        result.optString("message", "Réglage impossible.")
+                                    )
+                                }
+                                privateEphemeralSeconds = seconds
+                                privateContactFeedback = "Réglage enregistré pour les prochains messages."
+                            } catch (error: Exception) {
+                                privateContactFeedback = error.message
+                                    ?: "Impossible d'enregistrer ce réglage."
+                            } finally {
+                                privateContactBusy = false
+                            }
+                        }
+                    }
+                },
+                onClearMessages = { scope ->
+                    val conversationId = activeConversationId
+                    if (conversationId != null && !privateContactBusy) {
+                        privateScope.launch {
+                            privateContactBusy = true
+                            privateContactFeedback = ""
+                            try {
+                                val result = privateRpc(
+                                    "private_clear_direct_messages",
+                                    JSONObject()
+                                        .put("p_session_token", sessionToken)
+                                        .put("p_conversation_id", conversationId)
+                                        .put("p_scope", scope)
+                                )
+                                if (!result.optBoolean("success", false)) {
+                                    throw IllegalStateException(
+                                        result.optString("message", "Suppression impossible.")
+                                    )
+                                }
+                                if (scope == "all") {
+                                    conversationMessages = emptyList()
+                                } else if (scope == "mine") {
+                                    val ownId = prefs.getString(USER_ID, "").orEmpty()
+                                    conversationMessages = conversationMessages.filterNot {
+                                        it.optString("sender_user_id") == ownId
+                                    }
+                                } else if (scope == "friend") {
+                                    val ownId = prefs.getString(USER_ID, "").orEmpty()
+                                    conversationMessages = conversationMessages.filter {
+                                        it.optString("sender_user_id") == ownId
+                                    }
+                                }
+                                val saved = JSONArray()
+                                conversationMessages.filterNot {
+                                    it.optBoolean("pending", false)
+                                }.forEach { saved.put(JSONObject(it.toString())) }
+                                prefs.edit()
+                                    .putString("private_messages_cache_$conversationId", saved.toString())
+                                    .commit()
+                                messageRefresh++
+                                discussionsRefresh++
+                                if (scope == "none") {
+                                    activePage = "Conversation"
+                                } else {
+                                    privateContactFeedback = "Les messages sélectionnés ont été effacés de votre compte."
+                                }
+                            } catch (error: Exception) {
+                                privateContactFeedback = error.message
+                                    ?: "Impossible d'effacer ces messages."
+                            } finally {
+                                privateContactBusy = false
+                            }
+                        }
+                    }
+                }
+            )
+        } else if (activePage == "PrivateMessageTool") {
+            PrivateMessageToolScreen(
+                toolType = privateMessageToolType,
+                contacts = ajContacts,
+                privateGreen = privateGreen,
+                privateContext = privateContext,
+                onBack = {
+                    activePage = "Conversation"
+                    privateMessageToolType = ""
+                },
+                onSend = { body ->
+                    val conversationId = activeConversationId
+                    if (conversationId != null) {
+                        privateScope.launch {
+                            try {
+                                val result = privateRpc(
+                                    "private_send_message",
+                                    JSONObject()
+                                        .put("p_session_token", sessionToken)
+                                        .put("p_conversation_id", conversationId)
+                                        .put("p_message_type", "text")
+                                        .put("p_body", body)
+                                        .put("p_media_path", JSONObject.NULL)
+                                        .put("p_media_mime_type", JSONObject.NULL)
+                                        .put("p_client_message_id", java.util.UUID.randomUUID().toString())
+                                )
+                                if (!result.optBoolean("success", false)) {
+                                    throw IllegalStateException(
+                                        result.optString("message", "Envoi impossible.")
+                                    )
+                                }
+                                activePage = "Conversation"
+                                privateMessageToolType = ""
+                                messageRefresh++
+                                discussionsRefresh++
+                            } catch (error: Exception) {
+                                Toast.makeText(
+                                    privateContext,
+                                    error.message ?: "Impossible d'envoyer cet élément.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    }
+                }
+            )
+        } else if (activePage == "Appel privé") {
             PrivateCallScreen(
                 privateCallType = privateCallType,
                 privateGreen = privateGreen,
@@ -28236,6 +28500,9 @@ private fun PrivateConversationComposer(
     onPickDocument: () -> Unit,
     onPickImage: () -> Unit,
     onPickVideo: () -> Unit,
+    onPickGif: () -> Unit,
+    onPickSticker: () -> Unit,
+    onOpenTool: (String) -> Unit,
     onToggleAudioRecording: () -> Unit,
     onMessagesRefresh: () -> Unit,
     onDiscussionsRefresh: () -> Unit
@@ -28352,6 +28619,48 @@ private fun PrivateConversationComposer(
                             onClick = {
                                 privateAttachmentMenuExpanded = false
                                 onPickVideo()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("🎞️ GIF") },
+                            onClick = {
+                                privateAttachmentMenuExpanded = false
+                                onPickGif()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("🧩 AUTOCOLLANTS") },
+                            onClick = {
+                                privateAttachmentMenuExpanded = false
+                                onPickSticker()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("👤 CONTACT") },
+                            onClick = {
+                                privateAttachmentMenuExpanded = false
+                                onOpenTool("contacts")
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("📊 SONDAGE") },
+                            onClick = {
+                                privateAttachmentMenuExpanded = false
+                                onOpenTool("poll")
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("📅 ÉVÉNEMENT") },
+                            onClick = {
+                                privateAttachmentMenuExpanded = false
+                                onOpenTool("event")
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("📍 POSITION") },
+                            onClick = {
+                                privateAttachmentMenuExpanded = false
+                                onOpenTool("location")
                             }
                         )
                     }
@@ -28805,6 +29114,7 @@ private fun PrivateConversationHeader(
     calleeUserId: String,
     privateGreen: Color,
     groupMenuExpanded: Boolean,
+    onOpenProfile: () -> Unit,
     onBack: () -> Unit,
     onCall: (String) -> Unit,
     onGroupMenuExpandedChange: (Boolean) -> Unit,
@@ -28822,9 +29132,9 @@ private fun PrivateConversationHeader(
 
         Box(
             modifier = Modifier
-                .size(42.dp)
+                .size(48.dp)
                 .clip(RoundedCornerShape(50.dp))
-                .padding(end = 0.dp),
+                .clickable(enabled = conversationType == "direct", onClick = onOpenProfile),
             contentAlignment = Alignment.Center
         ) {
             if (photoBitmap != null) {
@@ -28846,7 +29156,9 @@ private fun PrivateConversationHeader(
             color = privateGreen,
             fontWeight = FontWeight.Bold,
             fontSize = 18.sp,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .clickable(enabled = conversationType == "direct", onClick = onOpenProfile),
             maxLines = 1
         )
 
