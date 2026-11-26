@@ -26418,11 +26418,6 @@ if (activePage == "Conversation") {
                             privateContactBusy = true
                             privateContactFeedback = ""
                             try {
-                                val mediaToRemove = if (scope == "all") {
-                                    conversationMessages.filter {
-                                        it.optString("media_path").isNotBlank()
-                                    }
-                                } else emptyList()
                                 val result = privateRpc(
                                     "private_clear_direct_messages",
                                     JSONObject()
@@ -26441,7 +26436,9 @@ if (activePage == "Conversation") {
                                         .remove("private_pending_messages_$conversationId")
                                         .remove("private_hidden_messages_$conversationId")
                                         .commit()
-                                    mediaToRemove.forEach { mediaMessage ->
+                                    val mediaToRemove = result.optJSONArray("media_paths") ?: JSONArray()
+                                    for (mediaIndex in 0 until mediaToRemove.length()) {
+                                        val mediaMessage = mediaToRemove.optJSONObject(mediaIndex) ?: continue
                                         try {
                                             val cleanupResponse = httpClient.post(
                                                 "${BuildConfig.SUPABASE_URL.trimEnd('/')}/functions/v1/private-conversation-media"
@@ -26455,7 +26452,7 @@ if (activePage == "Conversation") {
                                                     JSONObject()
                                                         .put("action", "remove")
                                                         .put("conversation_id", conversationId)
-                                                        .put("message_id", mediaMessage.optString("id"))
+                                                        .put("message_id", mediaMessage.optString("message_id"))
                                                         .put("media_path", mediaMessage.optString("media_path"))
                                                         .toString()
                                                 )
