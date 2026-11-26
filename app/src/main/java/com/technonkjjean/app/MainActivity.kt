@@ -22745,91 +22745,14 @@ private suspend fun openPrivateConversationAttachment(
         return null
 }
 
-// Récupération sécurisée des serveurs TURN via Supabase.
-    // En cas d'indisponibilité, le moteur conserve son STUN Google.
-    private suspend fun loadPrivateCallIceServers(sessionToken: String):
-        List<livekit.org.webrtc.PeerConnection.IceServer> {
-        return try {
-            val response = httpClient.post(
-                "${BuildConfig.SUPABASE_URL.trimEnd('/')}/functions/v1/private-call-turn"
-            ) {
-                headers {
-                    append("apikey", BuildConfig.SUPABASE_KEY)
-                    append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
-                }
-                contentType(ContentType.Application.Json)
-                setBody(
-                    JSONObject()
-                        .put("session_token", sessionToken)
-                        .toString()
-                )
-            }
-
-            if (response.status.value !in 200..299) {
-                throw IllegalStateException(
-                    "Serveurs TURN indisponibles : HTTP ${response.status.value}"
-                )
-            }
-
-            val result = JSONObject(response.body<String>())
-            if (!result.optBoolean("success", false) ||
-                !result.optBoolean("turn_available", false)
-            ) {
-                emptyList()
-            } else {
-                val iceArray = result.optJSONArray("ice_servers")
-                val servers =
-                    mutableListOf<livekit.org.webrtc.PeerConnection.IceServer>()
-
-                if (iceArray != null) {
-                    for (i in 0 until iceArray.length()) {
-                        val item = iceArray.optJSONObject(i) ?: continue
-
-                        val urls = mutableListOf<String>()
-                        when (val rawUrls = item.opt("urls")) {
-                            is String -> {
-                                if (rawUrls.isNotBlank()) urls.add(rawUrls)
-                            }
-                            is org.json.JSONArray -> {
-                                for (j in 0 until rawUrls.length()) {
-                                    val url = rawUrls.optString(j)
-                                    if (url.isNotBlank()) urls.add(url)
-                                }
-                            }
-                        }
-
-                        val username = item.optString("username")
-                        val credential = item.optString("credential")
-
-                        for (url in urls) {
-                            val builder =
-                                livekit.org.webrtc.PeerConnection.IceServer.builder(url)
-
-                            if (username.isNotBlank()) {
-                                builder.setUsername(username)
-                            }
-                            if (credential.isNotBlank()) {
-                                builder.setPassword(credential)
-                            }
-
-                            servers.add(builder.createIceServer())
-                        }
-                    }
-                }
-
-                servers
-            }
-        } catch (error: Exception) {
-            android.util.Log.w(
-                "TECHNONKJJEAN",
-                "TURN indisponible : utilisation du STUN de secours.",
-                error
-            )
-            emptyList()
-        }
-    }
-
-@Composable
+// Appels P2P sans dépendance à un service TURN externe ou à ses quotas.
+    // Le STUN public intégré au moteur reste disponible. Certains réseaux restrictifs
+    // peuvent toutefois empêcher une connexion directe.
+    private suspend fun loadPrivateCallIceServers(
+        sessionToken: String
+    ): List<livekit.org.webrtc.PeerConnection.IceServer> {
+        return emptyList()
+    }@Composable
 private fun PrivateGroupFinalizeScreen(
     prefs: android.content.SharedPreferences,
     sessionToken: String,
