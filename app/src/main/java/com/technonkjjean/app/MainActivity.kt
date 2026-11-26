@@ -28259,6 +28259,17 @@ private fun PrivateConversationComposer(
     var privateChatAudioMessage by privateChatAudioMessageState
     var emojiMenuExpanded by remember { mutableStateOf(false) }
     var audioElapsedMs by remember { mutableStateOf(0L) }
+    val audioWavePulse by rememberInfiniteTransition(
+        label = "private-audio-wave"
+    ).animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(520),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "private-audio-wave-pulse"
+    )
 
     LaunchedEffect(privateChatAudioRecording) {
         if (privateChatAudioRecording) {
@@ -28390,10 +28401,20 @@ private fun PrivateConversationComposer(
                             horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             audioWaveHeights.forEachIndexed { index, barHeight ->
+                                val waveVariation = (
+                                    kotlin.math.sin(
+                                        (index * 0.7f + audioWavePulse * 6.283f).toDouble()
+                                    ).toFloat() + 1f
+                                ) / 2f
+                                val displayedBarHeight = if (privateChatAudioRecording) {
+                                    (6f + waveVariation * 20f).dp
+                                } else {
+                                    barHeight.dp
+                                }
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(barHeight.dp)
+                                        .height(displayedBarHeight)
                                         .clip(RoundedCornerShape(4.dp))
                                         .background(
                                             if (privateChatAudioRecording && index % 3 == 0) {
