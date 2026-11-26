@@ -26470,6 +26470,22 @@ if (activePage == "Conversation") {
                                     conversationMessages = emptyList()
                                 } else if (scope == "mine") {
                                     val ownId = prefs.getString(USER_ID, "").orEmpty()
+                                    val pendingKey = "private_pending_messages_$conversationId"
+                                    val pendingQueue = JSONArray(
+                                        prefs.getString(pendingKey, "[]") ?: "[]"
+                                    )
+                                    val remainingPending = JSONArray()
+                                    for (pendingIndex in 0 until pendingQueue.length()) {
+                                        val pendingItem = pendingQueue.optJSONObject(pendingIndex)
+                                            ?: continue
+                                        if (pendingItem.optString("sender_user_id") != ownId) {
+                                            remainingPending.put(JSONObject(pendingItem.toString()))
+                                        }
+                                    }
+                                    prefs.edit().putString(
+                                        pendingKey,
+                                        remainingPending.toString()
+                                    ).commit()
                                     conversationMessages = conversationMessages.filterNot {
                                         it.optString("sender_user_id") == ownId
                                     }
