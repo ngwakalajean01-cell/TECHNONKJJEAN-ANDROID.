@@ -8989,7 +8989,15 @@ if (videoItems.isEmpty()) {
                                         state = pagerState,
                                         reverseLayout = true,
                                         key = { page ->
-                                            "${videoItems[page].first}:${videoItems[page].second.optString("id")}"
+                                            val (videoKind, videoItem) = videoItems[page]
+                                            val videoId = videoItem.optString("id").ifBlank {
+                                                videoItem.optString("media_url").ifBlank {
+                                                    videoItem.optString("video_url")
+                                                }
+                                            }
+                                            // Le suffixe de page garantit une clé distincte,
+                                            // même si le serveur renvoie un identifiant vide ou dupliqué.
+                                            "$videoKind:$videoId:$page"
                                         },
                                         modifier = Modifier
                                             .fillMaxWidth()
