@@ -23252,6 +23252,7 @@ private fun NavigationPriveeAccueil(
     var ajAllAccounts by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var ajSearchResults by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var ajPhoneContacts by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var ajRawPhoneContacts by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var ajContactsRefresh by remember { mutableStateOf(0) }
 
     // États du parcours de création des groupes privés
@@ -23441,6 +23442,90 @@ private fun NavigationPriveeAccueil(
     val clientName = prefs.getString(FULL_NAME, "")?.ifBlank { "Mon profil" } ?: "Mon profil"
 
     val privateContext = LocalContext.current
+    val ajCacheOwner = prefs.getString(USER_ID, "").orEmpty().ifBlank { "local" }
+
+    fun loadAjJsonCache(cacheName: String): List<JSONObject> {
+        return runCatching {
+            val rows = JSONArray(
+                prefs.getString("private_aj_${cacheName}_$ajCacheOwner", "[]") ?: "[]"
+            )
+            buildList {
+                for (index in 0 until rows.length()) {
+                    rows.optJSONObject(index)?.let { add(JSONObject(it.toString())) }
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveAjJsonCache(cacheName: String, rows: List<JSONObject>) {
+        val array = JSONArray()
+        rows.forEach { array.put(JSONObject(it.toString())) }
+        prefs.edit()
+            .putString("private_aj_${cacheName}_$ajCacheOwner", array.toString())
+            .apply()
+    }
+
+    fun loadAjPhoneCache(): List<Pair<String, String>> {
+        return runCatching {
+            val rows = JSONArray(
+                prefs.getString("private_aj_phone_$ajCacheOwner", "[]") ?: "[]"
+            )
+            buildList {
+                for (index in 0 until rows.length()) {
+                    val item = rows.optJSONObject(index) ?: continue
+                    val name = item.optString("name")
+                    val phone = item.optString("phone")
+                    if (name.isNotBlank() && phone.isNotBlank()) add(name to phone)
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveAjPhoneCache(rows: List<Pair<String, String>>) {
+        val array = JSONArray()
+        rows.forEach { (name, phone) ->
+            array.put(JSONObject().put("name", name).put("phone", phone))
+        }
+        prefs.edit().putString("private_aj_phone_$ajCacheOwner", array.toString()).apply()
+    }
+
+    fun refreshAjVisiblePhoneContacts() {
+        val registeredPhones = (ajAllAccounts + ajContacts)
+            .map { ajNormalizePhone(it.optString("phone")) }
+            .filter { it.length >= 9 }
+            .toSet()
+        ajPhoneContacts = ajRawPhoneContacts
+            .distinctBy { ajNormalizePhone(it.second) }
+            .filter { (_, number) ->
+                val normalized = ajNormalizePhone(number)
+                normalized.length < 9 || normalized !in registeredPhones
+            }
+    }
+
+    fun readAjDevicePhoneContacts(): List<Pair<String, String>> {
+        val result = mutableListOf<Pair<String, String>>()
+        val cursor = privateContext.contentResolver.query(
+            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            arrayOf(
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                ContactsContract.CommonDataKinds.Phone.NUMBER
+            ),
+            null,
+            null,
+            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE NOCASE ASC"
+        )
+        cursor?.use {
+            val nameIndex = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+            val numberIndex = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+            while (it.moveToNext()) {
+                val name = if (nameIndex >= 0) it.getString(nameIndex).orEmpty() else ""
+                val number = if (numberIndex >= 0) it.getString(numberIndex).orEmpty() else ""
+                if (name.isNotBlank() && number.isNotBlank()) result.add(name to number)
+            }
+        }
+        return result.distinctBy { ajNormalizePhone(it.second) }
+    }
+
     val privateProfilePhotos = remember {
         androidx.compose.runtime.mutableStateMapOf<String, android.graphics.Bitmap>()
     }
@@ -24294,7 +24379,7 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         }
     }
 
-    LaunchedEffect(contactsOpen, ajContactsRefresh) {
+    LaunchedEffect(contactsOpen, ajContactsRefresh, sessionToken) {
         if (contactsOpen) {
             val permissionGranted =
                 privateContext.checkSelfPermission(
@@ -24308,181 +24393,194 @@ val privateAudioPermission = rememberLauncherForActivityResult(
             } else {
                 ajLoading = true
                 ajFeedback = ""
+
+                // Afficher immédiatement les dernières données locales, même sans réseau.
+                ajContacts = loadAjJsonCache("contacts")
+                ajAllAccounts = loadAjJsonCache("accounts")
+                ajRawPhoneContacts = loadAjPhoneCache()
+                refreshAjVisiblePhoneContacts()
+
                 try {
-                    val result = privateRpc(
-                        "private_get_contacts",
-                        JSONObject().put("p_session_token", sessionToken)
-                    )
-                    if (!result.optBoolean("success", false)) {
-                        throw IllegalStateException(
-                            result.optString("message", "Chargement des contacts impossible.")
-                        )
-                    }
-
-                    val rows = result.optJSONArray("contacts") ?: JSONArray()
-                    val loaded = mutableListOf<JSONObject>()
-                    for (i in 0 until rows.length()) {
-                        rows.optJSONObject(i)?.let { loaded.add(it) }
-                    }
-                    ajContacts = loaded
-
-                    val phoneRows = mutableListOf<Pair<String, String>>()
-                    val cursor = privateContext.contentResolver.query(
-                        ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                        arrayOf(
-                            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
-                            ContactsContract.CommonDataKinds.Phone.NUMBER
-                        ),
-                        null,
-                        null,
-                        ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE NOCASE ASC"
-                    )
-
-                    cursor?.use {
-                        val nameIndex = it.getColumnIndex(
-                            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME
-                        )
-                        val numberIndex = it.getColumnIndex(
-                            ContactsContract.CommonDataKinds.Phone.NUMBER
-                        )
-                        while (it.moveToNext()) {
-                            val name = if (nameIndex >= 0) it.getString(nameIndex).orEmpty() else ""
-                            val number = if (numberIndex >= 0) it.getString(numberIndex).orEmpty() else ""
-                            if (name.isNotBlank() && number.isNotBlank()) {
-                                phoneRows.add(name to number)
-                            }
-                        }
-                    }
-
-                    val acceptedPhones = ajContacts
-                        .map { ajNormalizePhone(it.optString("phone")) }
-                        .filter { it.length >= 9 }
-                        .toSet()
-
-                    ajPhoneContacts = phoneRows
-                        .distinctBy { ajNormalizePhone(it.second) }
-                        .filter { (name, number) ->
-                            ajNormalizePhone(number).let { normalized ->
-                                normalized.length < 9 || normalized !in acceptedPhones
-                            }
-                        }
+                    val phoneRows = readAjDevicePhoneContacts()
+                    ajRawPhoneContacts = phoneRows
+                    saveAjPhoneCache(phoneRows)
+                    refreshAjVisiblePhoneContacts()
                 } catch (e: Exception) {
-                    ajFeedback = e.message ?: "Impossible de charger les contacts."
-                } finally {
-                    ajLoading = false
+                    if (ajRawPhoneContacts.isEmpty()) {
+                        ajFeedback = "Carnet téléphonique indisponible : ${e.message ?: "erreur de lecture"}"
+                    }
                 }
+
+                // Le carnet du téléphone est indépendant de Supabase.
+                if (sessionToken.isNotBlank() && isInternetAvailable(privateContext)) {
+                    try {
+                        val result = privateRpc(
+                            "private_get_contacts",
+                            JSONObject().put("p_session_token", sessionToken)
+                        )
+                        if (!result.optBoolean("success", false)) {
+                            throw IllegalStateException(
+                                result.optString("message", "Chargement des contacts TECHNONKJJEAN impossible.")
+                            )
+                        }
+                        val rows = result.optJSONArray("contacts") ?: JSONArray()
+                        val loaded = mutableListOf<JSONObject>()
+                        for (i in 0 until rows.length()) {
+                            rows.optJSONObject(i)?.let { loaded.add(JSONObject(it.toString())) }
+                        }
+                        ajContacts = loaded
+                        saveAjJsonCache("contacts", loaded)
+                        refreshAjVisiblePhoneContacts()
+                    } catch (e: Exception) {
+                        if (ajContacts.isEmpty()) {
+                            ajFeedback = "Comptes locaux conservés. Synchronisation impossible : ${e.message ?: "erreur serveur"}"
+                        }
+                    }
+                }
+                ajLoading = false
             }
         }
     }
 
     LaunchedEffect(contactsOpen, ajScreen, sessionToken) {
-        if (contactsOpen && ajScreen == "list" && sessionToken.isNotBlank()) {
-            try {
-                val loaded = mutableListOf<JSONObject>()
-                var offset = 0
+        if (contactsOpen && ajScreen == "list") {
+            // Les comptes déjà synchronisés restent visibles hors connexion.
+            val cachedAccounts = loadAjJsonCache("accounts")
+            if (ajAllAccounts.isEmpty() && cachedAccounts.isNotEmpty()) {
+                ajAllAccounts = cachedAccounts
+                loadPrivateProfilePhotos(cachedAccounts.map { it.optString("user_id") })
+                refreshAjVisiblePhoneContacts()
+            }
 
-                while (true) {
-                    val result = privateRpc(
-                        "private_get_group_candidates",
-                        JSONObject()
-                            .put("p_session_token", sessionToken)
-                            .put("p_query", "")
-                            .put("p_limit", 1000)
-                            .put("p_offset", offset)
-                    )
-
-                    if (!result.optBoolean("success", false)) {
-                        throw IllegalStateException(
-                            result.optString(
-                                "message",
-                                "Impossible de charger les comptes inscrits."
-                            )
+            if (sessionToken.isNotBlank() && isInternetAvailable(privateContext)) {
+                try {
+                    val loaded = mutableListOf<JSONObject>()
+                    var offset = 0
+                    while (true) {
+                        val result = privateRpc(
+                            "private_get_group_candidates",
+                            JSONObject()
+                                .put("p_session_token", sessionToken)
+                                .put("p_query", "")
+                                .put("p_limit", 1000)
+                                .put("p_offset", offset)
                         )
+                        if (!result.optBoolean("success", false)) {
+                            throw IllegalStateException(
+                                result.optString("message", "Impossible de charger les comptes inscrits.")
+                            )
+                        }
+                        val rows = result.optJSONArray("candidates") ?: JSONArray()
+                        for (index in 0 until rows.length()) {
+                            rows.optJSONObject(index)?.let { loaded.add(JSONObject(it.toString())) }
+                        }
+                        if (rows.length() < 1000) break
+                        offset += rows.length()
                     }
-
-                    val rows = result.optJSONArray("candidates") ?: JSONArray()
-                    for (index in 0 until rows.length()) {
-                        rows.optJSONObject(index)?.let { loaded.add(it) }
+                    ajAllAccounts = loaded
+                    saveAjJsonCache("accounts", loaded)
+                    loadPrivateProfilePhotos(loaded.map { it.optString("user_id") })
+                    refreshAjVisiblePhoneContacts()
+                } catch (e: Exception) {
+                    if (ajAllAccounts.isEmpty()) {
+                        ajFeedback = e.message ?: "Impossible de charger les comptes inscrits."
                     }
-
-                    if (rows.length() < 1000) break
-                    offset += rows.length()
                 }
-
-                ajAllAccounts = loaded
-                loadPrivateProfilePhotos(
-                    loaded.map { it.optString("user_id") }
-                )
-            } catch (e: Exception) {
-                ajFeedback = e.message
-                    ?: "Impossible de charger tous les comptes inscrits."
             }
         }
     }
 
-    LaunchedEffect(contactsOpen, ajScreen, ajSearchQuery) {
+    LaunchedEffect(contactsOpen, ajScreen, ajSearchQuery, sessionToken) {
         if (contactsOpen && ajScreen == "list" && ajSearchQuery.trim().length >= 2) {
-            delay(350)
-            try {
-                val result = privateRpc(
-                    "private_search_contacts",
-                    JSONObject()
-                        .put("p_session_token", sessionToken)
-                        .put("p_query", ajSearchQuery.trim())
-                )
-                if (result.optBoolean("success", false)) {
-                    val rows = result.optJSONArray("contacts") ?: JSONArray()
-                    val loaded = mutableListOf<JSONObject>()
-                    for (i in 0 until rows.length()) {
-                        rows.optJSONObject(i)?.let { loaded.add(it) }
-                    }
-                    ajSearchResults = loaded
-                    loadPrivateProfilePhotos(loaded.map { it.optString("user_id") })
+            delay(250)
+            val query = ajSearchQuery.trim()
+            if (sessionToken.isBlank() || !isInternetAvailable(privateContext)) {
+                ajSearchResults = ajAllAccounts.filter {
+                    it.optString("full_name").contains(query, ignoreCase = true) ||
+                        it.optString("phone").contains(query, ignoreCase = true)
                 }
-            } catch (e: Exception) {
-                ajFeedback = e.message ?: "Recherche impossible."
+            } else {
+                try {
+                    val result = privateRpc(
+                        "private_search_contacts",
+                        JSONObject()
+                            .put("p_session_token", sessionToken)
+                            .put("p_query", query)
+                    )
+                    if (result.optBoolean("success", false)) {
+                        val rows = result.optJSONArray("contacts") ?: JSONArray()
+                        val loaded = mutableListOf<JSONObject>()
+                        for (i in 0 until rows.length()) {
+                            rows.optJSONObject(i)?.let { loaded.add(JSONObject(it.toString())) }
+                        }
+                        ajSearchResults = loaded
+                        loadPrivateProfilePhotos(loaded.map { it.optString("user_id") })
+                    } else {
+                        throw IllegalStateException(result.optString("message", "Recherche impossible."))
+                    }
+                } catch (e: Exception) {
+                    ajSearchResults = ajAllAccounts.filter {
+                        it.optString("full_name").contains(query, ignoreCase = true) ||
+                            it.optString("phone").contains(query, ignoreCase = true)
+                    }
+                    ajFeedback = "Résultats locaux affichés. ${e.message ?: "Synchronisation impossible."}"
+                }
             }
         } else {
             ajSearchResults = emptyList()
         }
     }
 
-    LaunchedEffect(contactsOpen, ajScreen, ajGroupSearchQuery) {
+    LaunchedEffect(contactsOpen, ajScreen, ajGroupSearchQuery, sessionToken) {
         if (contactsOpen && ajScreen == "group_select") {
-            delay(350)
+            delay(250)
             ajGroupLoading = true
             ajGroupFeedback = ""
-            try {
-                val result = privateRpc(
-                    "private_get_group_candidates",
-                    JSONObject()
-                        .put("p_session_token", sessionToken)
-                        .put("p_query", ajGroupSearchQuery.trim())
-                        .put("p_limit", 100)
-                        .put("p_offset", 0)
-                )
-                if (!result.optBoolean("success", false)) {
-                    throw IllegalStateException(
-                        result.optString(
-                            "message",
-                            "Impossible de charger les membres disponibles."
-                        )
-                    )
+            val query = ajGroupSearchQuery.trim()
+            if (sessionToken.isBlank() || !isInternetAvailable(privateContext)) {
+                ajGroupCandidates = ajAllAccounts.filter {
+                    query.isBlank() ||
+                        it.optString("full_name").contains(query, ignoreCase = true) ||
+                        it.optString("phone").contains(query, ignoreCase = true)
                 }
-
-                val rows = result.optJSONArray("candidates") ?: JSONArray()
-                val loaded = mutableListOf<JSONObject>()
-                for (i in 0 until rows.length()) {
-                    rows.optJSONObject(i)?.let { loaded.add(it) }
+                ajGroupFeedback = if (ajGroupCandidates.isEmpty()) {
+                    "Aucun compte enregistré localement. Reconnectez-vous pour actualiser la liste."
+                } else {
+                    "Mode hors connexion : sélection locale disponible. La création du groupe nécessite Internet."
                 }
-                ajGroupCandidates = loaded
-                loadPrivateProfilePhotos(loaded.map { it.optString("user_id") })
-            } catch (e: Exception) {
-                ajGroupFeedback = e.message
-                    ?: "Erreur pendant le chargement des membres."
-                ajGroupCandidates = emptyList()
-            } finally {
                 ajGroupLoading = false
+            } else {
+                try {
+                    val result = privateRpc(
+                        "private_get_group_candidates",
+                        JSONObject()
+                            .put("p_session_token", sessionToken)
+                            .put("p_query", query)
+                            .put("p_limit", 100)
+                            .put("p_offset", 0)
+                    )
+                    if (!result.optBoolean("success", false)) {
+                        throw IllegalStateException(
+                            result.optString("message", "Impossible de charger les membres disponibles.")
+                        )
+                    }
+                    val rows = result.optJSONArray("candidates") ?: JSONArray()
+                    val loaded = mutableListOf<JSONObject>()
+                    for (i in 0 until rows.length()) {
+                        rows.optJSONObject(i)?.let { loaded.add(JSONObject(it.toString())) }
+                    }
+                    ajGroupCandidates = loaded
+                    loadPrivateProfilePhotos(loaded.map { it.optString("user_id") })
+                } catch (e: Exception) {
+                    ajGroupCandidates = ajAllAccounts.filter {
+                        query.isBlank() ||
+                            it.optString("full_name").contains(query, ignoreCase = true) ||
+                            it.optString("phone").contains(query, ignoreCase = true)
+                    }
+                    ajGroupFeedback = "Comptes enregistrés affichés. ${e.message ?: "Synchronisation impossible."}"
+                } finally {
+                    ajGroupLoading = false
+                }
             }
         }
     }
