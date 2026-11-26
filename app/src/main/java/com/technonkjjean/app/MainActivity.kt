@@ -23202,6 +23202,7 @@ private fun PrivateGroupFinalizeScreen(
                                 }
 }
 
+@Composable
 private fun NavigationPriveeAccueil(
     prefs: android.content.SharedPreferences,
     sessionToken: String,
