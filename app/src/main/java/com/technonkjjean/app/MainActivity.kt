@@ -77,6 +77,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -6046,6 +6047,7 @@ private fun VoirPublicationsAccueil(
             }
         } else if (privateOpen) {
             NavigationPriveeAccueil(
+                activity = activity,
                 prefs = prefs,
                 sessionToken = sessionToken,
                 onPrivateProfilePhotoChanged = { headerPhotoRefresh++ },
@@ -23365,6 +23367,7 @@ private fun PrivateGroupFinalizeScreen(
 
 @Composable
 private fun NavigationPriveeAccueil(
+    activity: MainActivity,
     prefs: android.content.SharedPreferences,
     sessionToken: String,
     onPrivateProfilePhotoChanged: () -> Unit,
@@ -29750,7 +29753,7 @@ private fun PrivateCallScreen(
 
     if (privateCallType == "video") {
         val remoteVideoRenderer = remember(privateCallEngine) {
-            livekit.org.webrtc.TextureViewRenderer(privateContext).apply {
+            livekit.org.webrtc.SurfaceViewRenderer(privateContext).apply {
                 privateCallEngine?.eglContext?.let { init(it, null) }
                 setEnableHardwareScaler(true)
                 setMirror(false)
