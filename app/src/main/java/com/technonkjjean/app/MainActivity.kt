@@ -27064,6 +27064,13 @@ if (activePage == "Conversation") {
                     activeGroupOwnLabel = label
                     prefs.edit().putString("private_group_label_${activeConversationId.orEmpty()}", label).apply()
                 },
+                onOpenMedia = { url ->
+                    if (url.isNotBlank()) {
+                        runCatching {
+                            privateContext.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url)))
+                        }.onFailure { activeGroupSettingsError = "Impossible d’ouvrir ce média." }
+                    }
+                },
                 isAdmin = activeGroupIsAdmin,
                 onRename = { newName ->
                     privateScope.launch {
@@ -30242,6 +30249,7 @@ private fun PrivateGroupProfilePage(
     loading: Boolean, error: String, green: Color, settings: JSONObject?,
     members: List<JSONObject>, candidates: List<JSONObject>, sharedMedia: List<JSONObject>,
     ownUserId: String, ownLabel: String, onSaveOwnLabel: (String) -> Unit,
+    onOpenMedia: (String) -> Unit,
     isAdmin: Boolean, onBack: () -> Unit,
     onRename: (String) -> Unit, onAddMembers: (List<String>) -> Unit, onEditPhoto: () -> Unit,
     onSavePermissions: (Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit,
@@ -30364,6 +30372,7 @@ private fun PrivateGroupProfilePage(
                                 Text(label, fontWeight = FontWeight.SemiBold, color = green)
                                 Text(item.optString("attachment_name").ifBlank { item.optString("body").ifBlank { "Pièce jointe" } }, fontSize = 13.sp)
                                 Text(item.optString("created_at"), color = Color.Gray, fontSize = 11.sp)
+                                TextButton(onClick = { onOpenMedia(item.optString("attachment_url")) }) { Text("Ouvrir") }
                             }
                             Divider()
                         }
