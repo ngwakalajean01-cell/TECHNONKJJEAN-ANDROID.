@@ -1019,7 +1019,7 @@ var selectedGuideFolder by remember { mutableStateOf("") }
 
         3 -> {
             ContactInformationPage(
-                activity = activity,
+                activity = mainActivity,
                 prefs = prefs,
                 onBack = { page = 1 },
                 onNext = { page = 4 }
@@ -3991,6 +3991,16 @@ private fun VoirPublicationsAccueil(
     val communityContentScrollState = rememberScrollState()
 
     val context = LocalContext.current
+    val mainActivity = remember(context) {
+        var currentContext: Context = context
+        while (
+            currentContext is android.content.ContextWrapper &&
+            currentContext !is MainActivity
+        ) {
+            currentContext = currentContext.baseContext
+        }
+        currentContext as? MainActivity
+    }
     val scope = rememberCoroutineScope()
     val sessionToken = prefs.getString("SESSION_TOKEN", "") ?: ""
 
@@ -23357,7 +23367,7 @@ private fun PrivateGroupFinalizeScreen(
 
 @Composable
 private fun NavigationPriveeAccueil(
-    activity: MainActivity,
+    activity: MainActivity?,
     prefs: android.content.SharedPreferences,
     sessionToken: String,
     onPrivateProfilePhotoChanged: () -> Unit,
@@ -25382,8 +25392,8 @@ val privateAudioPermission = rememberLauncherForActivityResult(
     }
 
 
-    LaunchedEffect(activity.pendingGroupCallNotification) {
-        val pending=activity.pendingGroupCallNotification ?: return@LaunchedEffect
+    LaunchedEffect(activity?.pendingGroupCallNotification) {
+        val pending=activity?.pendingGroupCallNotification ?: return@LaunchedEffect
         val discussion=discussions.firstOrNull{it.optString("conversation_id")==pending.conversationId}
         activeConversationId=pending.conversationId; activeConversationType="group"; activeTab="Discussions"; contactsOpen=false
         activeConversationTitle=discussion?.optString("title")?.takeIf{it.isNotBlank()}?:"Groupe privé"
@@ -25392,7 +25402,7 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         IncomingCallRingtoneService.start(privateContext, pending.callId, pending.callerName, "audio", true, pending.conversationId)
         groupCallJoined=false; groupCallStatus="ringing"; groupCallMessage="Appel audio de groupe entrant."
         groupCallLastSignalId=0L; activePage="Appel audio groupe"
-        activity.pendingGroupCallNotification=null
+        activity?.pendingGroupCallNotification=null
     }
 
     LaunchedEffect(activeConversationId, messageRefresh) {
