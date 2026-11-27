@@ -23410,6 +23410,10 @@ private fun NavigationPriveeAccueil(
     var groupInvitationsFeedback by remember { mutableStateOf("") }
     var groupInvitationsRefresh by remember { mutableStateOf(0) }
     var respondingGroupInvitationId by remember { mutableStateOf("") }
+    var selectedGroupForListAction by remember { mutableStateOf<JSONObject?>(null) }
+    var groupListActionDialog by remember { mutableStateOf(false) }
+    var groupListActionSaving by remember { mutableStateOf(false) }
+    var groupListActionFeedback by remember { mutableStateOf("") }
     val activeConversationIdState = remember { mutableStateOf<String?>(null) }
     var activeConversationId by activeConversationIdState
     val activeConversationTitleState = remember { mutableStateOf("") }
@@ -26059,6 +26063,141 @@ privateCallStatus = "ringing"
     )
 
 
+    if (groupListActionDialog && selectedGroupForListAction != null) {
+        val selectedGroup = selectedGroupForListAction!!
+        val selectedConversationId = selectedGroup.optString("conversation_id")
+        val selectedGroupTitle = selectedGroup.optString("title").ifBlank { "Groupe privé" }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {
+                if (!groupListActionSaving) {
+                    groupListActionDialog = false
+                    selectedGroupForListAction = null
+                    groupListActionFeedback = ""
+                }
+            },
+            title = { androidx.compose.material3.Text("GROUPE : $selectedGroupTitle") },
+            text = {
+                Column {
+                    androidx.compose.material3.Text("Choisissez une action pour ce groupe.")
+                    if (groupListActionFeedback.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        androidx.compose.material3.Text(groupListActionFeedback, color = Color(0xFFB3261E))
+                    }
+                    if (groupListActionSaving) {
+                        Spacer(Modifier.height(8.dp))
+                        androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                }
+            },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    androidx.compose.material3.TextButton(
+                        enabled = !groupListActionSaving,
+                        onClick = {
+                            if (selectedConversationId.isBlank() || sessionToken.isBlank()) {
+                                groupListActionFeedback = "Votre session ou le groupe est introuvable. Reconnectez-vous."
+                            } else {
+                                groupListActionSaving = true
+                                groupListActionFeedback = ""
+                                privateScope.launch {
+                                    try {
+                                        val result = privateRpc(
+                                            "private_remove_group_member",
+                                            JSONObject()
+                                                .put("p_session_token", sessionToken)
+                                                .put("p_conversation_id", selectedConversationId)
+                                                .put("p_member_user_id", prefs.getString(USER_ID, "").orEmpty())
+                                        )
+                                        if (!result.optBoolean("success", false)) {
+                                            throw IllegalStateException(result.optString("message", "Impossible de quitter ce groupe."))
+                                        }
+                                        discussions = discussions.filterNot {
+                                            it.optString("conversation_id") == selectedConversationId
+                                        }
+                                        discussionsRefresh++
+                                        if (activeConversationId == selectedConversationId) {
+                                            activeConversationId = null
+                                            activeConversationTitle = ""
+                                            activeConversationType = "direct"
+                                            activeConversationCalleeUserId = ""
+                                            conversationMessages = emptyList()
+                                            messageDraft = ""
+                                            activePage = "Discussions"
+                                        }
+                                        groupListActionDialog = false
+                                        selectedGroupForListAction = null
+                                    } catch (error: Exception) {
+                                        groupListActionFeedback = error.message ?: "Impossible de quitter ce groupe."
+                                    } finally {
+                                        groupListActionSaving = false
+                                    }
+                                }
+                            }
+                        }
+                    ) {
+                        androidx.compose.material3.Text("Quitter ce groupe", color = Color(0xFFB3261E))
+                    }
+                    androidx.compose.material3.TextButton(
+                        enabled = !groupListActionSaving,
+                        onClick = {
+                            if (selectedConversationId.isBlank()) {
+                                groupListActionFeedback = "Aucune conversation de groupe sélectionnée."
+                            } else {
+                                try {
+                                    val cacheKey = "private_messages_cache_$selectedConversationId"
+                                    val hiddenKey = "private_hidden_messages_$selectedConversationId"
+                                    val hiddenIds = mutableSetOf<String>()
+                                    val hiddenRows = JSONArray(prefs.getString(hiddenKey, "[]") ?: "[]")
+                                    for (i in 0 until hiddenRows.length()) {
+                                        hiddenRows.optString(i).takeIf { it.isNotBlank() }?.let(hiddenIds::add)
+                                    }
+                                    val cachedRows = JSONArray(prefs.getString(cacheKey, "[]") ?: "[]")
+                                    for (i in 0 until cachedRows.length()) {
+                                        val message = cachedRows.optJSONObject(i) ?: continue
+                                        val messageId = message.optString("id")
+                                        if (messageId.isNotBlank() && !message.optBoolean("pending", false)) {
+                                            hiddenIds.add(messageId)
+                                        }
+                                    }
+                                    val updatedHidden = JSONArray()
+                                    hiddenIds.forEach { updatedHidden.put(it) }
+                                    if (!prefs.edit().putString(hiddenKey, updatedHidden.toString())
+                                            .putString(cacheKey, "[]").commit()
+                                    ) {
+                                        throw IllegalStateException("Impossible d'enregistrer la suppression locale.")
+                                    }
+                                    if (activeConversationId == selectedConversationId) {
+                                        conversationMessages = emptyList()
+                                        conversationError = ""
+                                        messageRefresh++
+                                    }
+                                    groupListActionDialog = false
+                                    selectedGroupForListAction = null
+                                    groupListActionFeedback = ""
+                                } catch (error: Exception) {
+                                    groupListActionFeedback = error.message ?: "Impossible de supprimer vos conversations."
+                                }
+                            }
+                        }
+                    ) {
+                        androidx.compose.material3.Text("Supprimer mes conversations")
+                    }
+                    androidx.compose.material3.TextButton(
+                        enabled = !groupListActionSaving,
+                        onClick = {
+                            groupListActionDialog = false
+                            selectedGroupForListAction = null
+                            groupListActionFeedback = ""
+                        }
+                    ) {
+                        androidx.compose.material3.Text("Annuler")
+                    }
+                }
+            },
+            dismissButton = {}
+        )
+    }
+
     BackHandler(
         enabled = activePage != "Discussions" ||
             activeTab != "Discussions" || contactsOpen
@@ -27932,6 +28071,119 @@ if (pendingAccessLoading) {
                                         messageRefresh++
                                     }
                                 )
+                            }
+                        }
+                    }
+
+                    activeTab == "Groupe" -> {
+                        val joinedGroups = discussions.filter {
+                            it.optString("conversation_type", "direct") == "group"
+                        }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp, vertical = 14.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    ajGroupSelectedIds = emptySet()
+                                    ajGroupSelectedMembers = emptyList()
+                                    ajGroupSearchQuery = ""
+                                    ajGroupName = ""
+                                    ajGroupFeedback = ""
+                                    ajScreen = "group_select"
+                                    contactsOpen = true
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = privateGreen)
+                            ) {
+                                Text("＋  Créer un groupe", color = Color.White)
+                            }
+                            Spacer(Modifier.height(16.dp))
+                            Text(
+                                "GROUPES AUXQUELS VOUS APPARTENEZ",
+                                color = privateGreen,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            if (discussionsLoading) {
+                                LinearProgressIndicator(Modifier.fillMaxWidth(), color = privateGreen)
+                            }
+                            if (discussionsError.isNotBlank()) {
+                                Text(discussionsError, color = Color(0xFFB3261E))
+                            } else if (!discussionsLoading && joinedGroups.isEmpty()) {
+                                Text(
+                                    "Vous ne faites encore partie d'aucun groupe.",
+                                    color = Color.Gray,
+                                    modifier = Modifier.padding(vertical = 22.dp)
+                                )
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    items(
+                                        items = joinedGroups,
+                                        key = { it.optString("conversation_id") }
+                                    ) { group ->
+                                        val groupId = group.optString("conversation_id")
+                                        val groupTitle = group.optString("title").ifBlank { "Groupe privé" }
+                                        val preview = group.optString("last_message").ifBlank { "Aucun message" }
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .pointerInput(groupId) {
+                                                    detectTapGestures(
+                                                        onTap = {
+                                                            activeConversationId = groupId
+                                                            activeConversationType = "group"
+                                                            activeConversationCalleeUserId = ""
+                                                            activeConversationTitle = groupTitle
+                                                            activeTab = "Discussions"
+                                                            activePage = "Conversation"
+                                                            conversationMessages = emptyList()
+                                                            conversationError = ""
+                                                            messageRefresh++
+                                                        },
+                                                        onLongPress = {
+                                                            selectedGroupForListAction = JSONObject(group.toString())
+                                                            groupListActionFeedback = ""
+                                                            groupListActionDialog = true
+                                                        }
+                                                    )
+                                                }
+                                                .padding(vertical = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(50.dp)
+                                                    .background(Color(0xFFE4F3E9), RoundedCornerShape(50)),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text("👥", fontSize = 24.sp)
+                                            }
+                                            Spacer(Modifier.width(12.dp))
+                                            Column(Modifier.weight(1f)) {
+                                                Text(
+                                                    groupTitle,
+                                                    color = Color.DarkGray,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    maxLines = 1
+                                                )
+                                                Text(
+                                                    preview,
+                                                    color = Color.Gray,
+                                                    fontSize = 12.sp,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                            Text("⋮", color = Color.Gray, fontSize = 22.sp)
+                                        }
+                                        HorizontalDivider(color = Color(0xFFEFEFEF))
+                                    }
+                                }
                             }
                         }
                     }
