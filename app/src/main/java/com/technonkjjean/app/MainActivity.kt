@@ -25303,6 +25303,16 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         }
     }
 
+    LaunchedEffect(activePage, activeConversationCalleeUserId) {
+        if (
+            activePage == "Appel privé" &&
+            activeConversationCalleeUserId.isNotBlank() &&
+            privateProfilePhotos[activeConversationCalleeUserId] == null
+        ) {
+            loadPrivateProfilePhotos(listOf(activeConversationCalleeUserId))
+        }
+    }
+
     LaunchedEffect(activePage) {
         if (activePage == "Appel privé" &&
             privateCallIsCaller &&
@@ -25720,6 +25730,53 @@ privateCallStatus = "ringing"
                 privateCallEngine?.release()
                 privateCallEngine = null
                 privateCallRemoteVideoTrack = null
+            }
+        }
+    }
+
+    // SURVEILLER LA FIN D'APPEL DEPUIS LES DEUX TELEPHONES.
+    // Quand un interlocuteur raccroche, l'autre ferme aussi automatiquement l'écran.
+    LaunchedEffect(activePage, privateCallId, sessionToken) {
+        val monitoredCallId = privateCallId
+        if (
+            activePage == "Appel privé" &&
+            monitoredCallId.isNotBlank() &&
+            sessionToken.isNotBlank()
+        ) {
+            while (
+                activePage == "Appel privé" &&
+                privateCallId == monitoredCallId
+            ) {
+                try {
+                    val statusResult = privateRpc(
+                        "get_private_call_status",
+                        JSONObject()
+                            .put("p_session_token", sessionToken)
+                            .put("p_call_id", monitoredCallId)
+                    )
+                    val serverStatus = statusResult.optString("status").lowercase()
+                    if (serverStatus in setOf(
+                            "ended", "cancelled", "rejected",
+                            "declined", "missed", "failed", "expired"
+                        )
+                    ) {
+                        privateCallEngine?.release()
+                        privateCallEngine = null
+                        privateCallRemoteVideoTrack = null
+                        privateCallId = ""
+                        privateCallStatus = "idle"
+                        privateCallConnected = false
+                        privateCallIsCaller = false
+                        privateCallMicEnabled = true
+                        privateCallCameraEnabled = true
+                        privateCallMessage = "Votre correspondant a terminé l'appel."
+                        activePage = "Conversation"
+                        break
+                    }
+                } catch (_: Exception) {
+                    // Une erreur réseau temporaire ne doit pas couper l'appel.
+                }
+                kotlinx.coroutines.delay(1000)
             }
         }
     }
@@ -26672,6 +26729,7 @@ if (activePage == "Conversation") {
                 privateCallType = privateCallType,
                 privateGreen = privateGreen,
                 activeConversationPhotoBitmap = activeConversationPhotoBitmap,
+                privateProfilePhotoBitmap = privateProfilePhotos[activeConversationCalleeUserId],
                 activeConversationTitle = activeConversationTitle,
                 privateCallMessageState = privateCallMessageState,
                 privateCallStatusState = privateCallStatusState,
@@ -27994,6 +28052,7 @@ private fun PrivateCallScreen(
     privateCallType: String,
     privateGreen: Color,
     activeConversationPhotoBitmap: android.graphics.Bitmap?,
+    privateProfilePhotoBitmap: android.graphics.Bitmap?,
     activeConversationTitle: String,
     privateCallMessageState: androidx.compose.runtime.MutableState<String>,
     privateCallStatusState: androidx.compose.runtime.MutableState<String>,
@@ -28020,6 +28079,7 @@ private fun PrivateCallScreen(
     var privateCallConnected by privateCallConnectedState
     var privateCallIsCaller by privateCallIsCallerState
     var activePage by activePageState
+    val callPhotoBitmap = activeConversationPhotoBitmap ?: privateProfilePhotoBitmap
 
     Column(
         modifier = Modifier
@@ -28045,9 +28105,9 @@ private fun PrivateCallScreen(
                 .background(Color(0xFFE3F2E8)),
             contentAlignment = Alignment.Center
         ) {
-            if (activeConversationPhotoBitmap != null) {
+            if (callPhotoBitmap != null) {
                 Image(
-                    bitmap = activeConversationPhotoBitmap.asImageBitmap(),
+                    bitmap = callPhotoBitmap.asImageBitmap(),
                     contentDescription = "Photo du correspondant",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
