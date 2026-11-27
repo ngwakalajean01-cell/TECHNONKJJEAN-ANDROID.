@@ -23414,6 +23414,10 @@ private fun NavigationPriveeAccueil(
     var groupListActionDialog by remember { mutableStateOf(false) }
     var groupListActionSaving by remember { mutableStateOf(false) }
     var groupListActionFeedback by remember { mutableStateOf("") }
+    var selectedDiscussionForAction by remember { mutableStateOf<JSONObject?>(null) }
+    var discussionActionDialog by remember { mutableStateOf(false) }
+    var discussionActionSaving by remember { mutableStateOf(false) }
+    var discussionActionFeedback by remember { mutableStateOf("") }
     val activeConversationIdState = remember { mutableStateOf<String?>(null) }
     var activeConversationId by activeConversationIdState
     val activeConversationTitleState = remember { mutableStateOf("") }
@@ -24819,8 +24823,15 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                     rows.optJSONObject(index)?.let { loaded.add(it) }
                 }
 
-                discussions = loaded
-                loadPrivateProfilePhotos(loaded.map { it.optString("other_user_id") })
+                val hiddenDirectIds = try {
+                    val hidden = JSONArray(prefs.getString("private_hidden_direct_conversations", "[]") ?: "[]")
+                    (0 until hidden.length()).mapNotNull { hidden.optString(it).takeIf(String::isNotBlank) }.toSet()
+                } catch (_: Exception) { emptySet() }
+                discussions = loaded.filterNot { discussion ->
+                    discussion.optString("conversation_type", "direct") == "direct" &&
+                        discussion.optString("conversation_id") in hiddenDirectIds
+                }
+                loadPrivateProfilePhotos(discussions.map { it.optString("other_user_id") })
             } catch (e: Exception) {
                 discussionsError = e.message
                     ?: "Une erreur est survenue pendant le chargement."
@@ -26062,6 +26073,102 @@ privateCallStatus = "ringing"
         }
     )
 
+
+    if (discussionActionDialog && selectedDiscussionForAction != null) {
+        val selected = selectedDiscussionForAction!!
+        val conversationId = selected.optString("conversation_id")
+        val personName = selected.optString("other_user_name").ifBlank { "cette personne" }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { if (!discussionActionSaving) { discussionActionDialog = false; selectedDiscussionForAction = null; discussionActionFeedback = "" } },
+            title = { Text("DISCUSSION : $personName") },
+            text = {
+                Column {
+                    Text("Choisissez une action.")
+                    if (discussionActionFeedback.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(discussionActionFeedback, color = Color(0xFFB3261E))
+                    }
+                    if (discussionActionSaving) {
+                        Spacer(Modifier.height(8.dp))
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                }
+            },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(enabled = !discussionActionSaving, onClick = {
+                        if (sessionToken.isBlank() || conversationId.isBlank()) {
+                            discussionActionFeedback = "Session ou discussion introuvable. Reconnectez-vous."
+                        } else {
+                            discussionActionSaving = true
+                            discussionActionFeedback = ""
+                            privateScope.launch {
+                                try {
+                                    val result = privateRpc(
+                                        "private_manage_direct_contact",
+                                        JSONObject().put("p_session_token", sessionToken)
+                                            .put("p_conversation_id", conversationId)
+                                            .put("p_action", "remove_contact")
+                                    )
+                                    if (!result.optBoolean("success", false)) {
+                                        throw IllegalStateException(result.optString("message", "Impossible de supprimer cette personne."))
+                                    }
+                                    discussions = discussions.filterNot { it.optString("conversation_id") == conversationId }
+                                    discussionsRefresh++
+                                    discussionActionDialog = false
+                                    selectedDiscussionForAction = null
+                                } catch (e: Exception) {
+                                    discussionActionFeedback = e.message ?: "Impossible de supprimer cette personne."
+                                } finally { discussionActionSaving = false }
+                            }
+                        }
+                    }) { Text("Supprimer cette personne", color = Color(0xFFB3261E)) }
+                    TextButton(enabled = !discussionActionSaving, onClick = {
+                        if (conversationId.isBlank()) {
+                            discussionActionFeedback = "Aucune discussion sélectionnée."
+                        } else {
+                            discussionActionSaving = true
+                            discussionActionFeedback = ""
+                            privateScope.launch {
+                                try {
+                                    val hidden = JSONArray(prefs.getString("private_hidden_direct_conversations", "[]") ?: "[]")
+                                    val ids = (0 until hidden.length()).mapNotNull { hidden.optString(it).takeIf(String::isNotBlank) }.toMutableSet()
+                                    ids.add(conversationId)
+                                    val updated = JSONArray()
+                                    ids.forEach { updated.put(it) }
+                                    if (!prefs.edit()
+                                            .putString("private_hidden_direct_conversations", updated.toString())
+                                            .putString("private_messages_cache_$conversationId", "[]")
+                                            .putString("private_hidden_messages_$conversationId", "[]")
+                                            .commit()) {
+                                        throw IllegalStateException("Impossible d'enregistrer la suppression de cette discussion sur ce téléphone.")
+                                    }
+                                    discussions = discussions.filterNot { it.optString("conversation_id") == conversationId }
+                                    if (activeConversationId == conversationId) {
+                                        activeConversationId = null
+                                        activeConversationTitle = ""
+                                        activeConversationCalleeUserId = ""
+                                        activeConversationType = "direct"
+                                        conversationMessages = emptyList()
+                                        messageDraft = ""
+                                        activePage = "Discussions"
+                                    }
+                                    discussionsRefresh++
+                                    discussionActionDialog = false
+                                    selectedDiscussionForAction = null
+                                } catch (e: Exception) {
+                                    discussionActionFeedback = e.message ?: "Impossible de supprimer cette discussion."
+                                } finally { discussionActionSaving = false }
+                            }
+                        }
+                    }) { Text("Supprimer notre discussion", color = Color(0xFFB3261E)) }
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !discussionActionSaving, onClick = { discussionActionDialog = false; selectedDiscussionForAction = null; discussionActionFeedback = "" }) { Text("ANNULER") }
+            }
+        )
+    }
 
     if (groupListActionDialog && selectedGroupForListAction != null) {
         val selectedGroup = selectedGroupForListAction!!
@@ -28085,6 +28192,11 @@ if (pendingAccessLoading) {
                                     discussion = discussion,
                                     profilePhotos = privateProfilePhotos,
                                     privateGreen = privateGreen,
+                                    onLongPress = { selected ->
+                                        selectedDiscussionForAction = JSONObject(selected.toString())
+                                        discussionActionFeedback = ""
+                                        discussionActionDialog = true
+                                    },
                                     onOpen = { conversationId, conversationType, calleeUserId, title ->
                                         activeConversationId = conversationId
                                         activeConversationType = conversationType
@@ -28937,6 +29049,7 @@ private fun PrivateDiscussionItem(
     discussion: JSONObject,
     profilePhotos: Map<String, android.graphics.Bitmap>,
     privateGreen: Color,
+    onLongPress: (JSONObject) -> Unit,
     onOpen: (String, String, String, String) -> Unit
 ) {
     val conversationType = discussion.optString("conversation_type", "direct")
@@ -28961,17 +29074,22 @@ private fun PrivateDiscussionItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable {
-                    val calleeUserId = if (conversationType == "direct") {
-                        discussion.optString("other_user_id")
-                    } else {
-                        ""
-                    }
-                    onOpen(
-                        discussion.optString("conversation_id"),
-                        conversationType,
-                        calleeUserId,
-                        title
+                .pointerInput(discussion) {
+                    detectTapGestures(
+                        onTap = {
+                            val calleeUserId = if (conversationType == "direct") {
+                                discussion.optString("other_user_id")
+                            } else {
+                                ""
+                            }
+                            onOpen(
+                                discussion.optString("conversation_id"),
+                                conversationType,
+                                calleeUserId,
+                                title
+                            )
+                        },
+                        onLongPress = { onLongPress(discussion) }
                     )
                 }
                 .padding(vertical = 10.dp),
