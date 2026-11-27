@@ -106,7 +106,7 @@ class PrivateCallFirebaseMessagingService : FirebaseMessagingService() {
 
         val data = message.data
 
-        if(data["group_call"]=="true" || data["call_invitation"]=="true"){
+        if(data["group_call"]=="true"){
             val callId=data["call_id"]?.takeIf{it.isNotBlank()}?:return
             val conversationId=data["conversation_id"]?.takeIf{it.isNotBlank()}?:return
             val callerId=data["caller_user_id"].orEmpty()

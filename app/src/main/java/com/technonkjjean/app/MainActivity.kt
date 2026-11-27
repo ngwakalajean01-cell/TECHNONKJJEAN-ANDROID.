@@ -25298,7 +25298,7 @@ val privateAudioPermission = rememberLauncherForActivityResult(
     LaunchedEffect(activity.pendingGroupCallNotification) {
         val pending=activity.pendingGroupCallNotification ?: return@LaunchedEffect
         val discussion=discussions.firstOrNull{it.optString("conversation_id")==pending.conversationId}
-        activeConversationId=pending.conversationId; activeConversationType="group"
+        activeConversationId=pending.conversationId; activeConversationType="group"; activeTab="Discussions"; contactsOpen=false
         activeConversationTitle=discussion?.optString("title")?.takeIf{it.isNotBlank()}?:"Groupe privé"
         groupCallId=pending.callId; groupCallConversationId=pending.conversationId
         groupCallCallerName=pending.callerName; groupCallIsCaller=false; groupCallIncoming=true
