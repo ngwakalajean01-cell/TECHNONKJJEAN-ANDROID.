@@ -21555,12 +21555,31 @@ private fun PrivateConversationMessagesList(
                         )
                     }
 
-                    Text(
-                        message.optString("created_at").replace("T", " ").take(16),
-                        color = Color.Gray,
-                        fontSize = 10.sp,
-                        modifier = Modifier.align(Alignment.End)
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            message.optString("created_at").replace("T", " ").take(16),
+                            color = Color.Gray,
+                            fontSize = 10.sp
+                        )
+                        if (isMine && !message.optBoolean("pending", false)) {
+                            val recipientCount = message.optInt("recipient_count", 0)
+                            val deliveredCount = message.optInt("delivered_count", 0)
+                            val readCount = message.optInt("read_count", 0)
+                            val isRead = recipientCount > 0 && readCount >= recipientCount
+                            val isDelivered = recipientCount > 0 && deliveredCount >= recipientCount
+                            Text(
+                                text = if (isRead) "✔✔" else if (isDelivered) "✔✔" else "✔",
+                                color = if (isRead) Color(0xFF159447) else Color.Gray,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(start = 5.dp)
+                            )
+                        }
+                    }
                 }
 
                 DropdownMenu(
@@ -25037,6 +25056,50 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                 if (cached.isNotEmpty() || readPending(prefs, pendingKey, hiddenIds).isNotEmpty()) {
                     conversationError = "Mode hors connexion : historique local affiché."
                 }
+            }
+        }
+    }
+
+    // Actualise les accusés de réception pendant que la conversation reste ouverte.
+    LaunchedEffect(activeConversationId, sessionToken) {
+        val receiptConversationId = activeConversationId ?: return@LaunchedEffect
+        if (sessionToken.isBlank()) return@LaunchedEffect
+        while (true) {
+            kotlinx.coroutines.delay(5000)
+            if (activeConversationId != receiptConversationId) break
+            if (!isInternetAvailable(privateContext)) continue
+            try {
+                privateRpc(
+                    "private_mark_conversation_read",
+                    JSONObject()
+                        .put("p_session_token", sessionToken)
+                        .put("p_conversation_id", receiptConversationId)
+                )
+                val receiptResult = privateRpc(
+                    "private_get_messages",
+                    JSONObject()
+                        .put("p_session_token", sessionToken)
+                        .put("p_conversation_id", receiptConversationId)
+                        .put("p_limit", 100)
+                )
+                if (receiptResult.optBoolean("success", false) &&
+                    activeConversationId == receiptConversationId
+                ) {
+                    val mergedReceipts = LinkedHashMap<String, JSONObject>()
+                    conversationMessages.forEach { current ->
+                        val id = current.optString("id")
+                        if (id.isNotBlank()) mergedReceipts[id] = current
+                    }
+                    val serverMessages = receiptResult.optJSONArray("messages") ?: JSONArray()
+                    for (index in 0 until serverMessages.length()) {
+                        val serverMessage = serverMessages.optJSONObject(index) ?: continue
+                        val id = serverMessage.optString("id")
+                        if (id.isNotBlank()) mergedReceipts[id] = JSONObject(serverMessage.toString())
+                    }
+                    conversationMessages = mergedReceipts.values.toList()
+                }
+            } catch (_: Exception) {
+                // Les accusés seront actualisés au prochain cycle réseau.
             }
         }
     }
