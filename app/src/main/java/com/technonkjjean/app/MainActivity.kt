@@ -28082,215 +28082,261 @@ private fun PrivateCallScreen(
     var activePage by activePageState
     val callPhotoBitmap = activeConversationPhotoBitmap ?: privateProfilePhotoBitmap
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFFF5F7F8))
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            if (privateCallType == "video") "APPEL VIDÉO PRIVÉ" else "APPEL AUDIO PRIVÉ",
-            color = privateGreen,
-            fontWeight = FontWeight.Bold,
-            fontSize = 22.sp
-        )
+    val hangUp: () -> Unit = {
+        val endedCallId = privateCallId
+        val finalStatus = when {
+            privateCallConnected -> "ended"
+            privateCallIsCaller -> "cancelled"
+            privateCallStatus == "ringing" -> "missed"
+            else -> "failed"
+        }
+        privateScope.launch {
+            try {
+                if (endedCallId.isNotBlank()) {
+                    privateRpc(
+                        "finish_private_call",
+                        JSONObject()
+                            .put("p_session_token", sessionToken)
+                            .put("p_call_id", endedCallId)
+                            .put("p_final_status", finalStatus)
+                    )
+                }
+            } catch (error: Exception) {
+                android.util.Log.e("TECHNONKJJEAN", "Erreur de fin d'appel", error)
+            } finally {
+                privateCallEngine?.release()
+                privateCallEngine = null
+                privateCallRemoteVideoTrack = null
+                privateCallId = ""
+                privateCallStatus = "idle"
+                privateCallMessage = ""
+                privateCallConnected = false
+                privateCallIsCaller = false
+                privateCallMicEnabled = true
+                privateCallCameraEnabled = true
+                activePage = "Conversation"
+            }
+        }
+    }
 
-        Spacer(modifier = Modifier.height(28.dp))
-
-        Box(
-            modifier = Modifier
-                .size(104.dp)
-                .clip(RoundedCornerShape(52.dp))
-                .background(Color(0xFFE3F2E8)),
-            contentAlignment = Alignment.Center
-        ) {
-            if (callPhotoBitmap != null) {
-                Image(
-                    bitmap = callPhotoBitmap.asImageBitmap(),
-                    contentDescription = "Photo du correspondant",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
-                Text("👤", fontSize = 48.sp)
+    if (privateCallType == "video") {
+        val remoteVideoRenderer = remember(privateCallEngine) {
+            livekit.org.webrtc.TextureViewRenderer(privateContext).apply {
+                privateCallEngine?.eglContext?.let { init(it, null) }
+                setEnableHardwareScaler(true)
+                setMirror(false)
+            }
+        }
+        val localVideoRenderer = remember(privateCallEngine) {
+            livekit.org.webrtc.TextureViewRenderer(privateContext).apply {
+                privateCallEngine?.eglContext?.let { init(it, null) }
+                setEnableHardwareScaler(true)
+                setMirror(true)
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
-
-        Text(
-            activeConversationTitle,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.DarkGray
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            privateCallMessage.ifBlank {
-                when (privateCallStatus) {
-                    "starting" -> "Préparation de l'appel..."
-                    "ringing" -> "Appel en cours..."
-                    "connecting" -> "Connexion en cours..."
-                    "connected" -> "Communication établie"
-                    "failed" -> "Échec de la connexion"
-                    else -> "En attente"
-                }
-            },
-            color = Color.Gray,
-            fontSize = 15.sp
-        )
-
-        if (privateCallType == "video") {
-            Spacer(modifier = Modifier.height(24.dp))
-            val remoteVideoRenderer = remember(privateCallEngine) {
-                livekit.org.webrtc.SurfaceViewRenderer(privateContext).apply {
-                    privateCallEngine?.eglContext?.let { egl ->
-                        init(egl, null)
-                        setEnableHardwareScaler(true)
-                        setMirror(false)
-                    }
-                }
+        androidx.compose.runtime.DisposableEffect(
+            remoteVideoRenderer,
+            localVideoRenderer,
+            privateCallRemoteVideoTrack,
+            privateCallEngine
+        ) {
+            val remoteTrack = privateCallRemoteVideoTrack
+            val localTrack = privateCallEngine?.localVideo
+            remoteTrack?.addSink(remoteVideoRenderer)
+            localTrack?.addSink(localVideoRenderer)
+            onDispose {
+                remoteTrack?.removeSink(remoteVideoRenderer)
+                localTrack?.removeSink(localVideoRenderer)
+                remoteVideoRenderer.release()
+                localVideoRenderer.release()
             }
-            val localVideoRenderer = remember(privateCallEngine) {
-                livekit.org.webrtc.SurfaceViewRenderer(privateContext).apply {
-                    privateCallEngine?.eglContext?.let { egl ->
-                        init(egl, null)
-                        setEnableHardwareScaler(true)
-                        setMirror(true)
-                    }
-                }
-            }
+        }
 
-            androidx.compose.runtime.DisposableEffect(
-                remoteVideoRenderer,
-                localVideoRenderer,
-                privateCallRemoteVideoTrack,
-                privateCallEngine
-            ) {
-                val remoteTrack = privateCallRemoteVideoTrack
-                val localTrack = privateCallEngine?.localVideo
-
-                remoteTrack?.addSink(remoteVideoRenderer)
-                localTrack?.addSink(localVideoRenderer)
-
-                onDispose {
-                    remoteTrack?.removeSink(remoteVideoRenderer)
-                    localTrack?.removeSink(localVideoRenderer)
-                    remoteVideoRenderer.release()
-                    localVideoRenderer.release()
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+        ) {
             androidx.compose.ui.viewinterop.AndroidView(
                 factory = { remoteVideoRenderer },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.Black)
+                modifier = Modifier.fillMaxSize()
             )
+
+            if (privateCallRemoteVideoTrack == null) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(116.dp)
+                            .clip(RoundedCornerShape(58.dp))
+                            .background(Color(0xFF263238)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (callPhotoBitmap != null) {
+                            Image(
+                                bitmap = callPhotoBitmap.asImageBitmap(),
+                                contentDescription = "Photo du correspondant",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Text("👤", fontSize = 52.sp)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Text(
+                        if (privateCallConnected) "Caméra du correspondant en attente…" else "Connexion vidéo…",
+                        color = Color.White,
+                        fontSize = 15.sp
+                    )
+                }
+            }
 
             androidx.compose.ui.viewinterop.AndroidView(
                 factory = { localVideoRenderer },
                 modifier = Modifier
-                    .width(112.dp)
-                    .height(150.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.DarkGray)
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 112.dp)
+                    .width(116.dp)
+                    .height(164.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xFF263238))
             )
-        }
 
-        Spacer(modifier = Modifier.height(36.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Button(
-                onClick = {
-                    privateCallMicEnabled = !privateCallMicEnabled
-                    privateCallEngine?.setMicrophoneEnabled(privateCallMicEnabled)
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF455A64)
-                )
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth()
+                    .background(Color(0x66000000))
+                    .padding(horizontal = 18.dp, vertical = 14.dp)
             ) {
-                Text(if (privateCallMicEnabled) "Micro activé" else "Micro coupé")
+                Text(
+                    activeConversationTitle,
+                    color = Color.White,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    privateCallMessage.ifBlank {
+                        if (privateCallConnected) "Appel vidéo connecté" else "Appel vidéo en cours…"
+                    },
+                    color = Color.White.copy(alpha = 0.88f),
+                    fontSize = 13.sp
+                )
             }
 
-            if (privateCallType == "video") {
-                Spacer(modifier = Modifier.width(10.dp))
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(Color(0xDD101820))
+                    .padding(horizontal = 12.dp, vertical = 18.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = {
+                        privateCallMicEnabled = !privateCallMicEnabled
+                        privateCallEngine?.setMicrophoneEnabled(privateCallMicEnabled)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64))
+                ) {
+                    Text(if (privateCallMicEnabled) "🎙" else "🔇")
+                }
                 Button(
                     onClick = {
                         privateCallCameraEnabled = !privateCallCameraEnabled
                         privateCallEngine?.setCameraEnabled(privateCallCameraEnabled)
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF455A64)
-                    )
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64))
                 ) {
-                    Text(if (privateCallCameraEnabled) "Caméra active" else "Caméra coupée")
+                    Text(if (privateCallCameraEnabled) "📹" else "🚫")
+                }
+                Button(
+                    onClick = {
+                        privateCallEngine?.switchCamera()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64))
+                ) {
+                    Text("🔄")
+                }
+                Button(
+                    onClick = hangUp,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E))
+                ) {
+                    Text("☎")
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-        Button(
-            onClick = {
-                val endedCallId = privateCallId
-                val finalStatus = when {
-                    privateCallConnected -> "ended"
-                    privateCallIsCaller -> "cancelled"
-                    privateCallStatus == "ringing" -> "missed"
-                    else -> "failed"
-                }
-
-                privateScope.launch {
-                    try {
-                        if (endedCallId.isNotBlank()) {
-                            privateRpc(
-                                "finish_private_call",
-                                JSONObject()
-                                    .put("p_session_token", sessionToken)
-                                    .put("p_call_id", endedCallId)
-                                    .put("p_final_status", finalStatus)
-                            )
-                        }
-                    } catch (error: Exception) {
-                        android.util.Log.e(
-                            "TECHNONKJJEAN",
-                            "Erreur de fin d'appel",
-                            error
-                        )
-                    } finally {
-                        privateCallEngine?.release()
-                        privateCallEngine = null
-                        privateCallRemoteVideoTrack = null
-                        privateCallId = ""
-                        privateCallStatus = "idle"
-                        privateCallMessage = ""
-                        privateCallConnected = false
-                        privateCallIsCaller = false
-                        privateCallMicEnabled = true
-                        privateCallCameraEnabled = true
-                        activePage = "Conversation"
-                    }
-                }
-            },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFFB3261E)
-            ),
-            modifier = Modifier.fillMaxWidth()
+    } else {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFFF5F7F8))
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            Text("RACCROCHER")
+            Text("APPEL AUDIO PRIVÉ", color = privateGreen, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+            Spacer(modifier = Modifier.height(28.dp))
+            Box(
+                modifier = Modifier
+                    .size(104.dp)
+                    .clip(RoundedCornerShape(52.dp))
+                    .background(Color(0xFFE3F2E8)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (callPhotoBitmap != null) {
+                    Image(
+                        bitmap = callPhotoBitmap.asImageBitmap(),
+                        contentDescription = "Photo du correspondant",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Text("👤", fontSize = 48.sp)
+                }
+            }
+            Spacer(modifier = Modifier.height(18.dp))
+            Text(activeConversationTitle, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.DarkGray)
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                privateCallMessage.ifBlank {
+                    when (privateCallStatus) {
+                        "starting" -> "Préparation de l'appel..."
+                        "ringing" -> "Appel en cours..."
+                        "connecting" -> "Connexion en cours..."
+                        "connected" -> "Communication établie"
+                        "failed" -> "Échec de la connexion"
+                        else -> "En attente"
+                    }
+                },
+                color = Color.Gray,
+                fontSize = 15.sp
+            )
+            Spacer(modifier = Modifier.height(36.dp))
+            Button(
+                onClick = {
+                    privateCallMicEnabled = !privateCallMicEnabled
+                    privateCallEngine?.setMicrophoneEnabled(privateCallMicEnabled)
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64))
+            ) {
+                Text(if (privateCallMicEnabled) "Micro activé" else "Micro coupé")
+            }
+            Spacer(modifier = Modifier.height(28.dp))
+            Button(
+                onClick = hangUp,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("RACCROCHER")
+            }
         }
     }
 }
