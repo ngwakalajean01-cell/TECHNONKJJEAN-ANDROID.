@@ -3991,16 +3991,6 @@ private fun VoirPublicationsAccueil(
     val communityContentScrollState = rememberScrollState()
 
     val context = LocalContext.current
-    val activity = remember(context) {
-        var currentContext: Context = context
-        while (
-            currentContext is android.content.ContextWrapper &&
-            currentContext !is android.app.Activity
-        ) {
-            currentContext = currentContext.baseContext
-        }
-        currentContext as? android.app.Activity
-    }
     val scope = rememberCoroutineScope()
     val sessionToken = prefs.getString("SESSION_TOKEN", "") ?: ""
 
@@ -29760,7 +29750,7 @@ private fun PrivateCallScreen(
             }
         }
         val localVideoRenderer = remember(privateCallEngine) {
-            livekit.org.webrtc.TextureViewRenderer(privateContext).apply {
+            livekit.org.webrtc.SurfaceViewRenderer(privateContext).apply {
                 privateCallEngine?.eglContext?.let { init(it, null) }
                 setEnableHardwareScaler(true)
                 setMirror(true)
