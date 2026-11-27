@@ -112,6 +112,10 @@ grant execute on function public.private_status_publish(text,text,text,text,text
 grant execute on function public.private_status_list(text) to anon, authenticated;
 grant execute on function public.private_status_mark_viewed(text,uuid) to anon, authenticated;
 grant execute on function public.private_status_current_user(text) to anon, authenticated;
+grant execute on function public.private_status_publish(text,text,text,text,text,text,text) to service_role;
+grant execute on function public.private_status_list(text) to service_role;
+grant execute on function public.private_status_mark_viewed(text,uuid) to service_role;
+grant execute on function public.private_status_current_user(text) to service_role;
 
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values ('private-status-media','private-status-media',false,8388608,array['image/jpeg','image/png','image/webp'])
