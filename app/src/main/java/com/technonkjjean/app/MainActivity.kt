@@ -23641,7 +23641,6 @@ private fun NavigationPriveeAccueil(
     var groupCallPermissionAction by remember { mutableStateOf("") }
     var callHistoryItems by remember { mutableStateOf(runCatching { val raw=prefs.getString("private_call_history_v1", "[]").orEmpty(); val arr=JSONArray(raw); (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let { item -> JSONObject(item.toString()) } } }.getOrDefault(emptyList())) }
     var callHistorySearch by remember { mutableStateOf("") }
-    var callHistoryClearConfirm by remember { mutableStateOf(false) }
     var privateCallPermissionType by remember { mutableStateOf("audio") }
     var privateCallPermissionForIncoming by remember { mutableStateOf(false) }
 
@@ -29222,7 +29221,11 @@ if (pendingAccessLoading) {
                                 Text("Appels", color = privateGreen, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("⌕", color = privateGreen, fontSize = 28.sp, modifier = Modifier.padding(end = 8.dp))
-                                    TextButton(onClick = { callHistoryClearConfirm = true }) {
+                                    TextButton(onClick = {
+                                        callHistoryItems=emptyList()
+                                        prefs.edit().remove("private_call_history_v1").apply()
+                                        Toast.makeText(privateContext,"Journal des appels vidé.",Toast.LENGTH_SHORT).show()
+                                    }) {
                                         Text("VIDER LE JOURNAL DES APPELS", color = Color(0xFFB3261E), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
@@ -29302,19 +29305,7 @@ if (pendingAccessLoading) {
                             containerColor=privateGreen,
                             contentColor=Color.White
                         ) { Text("☎+", fontSize=19.sp, fontWeight=FontWeight.Bold) }
-                        if(callHistoryClearConfirm) {
-                            AlertDialog(
-                                onDismissRequest={callHistoryClearConfirm=false},
-                                title={Text("Vider le journal des appels ?")},
-                                text={Text("Cette action efface uniquement l'historique des appels de ce téléphone. Les contacts et les conversations restent intacts.")},
-                                confirmButton={TextButton(onClick={
-                                    callHistoryItems=emptyList()
-                                    prefs.edit().remove("private_call_history_v1").apply()
-                                    callHistoryClearConfirm=false
-                                }) { Text("VIDER", color=Color(0xFFB3261E)) }},
-                                dismissButton={TextButton(onClick={callHistoryClearConfirm=false}) { Text("ANNULER") }}
-                            )
-                        }
+
                     }
 
                     activeTab == "Statut" -> {
