@@ -29025,14 +29025,14 @@ private fun PrivateCallScreen(
 
     if (privateCallType == "video") {
         val remoteVideoRenderer = remember(privateCallEngine) {
-            livekit.org.webrtc.TextureViewRenderer(privateContext).apply {
+            livekit.org.webrtc.SurfaceViewRenderer(privateContext).apply {
                 privateCallEngine?.eglContext?.let { init(it, null) }
                 setEnableHardwareScaler(true)
                 setMirror(false)
             }
         }
         val localVideoRenderer = remember(privateCallEngine) {
-            livekit.org.webrtc.TextureViewRenderer(privateContext).apply {
+            livekit.org.webrtc.SurfaceViewRenderer(privateContext).apply {
                 privateCallEngine?.eglContext?.let { init(it, null) }
                 setEnableHardwareScaler(true)
                 setMirror(true)
