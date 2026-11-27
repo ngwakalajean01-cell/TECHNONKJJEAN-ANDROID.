@@ -27126,6 +27126,13 @@ if (activePage == "Conversation") {
                                 .put("members_can_change_photo", p).put("members_can_change_name", n)
                                 .put("members_can_add_members", ad).put("members_can_see_permissions", v)
                                 .put("members_can_write_and_call", w)
+                            val refreshed = privateRpc("private_get_group_members", JSONObject()
+                                .put("p_session_token", sessionToken).put("p_conversation_id", activeConversationId.orEmpty()))
+                            val rows = refreshed.optJSONArray("members") ?: JSONArray()
+                            val updatedMembers = mutableListOf<JSONObject>()
+                            for (i in 0 until rows.length()) rows.optJSONObject(i)?.let { updatedMembers.add(JSONObject(it.toString())) }
+                            activeGroupMembers = updatedMembers
+                            activeGroupSettingsError = ""
                         } catch (e: Exception) { activeGroupSettingsError = e.message ?: "Erreur d'enregistrement." }
                     }
                 },
