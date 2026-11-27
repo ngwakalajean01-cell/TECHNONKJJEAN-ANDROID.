@@ -30316,6 +30316,7 @@ private fun PrivateGroupProfilePage(
 ) {
     var tab by remember { mutableStateOf("Membres") }
     var query by remember { mutableStateOf("") }
+    var searchMembersVisible by remember { mutableStateOf(false) }
     var selectedMembers by remember { mutableStateOf(setOf<String>()) }
     var showAdminSettings by remember { mutableStateOf(false) }
     var showGroupMenu by remember { mutableStateOf(false) }
@@ -30386,10 +30387,14 @@ private fun PrivateGroupProfilePage(
             Divider()
             when (tab) {
                 "Membres" -> {
-                    if (isAdmin || settings?.optBoolean("members_can_add_members", true) == true) {
-                        Button(onClick = { selectedCandidateIds = emptySet(); showAddMembers = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = green)) { Text("＋ Ajouter des membres") }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("$memberCount membres", Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                        if (isAdmin || settings?.optBoolean("members_can_add_members", true) == true) {
+                            TextButton(onClick = { selectedCandidateIds = emptySet(); showAddMembers = true }) { Text("＋ Ajouter") }
+                        }
+                        TextButton(onClick = { searchMembersVisible = !searchMembersVisible; if (!searchMembersVisible) query = "" }) { Text("⌕") }
                     }
-                    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Rechercher un membre") })
+                    if (searchMembersVisible) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Rechercher un membre") })
                     shown.forEach { member ->
                         val id = member.optString("user_id")
                         val role = member.optString("member_role")
