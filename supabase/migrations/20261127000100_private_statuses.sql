@@ -104,6 +104,13 @@ begin v_user:=private.private_session_user_id(p_session_token); return jsonb_bui
 grant execute on function public.private_status_publish(text,text,text,text,text,text,text) to anon, authenticated;
 grant execute on function public.private_status_list(text) to anon, authenticated;
 grant execute on function public.private_status_mark_viewed(text,uuid) to anon, authenticated;
+revoke all on function public.private_status_publish(text,text,text,text,text,text,text) from public;
+revoke all on function public.private_status_list(text) from public;
+revoke all on function public.private_status_mark_viewed(text,uuid) from public;
+revoke all on function public.private_status_current_user(text) from public;
+grant execute on function public.private_status_publish(text,text,text,text,text,text,text) to anon, authenticated;
+grant execute on function public.private_status_list(text) to anon, authenticated;
+grant execute on function public.private_status_mark_viewed(text,uuid) to anon, authenticated;
 grant execute on function public.private_status_current_user(text) to anon, authenticated;
 
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
