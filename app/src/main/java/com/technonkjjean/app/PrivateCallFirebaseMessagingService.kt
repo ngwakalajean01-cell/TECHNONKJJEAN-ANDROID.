@@ -115,7 +115,7 @@ class PrivateCallFirebaseMessagingService : FirebaseMessagingService() {
             val nm=getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val channel="private_group_incoming_calls_continuous"
             if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O) nm.createNotificationChannel(NotificationChannel(channel,"Appels audio de groupe",NotificationManager.IMPORTANCE_HIGH).apply{
-                description="Appels audio entrants des groupes TECHNONKJJEAN";lockscreenVisibility=Notification.VISIBILITY_PUBLIC;enableVibration(true)
+                description="Appels audio entrants des groupes TECHNONKJJEAN";lockscreenVisibility=Notification.VISIBILITY_PUBLIC;enableVibration(true);setSound(null,null)
             })
             val open=Intent(this,MainActivity::class.java).apply{
                 flags=Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -275,7 +275,7 @@ class PrivateCallFirebaseMessagingService : FirebaseMessagingService() {
         IncomingCallRingtoneService.start(this, callId, callerName, callType, false)
 
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "private_incoming_calls"
+        val channelId = "private_incoming_calls_continuous"
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
@@ -286,7 +286,8 @@ class PrivateCallFirebaseMessagingService : FirebaseMessagingService() {
                 description = "Notifications des appels audio et vidéo privés"
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 setShowBadge(true)
-            }
+                    setSound(null, null)
+                }
             manager.createNotificationChannel(channel)
         }
 
