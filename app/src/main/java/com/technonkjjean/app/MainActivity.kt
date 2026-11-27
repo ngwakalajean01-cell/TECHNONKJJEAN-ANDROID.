@@ -24174,6 +24174,7 @@ private fun NavigationPriveeAccueil(
     }
 
     fun acceptIncomingPrivateCall() {
+        IncomingCallRingtoneService.stop(privateContext)
         privateScope.launch {
             val callId = privateIncomingCallId
             try {
@@ -24264,6 +24265,7 @@ private fun NavigationPriveeAccueil(
         }
     }
     fun requestIncomingPrivateCall() {
+        IncomingCallRingtoneService.stop(privateContext)
         privateCallPermissionType = privateIncomingCallType
         val missingPermissions = mutableListOf<String>()
 
@@ -24319,6 +24321,7 @@ private fun NavigationPriveeAccueil(
         }
     }
     fun acceptGroupAudioCall() {
+        IncomingCallRingtoneService.stop(privateContext)
         privateScope.launch {
             try {
                 val joined=privateRpc("private_join_group_call",JSONObject().put("p_session_token",sessionToken).put("p_call_id",groupCallId))
@@ -24332,6 +24335,7 @@ private fun NavigationPriveeAccueil(
         }
     }
     fun declineGroupAudioCall() {
+        IncomingCallRingtoneService.stop(privateContext)
         privateScope.launch {
             try { if(groupCallId.isNotBlank()) privateRpc("private_decline_group_call",JSONObject().put("p_session_token",sessionToken).put("p_call_id",groupCallId)) }
             catch(e:Exception) { Toast.makeText(privateContext,e.message?:"Refus non transmis.",Toast.LENGTH_LONG).show() }
@@ -25302,6 +25306,7 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         activeConversationTitle=discussion?.optString("title")?.takeIf{it.isNotBlank()}?:"Groupe privé"
         groupCallId=pending.callId; groupCallConversationId=pending.conversationId
         groupCallCallerName=pending.callerName; groupCallIsCaller=false; groupCallIncoming=true
+        IncomingCallRingtoneService.start(privateContext, pending.callId, pending.callerName, "audio", true)
         groupCallJoined=false; groupCallStatus="ringing"; groupCallMessage="Appel audio de groupe entrant."
         groupCallLastSignalId=0L; activePage="Appel audio groupe"
         activity.pendingGroupCallNotification=null
@@ -25850,7 +25855,7 @@ privateCallStatus = "ringing"
                 while (
                     activePage == "Appel privé" &&
                     privateCallId == callId &&
-                    System.currentTimeMillis() - ringingStartedAt < 45000L
+                    true
                 ) {
                     val statusResult = privateRpc(
                         "get_private_call_status",
@@ -25872,6 +25877,7 @@ privateCallStatus = "ringing"
                     kotlinx.coroutines.delay(1200)
                 }
 
+                if (!callAccepted && privateCallId != callId) return@LaunchedEffect
                 if (!callAccepted) {
                     privateRpc(
                         "finish_private_call",
@@ -26263,6 +26269,7 @@ privateCallStatus = "ringing"
                                 privateIncomingCallId = incoming.optString("call_id")
                                 privateIncomingCallerId = incoming.optString("caller_user_id")
                                 privateIncomingCallType = incoming.optString("call_type", "audio")
+                                IncomingCallRingtoneService.start(privateContext, privateIncomingCallId, "Votre contact", privateIncomingCallType, false)
                             }
                         }
                     } catch (_: Exception) {
@@ -26270,6 +26277,49 @@ privateCallStatus = "ringing"
                     }
                 }
                 kotlinx.coroutines.delay(1800)
+            }
+        }
+    }
+
+    LaunchedEffect(privateIncomingCallId) {
+        val ringingCallId = privateIncomingCallId
+        if (ringingCallId.isNotBlank()) {
+            while (privateIncomingCallId == ringingCallId) {
+                try {
+                    val status = privateRpc("get_private_call_status", JSONObject()
+                        .put("p_session_token", sessionToken).put("p_call_id", ringingCallId)).optString("status")
+                    if (status in setOf("accepted", "connected", "rejected", "cancelled", "missed", "failed", "ended")) {
+                        IncomingCallRingtoneService.stop(privateContext)
+                        privateIncomingCallId = ""
+                        privateIncomingCallerId = ""
+                        break
+                    }
+                } catch (_: Exception) { }
+                kotlinx.coroutines.delay(1100)
+            }
+        }
+    }
+
+    LaunchedEffect(groupCallId, groupCallIncoming, groupCallConversationId) {
+        val incomingId = groupCallId
+        val conversationId = groupCallConversationId
+        if (groupCallIncoming && incomingId.isNotBlank() && conversationId.isNotBlank()) {
+            while (groupCallIncoming && groupCallId == incomingId) {
+                try {
+                    val active = privateRpc("private_get_active_group_call", JSONObject()
+                        .put("p_session_token", sessionToken).put("p_conversation_id", conversationId))
+                    val call = active.optJSONObject("call")
+                    if (call == null || call.optString("status") != "active") {
+                        IncomingCallRingtoneService.stop(privateContext)
+                        groupCallIncoming = false
+                        groupCallId = ""
+                        groupCallStatus = "ended"
+                        groupCallMessage = "L'appelant a terminé l'appel."
+                        activePage = "Conversation"
+                        break
+                    }
+                } catch (_: Exception) { }
+                kotlinx.coroutines.delay(1200)
             }
         }
     }
@@ -26298,6 +26348,7 @@ privateCallStatus = "ringing"
             dismissButton = {
                 androidx.compose.material3.TextButton(
                     onClick = {
+                        IncomingCallRingtoneService.stop(privateContext)
                         privateScope.launch {
                             val callId = privateIncomingCallId
                             try {
