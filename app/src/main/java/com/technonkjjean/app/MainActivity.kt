@@ -3956,7 +3956,6 @@ private fun VoirPublicationsAccueil(
     pendingPrivateAccessRequestNotification: PrivateAccessRequestNotification? = null,
     onPrivateAccessRequestNotificationHandled: () -> Unit = {}
 ) {
-    val privateNavigationState = remember { PrivateNavigationStateBag() }
     var publicOpen by remember { mutableStateOf(false) }
     var privateOpen by remember { mutableStateOf(false) }
 
@@ -23395,6 +23394,7 @@ private fun NavigationPriveeAccueil(
     pendingPrivateAccessRequestNotification: PrivateAccessRequestNotification? = null,
     onPrivateAccessRequestNotificationHandled: () -> Unit = {}
 ) {
+    val privateNavigationState = remember { PrivateNavigationStateBag() }
     val activePageState = privateNavigationState.state("activePage", "Discussions")
     var activePage by activePageState
     var activeTab by privateNavigationState.state("activeTab", "Discussions")
