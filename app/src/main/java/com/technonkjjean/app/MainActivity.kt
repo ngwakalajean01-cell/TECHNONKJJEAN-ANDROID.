@@ -27054,6 +27054,7 @@ if (activePage == "Conversation") {
                 settings = activeGroupSettings,
                 members = activeGroupMembers,
                 candidates = activeGroupCandidates,
+                sharedMedia = conversationMessages.filter { it.optString("attachment_url").isNotBlank() },
                 isAdmin = activeGroupIsAdmin,
                 onRename = { newName ->
                     privateScope.launch {
@@ -30230,7 +30231,7 @@ private fun PrivateConversationComposer(
 private fun PrivateGroupProfilePage(
     name: String, photo: android.graphics.Bitmap?, description: String, memberCount: Int,
     loading: Boolean, error: String, green: Color, settings: JSONObject?,
-    members: List<JSONObject>, candidates: List<JSONObject>, isAdmin: Boolean, onBack: () -> Unit,
+    members: List<JSONObject>, candidates: List<JSONObject>, sharedMedia: List<JSONObject>, isAdmin: Boolean, onBack: () -> Unit,
     onRename: (String) -> Unit, onAddMembers: (List<String>) -> Unit, onEditPhoto: () -> Unit,
     onSavePermissions: (Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit,
     onPromote: (String) -> Unit, onRemove: (String) -> Unit,
@@ -30331,7 +30332,25 @@ private fun PrivateGroupProfilePage(
                 }
                 "Médias" -> Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text("Photos, vidéos et documents partagés", fontWeight = FontWeight.Bold)
-                    Text("Les médias déjà partagés restent accessibles dans la conversation. La galerie dédiée doit encore être raccordée.", color = Color.Gray)
+                    if (sharedMedia.isEmpty()) {
+                        Text("Aucun média partagé dans cette conversation.", color = Color.Gray, modifier = Modifier.padding(top = 12.dp))
+                    } else {
+                        sharedMedia.forEach { item ->
+                            val kind = item.optString("message_type").lowercase()
+                            val label = when {
+                                kind.contains("image") || kind.contains("photo") -> "Photo"
+                                kind.contains("video") -> "Vidéo"
+                                kind.contains("document") || kind.contains("file") -> "Document"
+                                else -> "Fichier partagé"
+                            }
+                            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                                Text(label, fontWeight = FontWeight.SemiBold, color = green)
+                                Text(item.optString("attachment_name").ifBlank { item.optString("body").ifBlank { "Pièce jointe" } }, fontSize = 13.sp)
+                                Text(item.optString("created_at"), color = Color.Gray, fontSize = 11.sp)
+                            }
+                            Divider()
+                        }
+                    }
                 }
                 else -> Column(Modifier.fillMaxWidth().padding(12.dp)) {
                     TextButton(onClick = onClear) { Text("Effacer la discussion", color = Color(0xFFD32F2F)) }
