@@ -29486,6 +29486,7 @@ if (pendingAccessLoading) {
                                     confirmButton = { TextButton(onClick = { statusViewer = null; statusViewerBitmap = null }) { Text("Fermer") } }
                                 )
                         }
+                        }
                         statusTabContent()
                     }
 
