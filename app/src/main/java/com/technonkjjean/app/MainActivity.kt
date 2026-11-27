@@ -26900,6 +26900,9 @@ if (activePage == "Conversation") {
                 loading = activeGroupSettingsLoading,
                 error = activeGroupSettingsError,
                 green = privateGreen,
+                settings = activeGroupSettings,
+                members = activeGroupMembers,
+                isAdmin = activeGroupIsAdmin,
                 onBack = { activePage = "Conversation" }
             )
 } else if (activePage == "PrivateContactProfile") {
@@ -29948,9 +29951,13 @@ private fun PrivateGroupProfilePage(
     loading: Boolean,
     error: String,
     green: Color,
+    settings: JSONObject?,
+    members: List<JSONObject>,
+    isAdmin: Boolean,
     onBack: () -> Unit
 ) {
     var tab by remember { mutableStateOf("Membres") }
+    var memberQuery by remember { mutableStateOf("") }
     BackHandler { onBack() }
     Column(Modifier.fillMaxSize().background(Color.White)) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -29982,15 +29989,32 @@ private fun PrivateGroupProfilePage(
             }
             Divider()
             when (tab) {
-                "Membres" -> Text("La liste complète des membres est chargée avec les informations du groupe.", modifier = Modifier.padding(16.dp))
-                "Médias" -> Text("Les photos, vidéos et documents partagés du groupe seront affichés ici.", modifier = Modifier.padding(16.dp))
+                "Membres" -> {
+                    OutlinedTextField(value = memberQuery, onValueChange = { memberQuery = it },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Rechercher un membre") })
+                    val shown = members.filter { it.optString("full_name").contains(memberQuery, true) || it.optString("phone").contains(memberQuery, true) }
+                    shown.forEach { member ->
+                        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                            Text(member.optString("full_name").ifBlank { "Membre" }, fontWeight = FontWeight.SemiBold)
+                            if (member.optString("member_role") == "admin") Text("Admin du groupe", color = green, fontSize = 12.sp)
+                            else Text("Membre", color = Color.Gray, fontSize = 12.sp)
+                        }
+                        Divider()
+                    }
+                    if (shown.isEmpty()) Text("Aucun membre trouvé.", color = Color.Gray)
+                }
+                "Médias" -> Text("Photos, vidéos et documents partagés du groupe.", modifier = Modifier.padding(16.dp))
                 else -> Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                    Text("Effacer la discussion", color = Color(0xFFD32F2F), fontWeight = FontWeight.Bold)
-                    Text("Cette action doit effacer uniquement l'historique local de cet appareil.")
-                    Spacer(Modifier.height(12.dp))
-                    Text("Quitter le groupe", color = Color(0xFFD32F2F), fontWeight = FontWeight.Bold)
+                    Text("AUTORISATIONS DU GROUPE", fontWeight = FontWeight.Bold, color = green)
+                    Text("Modification de la photo : " + if (settings?.optBoolean("members_can_change_photo", true) == true) "Autorisée" else "Réservée")
+                    Text("Modification du nom : " + if (settings?.optBoolean("members_can_change_name", true) == true) "Autorisée" else "Réservée")
+                    Text("Ajout de membres : " + if (settings?.optBoolean("members_can_add_members", true) == true) "Autorisé" else "Réservé")
+                    Text("Visibilité des autorisations : " + if (settings?.optBoolean("members_can_see_permissions", true) == true) "Visible" else "Administrateurs uniquement")
+                    Text("Écriture et appels : " + if (settings?.optBoolean("members_can_write_and_call", true) == true) "Autorisés" else "Restreints")
+                    if (isAdmin) Text("Vous êtes administrateur de ce groupe.", color = green)
                     Spacer(Modifier.height(16.dp))
-                    Text("Les autorisations du groupe sont gérées par ses administrateurs.", color = Color.Gray)
+                    Text("Effacer la discussion", color = Color(0xFFD32F2F), fontWeight = FontWeight.Bold)
+                    Text("Quitter le groupe", color = Color(0xFFD32F2F), fontWeight = FontWeight.Bold)
                 }
             }
         }
