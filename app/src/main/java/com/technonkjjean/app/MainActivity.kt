@@ -27189,7 +27189,22 @@ if (activePage == "Conversation") {
                     }
                 },
                 onClear = { activePage = "Conversation"; activeGroupMenuAction = "clear" },
-                onLeave = { activePage = "Conversation"; activeGroupMenuAction = "leave" }
+                onLeave = { activePage = "Conversation"; activeGroupMenuAction = "leave" },
+                onReportAbuse = { reason, details ->
+                    privateScope.launch {
+                        try {
+                            val res = privateRpc("private_report_group_abuse", JSONObject()
+                                .put("p_session_token", sessionToken)
+                                .put("p_conversation_id", activeConversationId.orEmpty())
+                                .put("p_reason", reason)
+                                .put("p_details", details))
+                            if (!res.optBoolean("success", false)) throw IllegalStateException(res.optString("message", "Signalement impossible."))
+                            activeGroupSettingsError = "Signalement transmis aux administrateurs de la plateforme."
+                        } catch (e: Exception) {
+                            activeGroupSettingsError = e.message ?: "Signalement impossible."
+                        }
+                    }
+                }
             )
 } else if (activePage == "PrivateGroupEphemeral") {
             PrivateGroupEphemeralPage(
@@ -30289,7 +30304,8 @@ private fun PrivateGroupProfilePage(
     onRename: (String) -> Unit, onAddMembers: (List<String>) -> Unit, onEditPhoto: () -> Unit,
     onSavePermissions: (Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit,
     onPromote: (String) -> Unit, onRemove: (String) -> Unit,
-    onBlock: (String, Boolean) -> Unit, onClear: () -> Unit, onLeave: () -> Unit
+    onBlock: (String, Boolean) -> Unit, onClear: () -> Unit, onLeave: () -> Unit,
+    onReportAbuse: (String, String) -> Unit
 ) {
     var tab by remember { mutableStateOf("Membres") }
     var query by remember { mutableStateOf("") }
@@ -30300,6 +30316,9 @@ private fun PrivateGroupProfilePage(
     var renameDialog by remember { mutableStateOf(false) }
     var renameValue by remember(name) { mutableStateOf(name) }
     var labelDialog by remember { mutableStateOf(false) }
+    var reportDialog by remember { mutableStateOf(false) }
+    var reportReason by remember { mutableStateOf("") }
+    var reportDetails by remember { mutableStateOf("") }
     var labelDraft by remember(ownLabel) { mutableStateOf(ownLabel) }
     var selectedCandidateIds by remember { mutableStateOf(setOf<String>()) }
     var confirm by remember { mutableStateOf("") }
@@ -30447,13 +30466,31 @@ private fun PrivateGroupProfilePage(
                     Divider()
                     TextButton(onClick = { confirm = "leave" }) { Text("Quitter le groupe", color = Color(0xFFD32F2F)) }
                     Divider()
-                    Text("Signaler un abus", color = Color(0xFFD32F2F))
+                    TextButton(onClick = { reportReason = ""; reportDetails = ""; reportDialog = true }) { Text("Signaler un abus", color = Color(0xFFD32F2F)) }
                     Spacer(Modifier.height(16.dp))
                     Text("Créateur : " + (settings?.optString("created_by_name")?.ifBlank { "Non disponible" } ?: "Non disponible"), color = Color.Gray, fontSize = 12.sp)
                     Text("Créé le : " + (settings?.optString("created_at")?.ifBlank { "Non disponible" } ?: "Non disponible"), color = Color.Gray, fontSize = 12.sp)
                 }
             }
         }
+    }
+    if (reportDialog) {
+        AlertDialog(onDismissRequest = { reportDialog = false },
+            title = { Text("Signaler un abus") },
+            text = {
+                Column {
+                    OutlinedTextField(value = reportReason, onValueChange = { reportReason = it }, label = { Text("Motif du signalement") }, singleLine = true)
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(value = reportDetails, onValueChange = { reportDetails = it }, label = { Text("Détails (facultatif)") }, minLines = 3)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = reportReason.trim().length >= 2, onClick = {
+                    onReportAbuse(reportReason.trim(), reportDetails.trim())
+                    reportDialog = false
+                }) { Text("ENVOYER") }
+            },
+            dismissButton = { TextButton(onClick = { reportDialog = false }) { Text("ANNULER") } })
     }
     if (labelDialog) {
         AlertDialog(onDismissRequest = { labelDialog = false },
