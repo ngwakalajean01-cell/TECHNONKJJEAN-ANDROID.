@@ -24916,6 +24916,7 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         }
     }
 
+    androidx.compose.runtime.key("private-navigation-contact-effects") {
     LaunchedEffect(contactsOpen, ajContactsRefresh, sessionToken) {
         if (contactsOpen) {
             val permissionGranted =
@@ -25122,6 +25123,9 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         }
     }
 
+    }
+
+    androidx.compose.runtime.key("private-navigation-discussion-effects") {
     LaunchedEffect(activePage) {
         if (
             activePage == "Quotas /tickets" ||
@@ -25351,6 +25355,9 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         }
     }
 
+    }
+
+    androidx.compose.runtime.key("private-navigation-message-effects") {
     LaunchedEffect(
         pendingPrivateMessageNotification,
         discussionsLoaded,
@@ -25825,6 +25832,9 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         }
     }
 
+    }
+
+    androidx.compose.runtime.key("private-navigation-call-effects") {
     LaunchedEffect(activePage, activeConversationCalleeUserId) {
         if (
             activePage == "Appel privé" &&
@@ -26440,6 +26450,8 @@ privateCallStatus = "ringing"
                 kotlinx.coroutines.delay(1200)
             }
         }
+    }
+
     }
 
     if (privateIncomingCallId.isNotBlank() && activePage != "Appel privé") {
