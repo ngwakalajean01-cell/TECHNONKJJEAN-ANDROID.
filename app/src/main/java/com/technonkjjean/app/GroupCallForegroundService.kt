@@ -40,6 +40,7 @@ internal class GroupCallActionReceiver:BroadcastReceiver(){
             }catch(e:Exception){Log.e("GroupCall","Refus d'appel impossible.",e)}
             finally{
                 c?.disconnect()
+                IncomingCallRingtoneService.stop(context)
                 (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(id.hashCode())
                 pendingResult.finish()
             }
