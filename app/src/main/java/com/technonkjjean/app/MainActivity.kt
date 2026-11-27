@@ -23375,6 +23375,15 @@ private fun NavigationPriveeAccueil(
     val activePageState = remember { mutableStateOf("Discussions") }
     var activePage by activePageState
     var activeTab by remember { mutableStateOf("Discussions") }
+    var statusSearchVisible by remember { mutableStateOf(false) }
+    var statusSearchQuery by remember { mutableStateOf("") }
+    var statusComposerVisible by remember { mutableStateOf(false) }
+    var statusDraft by remember { mutableStateOf("") }
+    var statusBackground by remember { mutableStateOf(Color(0xFF075E54)) }
+    var ownStatusText by remember { mutableStateOf(prefs.getString("private_status_text", "") ?: "") }
+    var ownStatusExpiresAt by remember { mutableStateOf(prefs.getLong("private_status_expires_at", 0L)) }
+    var statusPhotoUri by remember { mutableStateOf(prefs.getString("private_status_photo_uri", "") ?: "") }
+    var statusMenuExpanded by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var menuExpanded by remember { mutableStateOf(false) }
     val contactsOpenState = remember { mutableStateOf(false) }
@@ -29095,20 +29104,225 @@ if (pendingAccessLoading) {
                         }
                     }
 
+                    activeTab == "Statut" -> {
+                        val now = System.currentTimeMillis()
+                        if (ownStatusExpiresAt <= now && (ownStatusText.isNotBlank() || statusPhotoUri.isNotBlank())) {
+                            ownStatusText = ""
+                            statusPhotoUri = ""
+                            prefs.edit().remove("private_status_text").remove("private_status_photo_uri")
+                                .remove("private_status_expires_at").apply()
+                            ownStatusExpiresAt = 0L
+                        }
+                        Box(Modifier.fillMaxSize()) {
+                            Column(
+                                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (statusSearchVisible) {
+                                        OutlinedTextField(
+                                            value = statusSearchQuery,
+                                            onValueChange = { statusSearchQuery = it },
+                                            modifier = Modifier.weight(1f),
+                                            singleLine = true,
+                                            placeholder = { Text("Rechercher un contact") }
+                                        )
+                                    } else {
+                                        Text(
+                                            "STATUTS",
+                                            modifier = Modifier.weight(1f),
+                                            color = privateGreen,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 21.sp
+                                        )
+                                    }
+                                    TextButton(onClick = {
+                                        statusSearchVisible = !statusSearchVisible
+                                        if (!statusSearchVisible) statusSearchQuery = ""
+                                    }) { Text(if (statusSearchVisible) "✕" else "⌕", fontSize = 25.sp, color = privateGreen) }
+                                    Box {
+                                        TextButton(onClick = { statusMenuExpanded = true }) {
+                                            Text("⋮", fontSize = 25.sp, color = Color.DarkGray)
+                                        }
+                                        DropdownMenu(
+                                            expanded = statusMenuExpanded,
+                                            onDismissRequest = { statusMenuExpanded = false }
+                                        ) {
+                                            DropdownMenuItem(
+                                                text = { Text("Vider les journaux d’appels") },
+                                                onClick = {
+                                                    statusMenuExpanded = false
+                                                    prefs.edit().remove("private_call_history").apply()
+                                                    Toast.makeText(privateContext, "Journaux d’appels effacés de cet appareil.", Toast.LENGTH_SHORT).show()
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                                Spacer(Modifier.height(18.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().clickable { statusComposerVisible = true }.padding(vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier.size(62.dp).border(2.dp, privateGreen, RoundedCornerShape(50)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (privatePhotoBitmap != null) {
+                                            Image(
+                                                bitmap = privatePhotoBitmap!!.asImageBitmap(),
+                                                contentDescription = "Photo de profil",
+                                                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(50)),
+                                                contentScale = ContentScale.Crop
+                                            )
+                                        } else {
+                                            Text("👤", fontSize = 30.sp)
+                                        }
+                                        Box(
+                                            modifier = Modifier.align(Alignment.BottomEnd).size(23.dp)
+                                                .background(privateGreen, RoundedCornerShape(50))
+                                                .border(2.dp, Color.White, RoundedCornerShape(50)),
+                                            contentAlignment = Alignment.Center
+                                        ) { Text("+", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+                                    }
+                                    Spacer(Modifier.width(13.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Mon statut", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                        Text(
+                                            when {
+                                                ownStatusText.isNotBlank() -> ownStatusText
+                                                statusPhotoUri.isNotBlank() -> "Photo publiée"
+                                                else -> "Ajouter un statut"
+                                            },
+                                            color = Color.Gray,
+                                            fontSize = 13.sp,
+                                            maxLines = 1
+                                        )
+                                    }
+                                    if (ownStatusExpiresAt > now) Text("24 h", color = privateGreen, fontSize = 11.sp)
+                                }
+                                Spacer(Modifier.height(20.dp))
+                                Text("MISES À JOUR RÉCENTES", color = Color.Gray, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Spacer(Modifier.height(12.dp))
+                                val visibleStatusContacts = ajContacts.filter {
+                                    val name = it.optString("full_name").ifBlank { it.optString("name") }
+                                    statusSearchQuery.isBlank() || name.contains(statusSearchQuery, ignoreCase = true)
+                                }
+                                if (visibleStatusContacts.isEmpty()) {
+                                    Text(
+                                        "Les statuts publiés par vos contacts apparaîtront ici.",
+                                        color = Color.Gray,
+                                        modifier = Modifier.padding(top = 8.dp)
+                                    )
+                                } else {
+                                    Text(
+                                        "Aucun statut récent disponible pour le moment.",
+                                        color = Color.Gray,
+                                        fontSize = 13.sp,
+                                        modifier = Modifier.padding(bottom = 8.dp)
+                                    )
+                                }
+                                Spacer(Modifier.weight(1f))
+                                Text(
+                                    "Les statuts sont prévus pour rester visibles pendant 24 heures.",
+                                    color = Color.Gray,
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.padding(bottom = 8.dp)
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                FloatingActionButton(
+                                    onClick = { statusComposerVisible = true },
+                                    containerColor = Color(0xFF424242),
+                                    contentColor = Color.White
+                                ) { Text("✎", fontSize = 25.sp) }
+                                FloatingActionButton(
+                                    onClick = {
+                                        Toast.makeText(privateContext, "La sélection photo sera reliée à la publication des statuts.", Toast.LENGTH_SHORT).show()
+                                    },
+                                    containerColor = privateGreen,
+                                    contentColor = Color.White
+                                ) { Text("📷+", fontSize = 19.sp) }
+                            }
+                        }
+                        if (statusComposerVisible) {
+                            AlertDialog(
+                                onDismissRequest = { statusComposerVisible = false },
+                                title = { Text("Publier un statut texte") },
+                                text = {
+                                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Box(
+                                            modifier = Modifier.fillMaxWidth().height(112.dp)
+                                                .background(statusBackground, RoundedCornerShape(12.dp)).padding(12.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                statusDraft.ifBlank { "Votre statut" },
+                                                color = Color.White,
+                                                textAlign = TextAlign.Center,
+                                                fontSize = 19.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                        OutlinedTextField(
+                                            value = statusDraft,
+                                            onValueChange = { statusDraft = it.take(700) },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            placeholder = { Text("Écrire un statut…") },
+                                            minLines = 2,
+                                            maxLines = 4
+                                        )
+                                        Text("Couleur de fond", fontWeight = FontWeight.SemiBold)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            listOf(
+                                                Color(0xFF075E54), Color(0xFF1565C0), Color(0xFF6A1B9A),
+                                                Color(0xFFC62828), Color(0xFFEF6C00), Color(0xFF283593),
+                                                Color(0xFF00838F), Color(0xFF424242), Color(0xFFAD1457)
+                                            ).forEach { color ->
+                                                Box(
+                                                    Modifier.size(27.dp).background(color, RoundedCornerShape(50))
+                                                        .border(if (statusBackground == color) 3.dp else 1.dp, Color.White, RoundedCornerShape(50))
+                                                        .clickable { statusBackground = color }
+                                                )
+                                            }
+                                        }
+                                    }
+                                },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        if (statusDraft.isNotBlank()) {
+                                            ownStatusText = statusDraft.trim()
+                                            ownStatusExpiresAt = System.currentTimeMillis() + 24L * 60L * 60L * 1000L
+                                            prefs.edit().putString("private_status_text", ownStatusText)
+                                                .putLong("private_status_expires_at", ownStatusExpiresAt)
+                                                .putInt("private_status_background", statusBackground.hashCode()).apply()
+                                            statusDraft = ""
+                                            statusComposerVisible = false
+                                            Toast.makeText(privateContext, "Statut enregistré sur cet appareil pour 24 heures.", Toast.LENGTH_LONG).show()
+                                        }
+                                    }) { Text("Enregistrer", color = privateGreen) }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { statusComposerVisible = false }) { Text("Annuler") }
+                                }
+                            )
+                        }
+                    }
                     else -> {
                         Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(24.dp),
+                            modifier = Modifier.fillMaxSize().padding(24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
                             Text(activeTab, fontWeight = FontWeight.Bold)
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                "Cette section sera configurée séparément, " +
-                                    "conformément aux prochaines étapes."
-                            )
+                            Text("Cette section sera configurée séparément, conformément aux prochaines étapes.")
                         }
                     }
                 }
