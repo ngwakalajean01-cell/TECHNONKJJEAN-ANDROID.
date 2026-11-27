@@ -29310,6 +29310,11 @@ if (pendingAccessLoading) {
                                                 } else {
                                                     Text(item.optString("author_name", "C").take(1).uppercase(), color = privateGreen, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                                                 }
+                                                if (item.optString("status_kind") == "photo") {
+                                                    Box(Modifier.align(Alignment.Center).size(22.dp).background(Color.Black.copy(alpha = 0.48f), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                                                        Text("▶", color = Color.White, fontSize = 11.sp)
+                                                    }
+                                                }
                                             }
                                             Spacer(Modifier.width(12.dp))
                                             Column(Modifier.weight(1f)) {
@@ -29321,7 +29326,6 @@ if (pendingAccessLoading) {
                                                 }.getOrDefault("Récent")
                                                 Text(created, color = Color.Gray, fontSize = 12.sp)
                                             }
-                                            if (item.optString("status_kind") == "photo") Text("▶", color = privateGreen, fontSize = 18.sp)
                                         }
                                         HorizontalDivider(color = Color(0xFFF0F0F0))
                                     }
