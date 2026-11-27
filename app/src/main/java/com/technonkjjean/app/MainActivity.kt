@@ -28655,6 +28655,7 @@ private fun PrivateConversationComposer(
     var privateChatAudioClientId by privateChatAudioClientIdState
     var privateChatAudioMessage by privateChatAudioMessageState
     var emojiMenuExpanded by remember { mutableStateOf(false) }
+    var privateAttachmentTool by remember { mutableStateOf("") }
     var audioElapsedMs by remember { mutableStateOf(0L) }
     val audioWavePulse by rememberInfiniteTransition(
         label = "private-audio-wave"
@@ -28680,6 +28681,23 @@ private fun PrivateConversationComposer(
         }
     }
 
+    if (privateAttachmentTool.isNotBlank()) {
+        BackHandler(enabled = true) { privateAttachmentTool = "" }
+        PrivateConversationAttachmentPage(
+            tool = privateAttachmentTool,
+            green = privateGreen,
+            onBack = { privateAttachmentTool = "" },
+            onSendText = { text ->
+                messageDraft = text
+                privateAttachmentTool = ""
+                conversationError = "Contenu préparé. Vérifiez le message puis appuyez sur Envoyer."
+            },
+            onPickGif = { privateAttachmentTool = ""; onPickGif() },
+            onPickSticker = { privateAttachmentTool = ""; onPickSticker() },
+            onPickContact = { privateAttachmentTool = ""; onPickContact() },
+            onPickLocation = { privateAttachmentTool = ""; onPrepareLocation() }
+        )
+    } else {
             if (privateAttachmentUri != null) {
                 Row(
                     modifier = Modifier
@@ -28745,12 +28763,12 @@ private fun PrivateConversationComposer(
                             }
                         )
                         DropdownMenuItem(text = { Text("🎥 VIDÉO") }, onClick = { privateAttachmentMenuExpanded = false; onPickVideo() })
-                        DropdownMenuItem(text = { Text("GIF") }, onClick = { privateAttachmentMenuExpanded = false; onPickGif() })
-                        DropdownMenuItem(text = { Text("Autocollants") }, onClick = { privateAttachmentMenuExpanded = false; onPickSticker() })
-                        DropdownMenuItem(text = { Text("Contacts") }, onClick = { privateAttachmentMenuExpanded = false; onPickContact() })
-                        DropdownMenuItem(text = { Text("Sondages") }, onClick = { privateAttachmentMenuExpanded = false; onPreparePoll() })
-                        DropdownMenuItem(text = { Text("Événements") }, onClick = { privateAttachmentMenuExpanded = false; onPrepareEvent() })
-                        DropdownMenuItem(text = { Text("Position") }, onClick = { privateAttachmentMenuExpanded = false; onPrepareLocation() })
+                        DropdownMenuItem(text = { Text("GIF") }, onClick = { privateAttachmentMenuExpanded = false; privateAttachmentTool = "gif" })
+                        DropdownMenuItem(text = { Text("Autocollants") }, onClick = { privateAttachmentMenuExpanded = false; privateAttachmentTool = "stickers" })
+                        DropdownMenuItem(text = { Text("Contacts") }, onClick = { privateAttachmentMenuExpanded = false; privateAttachmentTool = "contacts" })
+                        DropdownMenuItem(text = { Text("Sondages") }, onClick = { privateAttachmentMenuExpanded = false; privateAttachmentTool = "polls" })
+                        DropdownMenuItem(text = { Text("Événements") }, onClick = { privateAttachmentMenuExpanded = false; privateAttachmentTool = "events" })
+                        DropdownMenuItem(text = { Text("Position") }, onClick = { privateAttachmentMenuExpanded = false; privateAttachmentTool = "location" })
                     }
                 }
 
@@ -29192,6 +29210,7 @@ private fun PrivateConversationComposer(
                 }
             }
         
+    }
 }
 
 @Composable
