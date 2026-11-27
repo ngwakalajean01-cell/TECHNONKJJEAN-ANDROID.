@@ -26684,7 +26684,12 @@ privateCallStatus = "ringing"
                                 activePage = "PrivateGroupProfile"
                             }
                         },
-                        onCall = { type -> requestPrivateCall(type) },
+                        onCall = { type ->
+                            val ownCanWrite = activeConversationType != "group" || activeGroupIsAdmin ||
+                                activeGroupMembers.firstOrNull { it.optString("user_id") == prefs.getString(USER_ID, "").orEmpty() }?.optBoolean("can_write_and_call", true) != false
+                            if (ownCanWrite) requestPrivateCall(type)
+                            else Toast.makeText(privateContext, "Les appels sont désactivés pour les membres de ce groupe.", Toast.LENGTH_SHORT).show()
+                        },
                         onGroupMenuExpandedChange = { activeGroupMenuExpanded = it },
                         onGroupMenuAction = {
                             when (it) {
@@ -27028,7 +27033,8 @@ privateCallStatus = "ringing"
                         }
                     },
                     onMessagesRefresh = { messageRefresh++ },
-                    onDiscussionsRefresh = { discussionsRefresh++ }
+                    onDiscussionsRefresh = { discussionsRefresh++ },
+                    canWrite = activeConversationType != "group" || activeGroupIsAdmin || activeGroupMembers.firstOrNull { it.optString("user_id") == prefs.getString(USER_ID, "").orEmpty() }?.optBoolean("can_write_and_call", true) != false
                     )
                     
     }
@@ -29637,7 +29643,8 @@ private fun PrivateConversationComposer(
     onPrepareLocation: () -> Unit,
     onToggleAudioRecording: () -> Unit,
     onMessagesRefresh: () -> Unit,
-    onDiscussionsRefresh: () -> Unit
+    onDiscussionsRefresh: () -> Unit,
+    canWrite: Boolean
 ) {
     var conversationMessages by conversationMessagesState
     var conversationError by conversationErrorState
@@ -29658,6 +29665,10 @@ private fun PrivateConversationComposer(
     var privateChatAudioMessage by privateChatAudioMessageState
     var emojiMenuExpanded by remember { mutableStateOf(false) }
     var privateAttachmentTool by remember { mutableStateOf("") }
+    if (!canWrite) {
+        Text("L’administrateur a temporairement désactivé l’envoi de messages, de fichiers et les appels pour les membres.", color = Color.Gray, modifier = Modifier.fillMaxWidth().padding(16.dp), textAlign = TextAlign.Center)
+        return
+    }
     var audioElapsedMs by remember { mutableStateOf(0L) }
     val audioWavePulse by rememberInfiniteTransition(
         label = "private-audio-wave"
@@ -30310,7 +30321,8 @@ private fun PrivateGroupProfilePage(
                             if (selected == id && isAdmin) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                                 TextButton(onClick = { onPromote(id); selected = "" }) { Text("Nommer admin") }
                                 TextButton(onClick = { confirm = "remove:$id" }) { Text("Retirer") }
-                                TextButton(onClick = { onBlock(id, false); selected = "" }) { Text("Bloquer") }
+                                val canWriteMember = member.optBoolean("can_write_and_call", true)
+                                TextButton(onClick = { onBlock(id, !canWriteMember); selected = "" }) { Text(if (canWriteMember) "Bloquer" else "Débloquer") }
                             }
                         }
                         Divider()
