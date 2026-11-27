@@ -29,7 +29,10 @@ internal fun PrivateConversationAttachmentPage(
     green: Color,
     onBack: () -> Unit,
     onSendText: (String) -> Unit,
-    onPickGif: () -> Unit
+    onPickGif: () -> Unit,
+    onPickSticker: () -> Unit,
+    onPickContact: () -> Unit,
+    onPickLocation: () -> Unit
 ) {
     var title by remember(tool) { mutableStateOf("") }
     var detail by remember(tool) { mutableStateOf("") }
@@ -58,7 +61,8 @@ internal fun PrivateConversationAttachmentPage(
                 Button(onClick = onPickGif, modifier = Modifier.fillMaxWidth()) { Text("Choisir un GIF") }
             }
             "stickers" -> {
-                Text("Choisissez un autocollant à envoyer.")
+                Text("Choisissez une image d'autocollant depuis votre téléphone ou utilisez un autocollant rapide.")
+                Button(onClick = onPickSticker, modifier = Modifier.fillMaxWidth()) { Text("CHOISIR UNE IMAGE AUTOCOLLANT") }
                 emojis.chunked(4).forEach { line ->
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         line.forEach { emoji -> TextButton(onClick = { onSendText("STICKER:$emoji") }) { Text(emoji, fontSize = 30.sp) } }
@@ -66,7 +70,8 @@ internal fun PrivateConversationAttachmentPage(
                 }
             }
             "contacts" -> {
-                Text("Saisissez les coordonnées du contact à partager.")
+                Text("Choisissez un contact de votre téléphone ou saisissez ses coordonnées.")
+                Button(onClick = onPickContact, modifier = Modifier.fillMaxWidth()) { Text("CHOISIR DANS MES CONTACTS") }
                 OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Nom du contact") }, singleLine = true)
                 OutlinedTextField(detail, { detail = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Numéro de téléphone") }, singleLine = true)
                 OutlinedTextField(extra, { extra = it }, modifier = Modifier.fillMaxWidth(), label = { Text("E-mail (facultatif)") }, singleLine = true)
@@ -86,7 +91,8 @@ internal fun PrivateConversationAttachmentPage(
                 Button(onClick = { if (title.isNotBlank() && detail.isNotBlank()) onSendText("ÉVÉNEMENT\n$title\nDate : $detail\nLieu : $extra") }, enabled = title.isNotBlank() && detail.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Partager l'événement") }
             }
             else -> {
-                Text("Indiquez une adresse, des coordonnées GPS ou un lien Google Maps à partager.")
+                Text("Ouvrez votre application de cartes pour choisir un lieu, ou saisissez directement une adresse.")
+                Button(onClick = onPickLocation, modifier = Modifier.fillMaxWidth()) { Text("OUVRIR LES CARTES") }
                 OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Adresse ou lien de position") })
                 OutlinedTextField(detail, { detail = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Précision (facultatif)") })
                 Button(onClick = { if (title.isNotBlank()) onSendText("POSITION PARTAGÉE\n$title\n$detail") }, enabled = title.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Partager la position") }
