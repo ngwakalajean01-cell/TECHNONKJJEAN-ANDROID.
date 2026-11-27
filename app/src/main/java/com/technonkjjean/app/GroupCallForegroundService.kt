@@ -26,6 +26,7 @@ internal class GroupCallActionReceiver:BroadcastReceiver(){
         val id=intent.getStringExtra("group_call_id")?.takeIf{it.isNotBlank()}?:return
         val token=context.getSharedPreferences("technonkjjean_prefs",Context.MODE_PRIVATE).getString("SESSION_TOKEN",null)?.trim().orEmpty()
         if(token.isBlank())return
+        val pendingResult = goAsync()
         Thread({
             var c:HttpURLConnection?=null
             try{
@@ -37,7 +38,11 @@ internal class GroupCallActionReceiver:BroadcastReceiver(){
                 c.outputStream.use{it.write(body.toString().toByteArray(Charsets.UTF_8))}
                 if(c.responseCode in 200..299)c.inputStream?.use{it.readBytes()}else c.errorStream?.use{it.readBytes()}
             }catch(e:Exception){Log.e("GroupCall","Refus d'appel impossible.",e)}
-            finally{c?.disconnect();(context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(id.hashCode())}
+            finally{
+                c?.disconnect()
+                (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(id.hashCode())
+                pendingResult.finish()
+            }
         },"group-call-decline").start()
     }
 }

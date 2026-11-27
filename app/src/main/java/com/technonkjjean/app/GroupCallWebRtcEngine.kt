@@ -1,5 +1,6 @@
 package com.technonkjjean.app
 import android.content.Context
+import android.media.AudioManager
 import livekit.org.webrtc.*
 import livekit.org.webrtc.audio.JavaAudioDeviceModule
 import org.json.JSONObject
@@ -14,6 +15,9 @@ internal class GroupCallWebRtcEngine(
 ) {
     private data class Peer(val pc:PeerConnection,@Volatile var remoteReady:Boolean=false,val pending:MutableList<IceCandidate> = mutableListOf())
     private val peers=ConcurrentHashMap<String,Peer>()
+    private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private val previousAudioMode = audioManager.mode
+    private val previousSpeakerphone = audioManager.isSpeakerphoneOn
     private var module:JavaAudioDeviceModule?=null
     private var factory:PeerConnectionFactory?=null
     private var source:AudioSource?=null
@@ -21,6 +25,8 @@ internal class GroupCallWebRtcEngine(
     @Volatile private var released=false
     private val ice=buildList { add(PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer());addAll(additionalIceServers) }
     init {
+        audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+        audioManager.isSpeakerphoneOn = true
         PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(context.applicationContext).createInitializationOptions())
         module=JavaAudioDeviceModule.builder(context.applicationContext).setUseHardwareAcousticEchoCanceler(true).setUseHardwareNoiseSuppressor(true).createAudioDeviceModule()
         factory=PeerConnectionFactory.builder().setAudioDeviceModule(module).createPeerConnectionFactory()
@@ -92,5 +98,8 @@ internal class GroupCallWebRtcEngine(
     fun removePeer(id:String){val p=peers.remove(id)?:return;runCatching{p.pc.close()};runCatching{p.pc.dispose()}}
     fun release(){if(released)return;released=true;peers.keys.toList().forEach{removePeer(it)}
         runCatching{track?.dispose()};track=null;runCatching{source?.dispose()};source=null
-        runCatching{factory?.dispose()};factory=null;runCatching{module?.release()};module=null}
+        runCatching{factory?.dispose()};factory=null;runCatching{module?.release()};module=null
+        runCatching { audioManager.isSpeakerphoneOn = previousSpeakerphone }
+        runCatching { audioManager.mode = previousAudioMode }
+    }
 }

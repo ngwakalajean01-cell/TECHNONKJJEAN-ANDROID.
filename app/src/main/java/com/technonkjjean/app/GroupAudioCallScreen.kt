@@ -37,7 +37,9 @@ internal fun GroupAudioCallScreen(groupName:String,callerName:String,status:Stri
                 Text("Participants présents",color=Color.White,fontWeight=FontWeight.Bold,fontSize=16.sp)
                 Spacer(Modifier.height(10.dp))
                 if(participantNames.isEmpty()) Text(if(incoming)callerName else "En attente des membres du groupe…",color=Color(0xFFCFD8DC))
-                else LazyColumn { items(participantNames.distinct()){Text("●  $it",color=Color(0xFFE0F2F1),modifier=Modifier.padding(vertical=5.dp),fontSize=14.sp)} }
+                else Column { participantNames.distinct().take(12).forEach { name ->
+                    Text("●  $name",color=Color(0xFFE0F2F1),modifier=Modifier.padding(vertical=5.dp),fontSize=14.sp)
+                } }
             }
         }
         if(incoming) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(16.dp)) {

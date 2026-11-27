@@ -25741,7 +25741,8 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                         "failed","disconnected" -> { groupCallConnectedPeerIds=groupCallConnectedPeerIds-peer; groupCallMessage="Rétablissement de la connexion audio…" }
                     }
                 }})
-            groupCallEngine=engine; engine.setMicrophoneEnabled(groupCallMicEnabled)
+            val rtc = engine ?: error("Moteur audio de groupe indisponible.")
+            groupCallEngine=rtc; rtc.setMicrophoneEnabled(groupCallMicEnabled)
             while(activePage=="Appel audio groupe" && groupCallId==callId && groupCallJoined) {
                 try {
                     val active=privateRpc("private_get_active_group_call",JSONObject().put("p_session_token",sessionToken).put("p_conversation_id",cid))
@@ -25751,10 +25752,10 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                     for(i in 0 until rows.length()) {
                         val p=rows.optJSONObject(i)?:continue; val uid=p.optString("user_id"); if(uid.isBlank()) continue
                         ids.add(uid); names.add(p.optString("full_name").ifBlank{if(uid==own) clientName else "Participant"})
-                        if(uid!=own) { engine.addPeer(uid); if(own<uid && offers.add(uid)) engine.createOffer(uid) }
+                        if(uid!=own) { rtc.addPeer(uid); if(own<uid && offers.add(uid)) rtc.createOffer(uid) }
                     }
                     groupCallParticipantIds=ids.toList(); groupCallParticipantNames=names
-                    engine.peerIds().filter{it !in ids}.forEach{engine.removePeer(it);offers.remove(it);groupCallConnectedPeerIds=groupCallConnectedPeerIds-it}
+                    rtc.peerIds().filter{it !in ids}.forEach{rtc.removePeer(it);offers.remove(it);groupCallConnectedPeerIds=groupCallConnectedPeerIds-it}
                     val got=privateRpc("private_get_group_call_signals",JSONObject().put("p_session_token",sessionToken).put("p_call_id",callId).put("p_after_id",last))
                     val signals=got.optJSONArray("signals")?:JSONArray()
                     for(i in 0 until signals.length()) {
@@ -25762,10 +25763,10 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                         val sender=sig.optString("sender_user_id"); if(sender.isBlank()||sender==own) continue
                         val payload=sig.optJSONObject("payload")?:JSONObject()
                         when(sig.optString("signal_type")) {
-                            "offer" -> { val sdp=payload.optString("sdp"); if(sdp.isNotBlank()){engine.addPeer(sender);engine.applyRemoteDescription(sender,"offer",sdp)} }
-                            "answer" -> { val sdp=payload.optString("sdp"); if(sdp.isNotBlank())engine.applyRemoteDescription(sender,"answer",sdp) }
-                            "ice_candidate" -> { val c=payload.optString("candidate"); if(c.isNotBlank())engine.addRemoteIceCandidate(sender,payload.optString("sdp_mid").ifBlank{null},payload.optInt("sdp_m_line_index",0),c) }
-                            "hangup" -> { engine.removePeer(sender);groupCallConnectedPeerIds=groupCallConnectedPeerIds-sender }
+                            "offer" -> { val sdp=payload.optString("sdp"); if(sdp.isNotBlank()){rtc.addPeer(sender);rtc.applyRemoteDescription(sender,"offer",sdp)} }
+                            "answer" -> { val sdp=payload.optString("sdp"); if(sdp.isNotBlank())rtc.applyRemoteDescription(sender,"answer",sdp) }
+                            "ice_candidate" -> { val c=payload.optString("candidate"); if(c.isNotBlank())rtc.addRemoteIceCandidate(sender,payload.optString("sdp_mid").ifBlank{null},payload.optInt("sdp_m_line_index",0),c) }
+                            "hangup" -> { rtc.removePeer(sender);groupCallConnectedPeerIds=groupCallConnectedPeerIds-sender }
                         }
                     }
                     groupCallLastSignalId=last
