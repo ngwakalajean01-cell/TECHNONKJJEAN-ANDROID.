@@ -24811,11 +24811,49 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         }
     }
 
-    LaunchedEffect(sessionToken, discussionsRefresh) {
+    LaunchedEffect(sessionToken, discussionsRefresh, privateNetworkRefresh) {
+        val cacheKey = "private_cached_discussions_${sessionToken.hashCode()}"
+        val hiddenDirectIds = try {
+            val hidden = JSONArray(prefs.getString("private_hidden_direct_conversations", "[]") ?: "[]")
+            (0 until hidden.length()).mapNotNull { hidden.optString(it).takeIf(String::isNotBlank) }.toSet()
+        } catch (_: Exception) { emptySet() }
+
+        // Afficher immédiatement la dernière liste connue, même sans réseau.
+        if (sessionToken.isNotBlank()) {
+            runCatching {
+                val cached = JSONArray(prefs.getString(cacheKey, "[]") ?: "[]")
+                val cachedRows = mutableListOf<JSONObject>()
+                for (index in 0 until cached.length()) {
+                    cached.optJSONObject(index)?.let { cachedRows.add(it) }
+                }
+                discussions = cachedRows.filterNot { discussion ->
+                    discussion.optString("conversation_type", "direct") == "direct" &&
+                        discussion.optString("conversation_id") in hiddenDirectIds
+                }
+                if (discussions.isNotEmpty()) {
+                    discussionsLoaded = true
+                    loadPrivateProfilePhotos(discussions.map { it.optString("other_user_id") })
+                }
+            }
+        }
+
         if (sessionToken.isBlank()) {
-            discussionsError = "Reconnectez-vous pour accéder à vos discussions privées."
+            discussionsError = if (discussions.isNotEmpty()) {
+                "Mode hors connexion : affichage des discussions enregistrées. Reconnectez-vous pour synchroniser."
+            } else {
+                "Connectez-vous une première fois pour enregistrer vos discussions sur cet appareil."
+            }
+            discussionsLoading = false
+            discussionsLoaded = true
+        } else if (!isInternetAvailable(privateContext)) {
+            discussionsError = if (discussions.isNotEmpty()) {
+                "Mode hors connexion : vos discussions enregistrées restent consultables. Les nouveaux échanges seront synchronisés au retour d’Internet."
+            } else {
+                "Aucune connexion Internet. Les discussions apparaîtront ici après une première synchronisation."
+            }
+            discussionsLoading = false
+            discussionsLoaded = true
         } else {
-            discussionsLoaded = false
             discussionsLoading = true
             discussionsError = ""
 
@@ -24857,18 +24895,19 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                     rows.optJSONObject(index)?.let { loaded.add(it) }
                 }
 
-                val hiddenDirectIds = try {
-                    val hidden = JSONArray(prefs.getString("private_hidden_direct_conversations", "[]") ?: "[]")
-                    (0 until hidden.length()).mapNotNull { hidden.optString(it).takeIf(String::isNotBlank) }.toSet()
-                } catch (_: Exception) { emptySet() }
                 discussions = loaded.filterNot { discussion ->
                     discussion.optString("conversation_type", "direct") == "direct" &&
                         discussion.optString("conversation_id") in hiddenDirectIds
                 }
+                // Conserver la réponse complète pour restaurer les données locales au prochain démarrage.
+                prefs.edit().putString(cacheKey, rows.toString()).apply()
                 loadPrivateProfilePhotos(discussions.map { it.optString("other_user_id") })
             } catch (e: Exception) {
-                discussionsError = e.message
-                    ?: "Une erreur est survenue pendant le chargement."
+                discussionsError = if (discussions.isNotEmpty()) {
+                    "Synchronisation impossible. Affichage des discussions enregistrées hors connexion."
+                } else {
+                    e.message ?: "Une erreur est survenue pendant le chargement."
+                }
             } finally {
                 discussionsLoading = false
                 discussionsLoaded = true
