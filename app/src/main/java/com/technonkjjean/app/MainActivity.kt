@@ -21138,52 +21138,58 @@ private fun PrivateGroupLeaveDialog(
     saving: Boolean,
     feedback: String,
     conversationTitle: String,
+    members: List<JSONObject>,
+    isAdmin: Boolean,
     onDismiss: () -> Unit,
-    onConfirm: () -> Unit
+    onConfirm: (String) -> Unit
 ) {
+    var successorId by remember(visible) { mutableStateOf("") }
     if (visible) {
+        val adminCount = members.count { it.optString("member_role") == "admin" }
+        val mustTransfer = isAdmin && adminCount <= 1
+        val ownId = members.firstOrNull { it.optString("member_role") == "admin" }?.optString("user_id").orEmpty()
+        val candidates = members.filter { it.optString("member_role") != "admin" && it.optString("user_id").isNotBlank() && it.optString("user_id") != ownId }
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = onDismiss,
-            title = {
-                androidx.compose.material3.Text("QUITTER LE GROUPE ?")
-            },
+            onDismissRequest = { if (!saving) onDismiss() },
+            title = { androidx.compose.material3.Text("QUITTER LE GROUPE ?") },
             text = {
-                Column {
-                    androidx.compose.material3.Text(
-                        "Voulez-vous vraiment quitter le groupe " +
-                            conversationTitle +
-                            " ? Vous ne pourrez plus participer à ses discussions."
-                    )
-
-                    if (saving) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        androidx.compose.material3.Text(
-                            "Départ du groupe en cours…"
-                        )
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    androidx.compose.material3.Text("Voulez-vous quitter le groupe $conversationTitle ?")
+                    if (mustTransfer) {
+                        Spacer(Modifier.height(10.dp))
+                        androidx.compose.material3.Text("Vous êtes le seul administrateur. Choisissez un membre à promouvoir avant de quitter le groupe.", fontWeight = FontWeight.SemiBold)
+                        if (candidates.isEmpty()) {
+                            androidx.compose.material3.Text("Ajoutez d'abord un autre membre pour pouvoir transférer l'administration.", color = Color(0xFFB3261E))
+                        }
+                        candidates.forEach { member ->
+                            val id = member.optString("user_id")
+                            Row(Modifier.fillMaxWidth().clickable { successorId = id }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected = successorId == id, onClick = { successorId = id }, enabled = !saving)
+                                Column {
+                                    Text(member.optString("full_name").ifBlank { "Membre" })
+                                    Text(member.optString("phone"), color = Color.Gray, fontSize = 12.sp)
+                                }
+                            }
+                        }
                     }
-
+                    if (saving) {
+                        Spacer(Modifier.height(8.dp))
+                        androidx.compose.material3.Text("Transfert et départ en cours…")
+                    }
                     if (feedback.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        androidx.compose.material3.Text(
-                            feedback,
-                            color = Color(0xFFB3261E)
-                        )
+                        Spacer(Modifier.height(8.dp))
+                        androidx.compose.material3.Text(feedback, color = Color(0xFFB3261E))
                     }
                 }
             },
             confirmButton = {
                 androidx.compose.material3.TextButton(
-                    enabled = !saving,
-                    onClick = onConfirm
-                ) {
-                    androidx.compose.material3.Text("QUITTER LE GROUPE")
-                }
+                    enabled = !saving && (!mustTransfer || successorId.isNotBlank()),
+                    onClick = { onConfirm(if (mustTransfer) successorId else "") }
+                ) { androidx.compose.material3.Text(if (mustTransfer) "PROMOUVOIR ET QUITTER" else "QUITTER LE GROUPE") }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(
-                    enabled = !saving,
-                    onClick = onDismiss
-                ) {
+                androidx.compose.material3.TextButton(enabled = !saving, onClick = onDismiss) {
                     androidx.compose.material3.Text("ANNULER")
                 }
             }
@@ -26149,13 +26155,15 @@ privateCallStatus = "ringing"
         saving = activeGroupLeaveSaving,
         feedback = activeGroupLeaveFeedback,
         conversationTitle = activeConversationTitle,
+        members = activeGroupMembers,
+        isAdmin = activeGroupIsAdmin,
         onDismiss = {
             if (!activeGroupLeaveSaving) {
                 activeGroupLeaveFeedback = ""
                 activeGroupMenuAction = ""
             }
         },
-        onConfirm = {
+        onConfirm = { successorId ->
             val conversationId = activeConversationId.orEmpty()
             val ownId = prefs.getString(USER_ID, "").orEmpty()
 
@@ -26171,6 +26179,19 @@ privateCallStatus = "ringing"
 
                 privateScope.launch {
                     try {
+                        if (successorId.isNotBlank()) {
+                            val promoted = privateRpc(
+                                "private_promote_group_admin",
+                                JSONObject()
+                                    .put("p_session_token", sessionToken)
+                                    .put("p_conversation_id", conversationId)
+                                    .put("p_target_user_id", successorId)
+                            )
+                            if (!promoted.optBoolean("success", false)) {
+                                throw IllegalStateException(promoted.optString("message", "Transfert de l'administration impossible."))
+                            }
+                        }
+
                         val result = privateRpc(
                             "private_remove_group_member",
                             JSONObject()
