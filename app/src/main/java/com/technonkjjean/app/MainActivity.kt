@@ -26006,16 +26006,7 @@ privateCallStatus = "ringing"
         )
     }
 
-      PrivateGroupInfoDialog(
-          visible = activeConversationType == "group" &&
-              activeGroupMenuAction == "info",
-          activeGroupSettings = activeGroupSettings,
-          activeGroupSettingsLoading = activeGroupSettingsLoading,
-          activeGroupSettingsError = activeGroupSettingsError,
-          activeConversationTitle = activeConversationTitle,
-          activeGroupMembers = activeGroupMembers,
-          onDismiss = { activeGroupMenuAction = "" }
-      )
+
 
           PrivateGroupClearDialog(
           visible = activeConversationType == "group" &&
@@ -26556,7 +26547,12 @@ privateCallStatus = "ringing"
                         },
                         onCall = { type -> requestPrivateCall(type) },
                         onGroupMenuExpandedChange = { activeGroupMenuExpanded = it },
-                        onGroupMenuAction = { activeGroupMenuAction = it }
+                        onGroupMenuAction = {
+                            if (it == "info") {
+                                activePage = "PrivateGroupProfile"
+                                activeGroupMenuAction = ""
+                            } else activeGroupMenuAction = it
+                        }
                     )
         
                     if (activeConversationType == "group" &&
