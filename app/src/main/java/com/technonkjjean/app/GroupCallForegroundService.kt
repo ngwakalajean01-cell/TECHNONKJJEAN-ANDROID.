@@ -24,6 +24,7 @@ internal class GroupCallActionReceiver:BroadcastReceiver(){
     override fun onReceive(context:Context,intent:Intent?){
         if(intent?.action!="com.technonkjjean.app.DECLINE_GROUP_CALL")return
         val id=intent.getStringExtra("group_call_id")?.takeIf{it.isNotBlank()}?:return
+        IncomingCallRingtoneService.stop(context)
         val token=context.getSharedPreferences("technonkjjean_prefs",Context.MODE_PRIVATE).getString("SESSION_TOKEN",null)?.trim().orEmpty()
         if(token.isBlank())return
         val pendingResult = goAsync()
