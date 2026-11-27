@@ -25740,6 +25740,7 @@ privateCallStatus = "ringing"
         val monitoredCallId = privateCallId
         if (
             activePage == "Appel privé" &&
+            privateCallType == "audio" &&
             monitoredCallId.isNotBlank() &&
             sessionToken.isNotBlank()
         ) {
