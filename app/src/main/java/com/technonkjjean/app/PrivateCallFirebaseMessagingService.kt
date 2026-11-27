@@ -111,11 +111,11 @@ class PrivateCallFirebaseMessagingService : FirebaseMessagingService() {
             val conversationId=data["conversation_id"]?.takeIf{it.isNotBlank()}?:return
             val callerId=data["caller_user_id"].orEmpty()
             val callerName=data["caller_name"]?.takeIf{it.isNotBlank()}?:"Un membre du groupe"
+            IncomingCallRingtoneService.start(this, callId, callerName, "audio", true)
             val nm=getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val channel="private_group_incoming_calls"
             if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O) nm.createNotificationChannel(NotificationChannel(channel,"Appels audio de groupe",NotificationManager.IMPORTANCE_HIGH).apply{
                 description="Appels audio entrants des groupes TECHNONKJJEAN";lockscreenVisibility=Notification.VISIBILITY_PUBLIC;enableVibration(true)
-                setSound(Settings.System.DEFAULT_RINGTONE_URI,AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
             })
             val open=Intent(this,MainActivity::class.java).apply{
                 flags=Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -272,6 +272,7 @@ class PrivateCallFirebaseMessagingService : FirebaseMessagingService() {
         val callerId = data["caller_user_id"].orEmpty()
         val callerName = data["caller_name"]?.takeIf { it.isNotBlank() }
             ?: "Votre contact"
+        IncomingCallRingtoneService.start(this, callId, callerName, callType, false)
 
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channelId = "private_incoming_calls"
