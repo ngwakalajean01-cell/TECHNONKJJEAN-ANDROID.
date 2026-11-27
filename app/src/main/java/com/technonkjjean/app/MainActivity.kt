@@ -23365,6 +23365,19 @@ private fun PrivateGroupFinalizeScreen(
                                 }
 }
 
+private class PrivateNavigationStateBag {
+    private val values = mutableMapOf<String, androidx.compose.runtime.MutableState<Any?>>()
+
+    @Suppress("UNCHECKED_CAST")
+    fun <T> state(key: String, initial: T): androidx.compose.runtime.MutableState<T> {
+        val existing = values[key]
+        if (existing != null) return existing as androidx.compose.runtime.MutableState<T>
+        val created = androidx.compose.runtime.mutableStateOf<Any?>(initial)
+        values[key] = created
+        return created as androidx.compose.runtime.MutableState<T>
+    }
+}
+
 @Composable
 private fun PrivateNavigationEffects(content: @Composable () -> Unit) {
     content()
@@ -23372,6 +23385,7 @@ private fun PrivateNavigationEffects(content: @Composable () -> Unit) {
 
 @Composable
 private fun NavigationPriveeAccueil(
+    val privateNavigationState = remember { PrivateNavigationStateBag() }
     activity: MainActivity?,
     prefs: android.content.SharedPreferences,
     sessionToken: String,
@@ -23381,75 +23395,75 @@ private fun NavigationPriveeAccueil(
     pendingPrivateAccessRequestNotification: PrivateAccessRequestNotification? = null,
     onPrivateAccessRequestNotificationHandled: () -> Unit = {}
 ) {
-    val activePageState = remember { mutableStateOf("Discussions") }
+    val activePage = privateNavigationState.state("activePage", "Discussions")
     var activePage by activePageState
-    var activeTab by remember { mutableStateOf("Discussions") }
-    val statusSearchVisibleState = remember { mutableStateOf(false) }
+    var activeTab by privateNavigationState.state("activeTab", "Discussions")
+    val statusSearchVisible = privateNavigationState.state("statusSearchVisible", false)
     var statusSearchVisible by statusSearchVisibleState
-    val statusSearchQueryState = remember { mutableStateOf("") }
+    val statusSearchQuery = privateNavigationState.state("statusSearchQuery", "")
     var statusSearchQuery by statusSearchQueryState
-    val statusComposerVisibleState = remember { mutableStateOf(false) }
+    val statusComposerVisible = privateNavigationState.state("statusComposerVisible", false)
     var statusComposerVisible by statusComposerVisibleState
-    val statusDraftState = remember { mutableStateOf("") }
+    val statusDraft = privateNavigationState.state("statusDraft", "")
     var statusDraft by statusDraftState
-    val statusBackgroundState = remember { mutableStateOf(Color(0xFF075E54)) }
+    val statusBackground = privateNavigationState.state("statusBackground", Color(0xFF075E54))
     var statusBackground by statusBackgroundState
-    val ownStatusTextState = remember { mutableStateOf(prefs.getString("private_status_text", "") ?: "") }
+    val ownStatusText = privateNavigationState.state("ownStatusText", prefs.getString("private_status_text", "") ?: "")
     var ownStatusText by ownStatusTextState
-    val ownStatusExpiresAtState = remember { mutableStateOf(prefs.getLong("private_status_expires_at", 0L)) }
+    val ownStatusExpiresAt = privateNavigationState.state("ownStatusExpiresAt", prefs.getLong("private_status_expires_at", 0L))
     var ownStatusExpiresAt by ownStatusExpiresAtState
-    val statusPhotoUriState = remember { mutableStateOf(prefs.getString("private_status_photo_uri", "") ?: "") }
+    val statusPhotoUri = privateNavigationState.state("statusPhotoUri", prefs.getString("private_status_photo_uri", "") ?: "")
     var statusPhotoUri by statusPhotoUriState
 
-    var statusMenuExpanded by remember { mutableStateOf(false) }
+    var statusMenuExpanded by privateNavigationState.state("statusMenuExpanded", false)
     val statusItemsState = remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var statusItems by statusItemsState
-    val statusCurrentUserIdState = remember { mutableStateOf("") }
+    val statusCurrentUserId = privateNavigationState.state("statusCurrentUserId", "")
     var statusCurrentUserId by statusCurrentUserIdState
-    val statusLoadingState = remember { mutableStateOf(false) }
+    val statusLoading = privateNavigationState.state("statusLoading", false)
     var statusLoading by statusLoadingState
     val statusRefreshState = remember { mutableIntStateOf(0) }
     var statusRefresh by statusRefreshState
-    val statusComposerFontState = remember { mutableStateOf("classic") }
+    val statusComposerFont = privateNavigationState.state("statusComposerFont", "classic")
     var statusComposerFont by statusComposerFontState
     val statusViewerState = remember { mutableStateOf<JSONObject?>(null) }
     var statusViewer by statusViewerState
     val statusViewerBitmapState = remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     var statusViewerBitmap by statusViewerBitmapState
-    var statusPhotoUploading by remember { mutableStateOf(false) }
+    var statusPhotoUploading by privateNavigationState.state("statusPhotoUploading", false)
     val statusAvatarBitmapsState = remember { mutableStateOf<Map<String, android.graphics.Bitmap>>(emptyMap()) }
     var statusAvatarBitmaps by statusAvatarBitmapsState
-    var searchQuery by remember { mutableStateOf("") }
-    var menuExpanded by remember { mutableStateOf(false) }
-    val contactsOpenState = remember { mutableStateOf(false) }
+    var searchQuery by privateNavigationState.state("searchQuery", "")
+    var menuExpanded by privateNavigationState.state("menuExpanded", false)
+    val contactsOpen = privateNavigationState.state("contactsOpen", false)
     var contactsOpen by contactsOpenState
 
     // Autorisations privées synchronisées avec Supabase
-    var privateAuthNewMembers by remember { mutableStateOf(true) }
-    var privateAuthGroupInvites by remember { mutableStateOf(true) }
-    var privateAuthOfflineMessages by remember { mutableStateOf(true) }
-    var privateAuthGroupAdmin by remember { mutableStateOf(true) }
-    var privateAuthLoaded by remember { mutableStateOf(false) }
-    var privateAuthLoading by remember { mutableStateOf(false) }
-    var privateAuthSaving by remember { mutableStateOf(false) }
-    var privateAuthFeedback by remember { mutableStateOf("") }
+    var privateAuthNewMembers by privateNavigationState.state("privateAuthNewMembers", true)
+    var privateAuthGroupInvites by privateNavigationState.state("privateAuthGroupInvites", true)
+    var privateAuthOfflineMessages by privateNavigationState.state("privateAuthOfflineMessages", true)
+    var privateAuthGroupAdmin by privateNavigationState.state("privateAuthGroupAdmin", true)
+    var privateAuthLoaded by privateNavigationState.state("privateAuthLoaded", false)
+    var privateAuthLoading by privateNavigationState.state("privateAuthLoading", false)
+    var privateAuthSaving by privateNavigationState.state("privateAuthSaving", false)
+    var privateAuthFeedback by privateNavigationState.state("privateAuthFeedback", "")
 
-    val ajScreenState = remember { mutableStateOf("list") }
+    val ajScreen = privateNavigationState.state("ajScreen", "list")
     var ajScreen by ajScreenState
-    var ajSearchQuery by remember { mutableStateOf("") }
-    var ajPhoneNumber by remember { mutableStateOf("") }
-    var ajFeedback by remember { mutableStateOf("") }
-    var ajLoading by remember { mutableStateOf(false) }
+    var ajSearchQuery by privateNavigationState.state("ajSearchQuery", "")
+    var ajPhoneNumber by privateNavigationState.state("ajPhoneNumber", "")
+    var ajFeedback by privateNavigationState.state("ajFeedback", "")
+    var ajLoading by privateNavigationState.state("ajLoading", false)
     var ajFirstMessageContact by remember { mutableStateOf<JSONObject?>(null) }
-    var ajFirstMessageDraft by remember { mutableStateOf("") }
-    var ajFirstMessageSending by remember { mutableStateOf(false) }
+    var ajFirstMessageDraft by privateNavigationState.state("ajFirstMessageDraft", "")
+    var ajFirstMessageSending by privateNavigationState.state("ajFirstMessageSending", false)
 
     var ajContacts by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var ajAllAccounts by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var ajSearchResults by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var ajPhoneContacts by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var ajRawPhoneContacts by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
-    var ajContactsRefresh by remember { mutableStateOf(0) }
+    var ajContactsRefresh by privateNavigationState.state("ajContactsRefresh", 0)
 
     // États du parcours de création des groupes privés
     var ajGroupCandidates by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
@@ -23457,94 +23471,94 @@ private fun NavigationPriveeAccueil(
     var ajGroupSelectedIds by ajGroupSelectedIdsState
     val ajGroupSelectedMembersState = remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var ajGroupSelectedMembers by ajGroupSelectedMembersState
-    var ajGroupSearchQuery by remember { mutableStateOf("") }
-    var ajGroupLoading by remember { mutableStateOf(false) }
-    val ajGroupCreateLoadingState = remember { mutableStateOf(false) }
+    var ajGroupSearchQuery by privateNavigationState.state("ajGroupSearchQuery", "")
+    var ajGroupLoading by privateNavigationState.state("ajGroupLoading", false)
+    val ajGroupCreateLoading = privateNavigationState.state("ajGroupCreateLoading", false)
     var ajGroupCreateLoading by ajGroupCreateLoadingState
-    val ajGroupNameState = remember { mutableStateOf("") }
+    val ajGroupName = privateNavigationState.state("ajGroupName", "")
     var ajGroupName by ajGroupNameState
-    val ajGroupDisappearingSecondsState = remember { mutableStateOf(0) }
+    val ajGroupDisappearingSeconds = privateNavigationState.state("ajGroupDisappearingSeconds", 0)
     var ajGroupDisappearingSeconds by ajGroupDisappearingSecondsState
-    val ajGroupMembersCanEditState = remember { mutableStateOf(true) }
+    val ajGroupMembersCanEdit = privateNavigationState.state("ajGroupMembersCanEdit", true)
     var ajGroupMembersCanEdit by ajGroupMembersCanEditState
-    val ajGroupMembersCanAddState = remember { mutableStateOf(true) }
+    val ajGroupMembersCanAdd = privateNavigationState.state("ajGroupMembersCanAdd", true)
     var ajGroupMembersCanAdd by ajGroupMembersCanAddState
-    val ajGroupMembersCanInviteExternalState = remember { mutableStateOf(false) }
+    val ajGroupMembersCanInviteExternal = privateNavigationState.state("ajGroupMembersCanInviteExternal", false)
     var ajGroupMembersCanInviteExternal by ajGroupMembersCanInviteExternalState
-    val ajGroupAdminApprovalRequiredState = remember { mutableStateOf(true) }
+    val ajGroupAdminApprovalRequired = privateNavigationState.state("ajGroupAdminApprovalRequired", true)
     var ajGroupAdminApprovalRequired by ajGroupAdminApprovalRequiredState
-    val ajGroupShowEphemeralOptionsState = remember { mutableStateOf(false) }
+    val ajGroupShowEphemeralOptions = privateNavigationState.state("ajGroupShowEphemeralOptions", false)
     var ajGroupShowEphemeralOptions by ajGroupShowEphemeralOptionsState
-    val ajGroupFeedbackState = remember { mutableStateOf("") }
+    val ajGroupFeedback = privateNavigationState.state("ajGroupFeedback", "")
     var ajGroupFeedback by ajGroupFeedbackState
 
     // Présentation du groupe avant sa création
     val ajGroupPhotoBitmapState = remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     var ajGroupPhotoBitmap by ajGroupPhotoBitmapState
-    val ajGroupEmojiState = remember { mutableStateOf("👥") }
+    val ajGroupEmoji = privateNavigationState.state("ajGroupEmoji", "👥")
     var ajGroupEmoji by ajGroupEmojiState
     val ajGroupColorIndexState = remember { mutableIntStateOf(0) }
     var ajGroupColorIndex by ajGroupColorIndexState
-    val ajGroupDescriptionState = remember { mutableStateOf("") }
+    val ajGroupDescription = privateNavigationState.state("ajGroupDescription", "")
     var ajGroupDescription by ajGroupDescriptionState
-    val ajGroupShowEmojiOptionsState = remember { mutableStateOf(false) }
+    val ajGroupShowEmojiOptions = privateNavigationState.state("ajGroupShowEmojiOptions", false)
     var ajGroupShowEmojiOptions by ajGroupShowEmojiOptionsState
-    var ajGroupShowColorOptions by remember { mutableStateOf(false) }
+    var ajGroupShowColorOptions by privateNavigationState.state("ajGroupShowColorOptions", false)
 
 
 
     var discussions by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
-    var discussionsLoading by remember { mutableStateOf(false) }
-    var discussionsLoaded by remember { mutableStateOf(false) }
-    var discussionsError by remember { mutableStateOf("") }
+    var discussionsLoading by privateNavigationState.state("discussionsLoading", false)
+    var discussionsLoaded by privateNavigationState.state("discussionsLoaded", false)
+    var discussionsError by privateNavigationState.state("discussionsError", "")
 
-    val discussionsRefreshState = remember { mutableStateOf(0) }
+    val discussionsRefresh = privateNavigationState.state("discussionsRefresh", 0)
     var discussionsRefresh by discussionsRefreshState
 
     var pendingAccessRequests by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
-    var pendingAccessLoading by remember { mutableStateOf(false) }
-    var pendingAccessError by remember { mutableStateOf("") }
-    var pendingAccessFeedback by remember { mutableStateOf("") }
-    var pendingAccessRefresh by remember { mutableStateOf(0) }
-    var respondingAccessRequestId by remember { mutableStateOf("") }
+    var pendingAccessLoading by privateNavigationState.state("pendingAccessLoading", false)
+    var pendingAccessError by privateNavigationState.state("pendingAccessError", "")
+    var pendingAccessFeedback by privateNavigationState.state("pendingAccessFeedback", "")
+    var pendingAccessRefresh by privateNavigationState.state("pendingAccessRefresh", 0)
+    var respondingAccessRequestId by privateNavigationState.state("respondingAccessRequestId", "")
     var receivedGroupInvitations by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
-    var groupInvitationsLoading by remember { mutableStateOf(false) }
-    var groupInvitationsError by remember { mutableStateOf("") }
-    var groupInvitationsFeedback by remember { mutableStateOf("") }
-    var groupInvitationsRefresh by remember { mutableStateOf(0) }
-    var respondingGroupInvitationId by remember { mutableStateOf("") }
+    var groupInvitationsLoading by privateNavigationState.state("groupInvitationsLoading", false)
+    var groupInvitationsError by privateNavigationState.state("groupInvitationsError", "")
+    var groupInvitationsFeedback by privateNavigationState.state("groupInvitationsFeedback", "")
+    var groupInvitationsRefresh by privateNavigationState.state("groupInvitationsRefresh", 0)
+    var respondingGroupInvitationId by privateNavigationState.state("respondingGroupInvitationId", "")
     var selectedGroupForListAction by remember { mutableStateOf<JSONObject?>(null) }
-    var groupListActionDialog by remember { mutableStateOf(false) }
-    var groupListActionSaving by remember { mutableStateOf(false) }
-    var groupListActionFeedback by remember { mutableStateOf("") }
+    var groupListActionDialog by privateNavigationState.state("groupListActionDialog", false)
+    var groupListActionSaving by privateNavigationState.state("groupListActionSaving", false)
+    var groupListActionFeedback by privateNavigationState.state("groupListActionFeedback", "")
     var selectedDiscussionForAction by remember { mutableStateOf<JSONObject?>(null) }
-    var discussionActionDialog by remember { mutableStateOf(false) }
-    var discussionActionSaving by remember { mutableStateOf(false) }
-    var discussionActionFeedback by remember { mutableStateOf("") }
+    var discussionActionDialog by privateNavigationState.state("discussionActionDialog", false)
+    var discussionActionSaving by privateNavigationState.state("discussionActionSaving", false)
+    var discussionActionFeedback by privateNavigationState.state("discussionActionFeedback", "")
     val activeConversationIdState = remember { mutableStateOf<String?>(null) }
     var activeConversationId by activeConversationIdState
-    val activeConversationTitleState = remember { mutableStateOf("") }
+    val activeConversationTitle = privateNavigationState.state("activeConversationTitle", "")
     var activeConversationTitle by activeConversationTitleState
     var activeConversationPhotoBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
-    val activeConversationTypeState = remember { mutableStateOf("direct") }
+    val activeConversationType = privateNavigationState.state("activeConversationType", "direct")
     var activeConversationType by activeConversationTypeState
-    val activeConversationCalleeUserIdState = remember { mutableStateOf("") }
+    val activeConversationCalleeUserId = privateNavigationState.state("activeConversationCalleeUserId", "")
     var activeConversationCalleeUserId by activeConversationCalleeUserIdState
 
-    var privateContactFeedback by remember { mutableStateOf("") }
-    var privateContactSaving by remember { mutableStateOf(false) }
-    var privateContactConfirmAction by remember { mutableStateOf("") }
+    var privateContactFeedback by privateNavigationState.state("privateContactFeedback", "")
+    var privateContactSaving by privateNavigationState.state("privateContactSaving", false)
+    var privateContactConfirmAction by privateNavigationState.state("privateContactConfirmAction", "")
     var privateDirectEphemeralSeconds by remember { mutableIntStateOf(0) }
 
     // États indépendants des paramètres du groupe actuellement ouvert.
     var activeGroupSettings by remember { mutableStateOf<JSONObject?>(null) }
     var activeGroupMembers by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
-    var activeGroupIsAdmin by remember { mutableStateOf(false) }
-    var activeGroupSettingsLoading by remember { mutableStateOf(false) }
-    var activeGroupSettingsError by remember { mutableStateOf("") }
-    var activeGroupMenuExpanded by remember { mutableStateOf(false) }
-    var activeGroupMenuAction by remember { mutableStateOf("") }
-    var activeGroupMessageSearchQuery by remember { mutableStateOf("") }
+    var activeGroupIsAdmin by privateNavigationState.state("activeGroupIsAdmin", false)
+    var activeGroupSettingsLoading by privateNavigationState.state("activeGroupSettingsLoading", false)
+    var activeGroupSettingsError by privateNavigationState.state("activeGroupSettingsError", "")
+    var activeGroupMenuExpanded by privateNavigationState.state("activeGroupMenuExpanded", false)
+    var activeGroupMenuAction by privateNavigationState.state("activeGroupMenuAction", "")
+    var activeGroupMessageSearchQuery by privateNavigationState.state("activeGroupMessageSearchQuery", "")
     var activeGroupEphemeralSeconds by remember(
         activeConversationId,
         activeGroupSettings?.optInt("disappearing_seconds", 0)
@@ -23553,13 +23567,13 @@ private fun NavigationPriveeAccueil(
             activeGroupSettings?.optInt("disappearing_seconds", 0) ?: 0
         )
     }
-    var activeGroupEphemeralSaving by remember { mutableStateOf(false) }
-    var activeGroupEphemeralFeedback by remember { mutableStateOf("") }
-    var activeGroupLeaveSaving by remember { mutableStateOf(false) }
-    var activeGroupLeaveFeedback by remember { mutableStateOf("") }
+    var activeGroupEphemeralSaving by privateNavigationState.state("activeGroupEphemeralSaving", false)
+    var activeGroupEphemeralFeedback by privateNavigationState.state("activeGroupEphemeralFeedback", "")
+    var activeGroupLeaveSaving by privateNavigationState.state("activeGroupLeaveSaving", false)
+    var activeGroupLeaveFeedback by privateNavigationState.state("activeGroupLeaveFeedback", "")
     var activeGroupCandidates by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
-    var activeGroupCandidatesError by remember { mutableStateOf("") }
-    var activeGroupCandidatesLoading by remember { mutableStateOf(false) }
+    var activeGroupCandidatesError by privateNavigationState.state("activeGroupCandidatesError", "")
+    var activeGroupCandidatesLoading by privateNavigationState.state("activeGroupCandidatesLoading", false)
     var activeGroupOwnLabel by remember(activeConversationId) {
         mutableStateOf(prefs.getString("private_group_label_${activeConversationId.orEmpty()}", "").orEmpty())
     }
@@ -23569,72 +23583,72 @@ private fun NavigationPriveeAccueil(
 
     val conversationMessagesState = remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var conversationMessages by conversationMessagesState
-    val conversationLoadingState = remember { mutableStateOf(false) }
+    val conversationLoading = privateNavigationState.state("conversationLoading", false)
     var conversationLoading by conversationLoadingState
-    val conversationErrorState = remember { mutableStateOf("") }
+    val conversationError = privateNavigationState.state("conversationError", "")
     var conversationError by conversationErrorState
-    val messageDraftState = remember { mutableStateOf("") }
+    val messageDraft = privateNavigationState.state("messageDraft", "")
     var messageDraft by messageDraftState
-    val sendingMessageState = remember { mutableStateOf(false) }
+    val sendingMessage = privateNavigationState.state("sendingMessage", false)
     var sendingMessage by sendingMessageState
-    val editingPrivateMessageIdState = remember { mutableStateOf("") }
+    val editingPrivateMessageId = privateNavigationState.state("editingPrivateMessageId", "")
     var editingPrivateMessageId by editingPrivateMessageIdState
-    var privateMessageActionsId by remember { mutableStateOf("") }
+    var privateMessageActionsId by privateNavigationState.state("privateMessageActionsId", "")
     LaunchedEffect(activeConversationId) { privateMessageActionsId = "" }
-    val privateAttachmentMenuExpandedState = remember { mutableStateOf(false) }
+    val privateAttachmentMenuExpanded = privateNavigationState.state("privateAttachmentMenuExpanded", false)
     var privateAttachmentMenuExpanded by privateAttachmentMenuExpandedState
     val privateAttachmentUriState = remember { mutableStateOf<Uri?>(null) }
     var privateAttachmentUri by privateAttachmentUriState
-    val privateAttachmentTypeState = remember { mutableStateOf("") }
+    val privateAttachmentType = privateNavigationState.state("privateAttachmentType", "")
     var privateAttachmentType by privateAttachmentTypeState
-    val privateAttachmentNameState = remember { mutableStateOf("") }
+    val privateAttachmentName = privateNavigationState.state("privateAttachmentName", "")
     var privateAttachmentName by privateAttachmentNameState
-    val privateAttachmentMimeState = remember { mutableStateOf("") }
+    val privateAttachmentMime = privateNavigationState.state("privateAttachmentMime", "")
     var privateAttachmentMime by privateAttachmentMimeState
-    val privateAttachmentSendingState = remember { mutableStateOf(false) }
+    val privateAttachmentSending = privateNavigationState.state("privateAttachmentSending", false)
     var privateAttachmentSending by privateAttachmentSendingState
-    var privateOpeningAttachmentId by remember { mutableStateOf("") }
+    var privateOpeningAttachmentId by privateNavigationState.state("privateOpeningAttachmentId", "")
 
     val privateChatAudioFileState = remember { mutableStateOf<java.io.File?>(null) }
     var privateChatAudioFile by privateChatAudioFileState
     var privateChatAudioRecorder by remember { mutableStateOf<android.media.MediaRecorder?>(null) }
-    var privateChatAudioStartedAt by remember { mutableStateOf(0L) }
-    val privateChatAudioDurationMsState = remember { mutableStateOf(0) }
+    var privateChatAudioStartedAt by privateNavigationState.state("privateChatAudioStartedAt", 0L)
+    val privateChatAudioDurationMs = privateNavigationState.state("privateChatAudioDurationMs", 0)
     var privateChatAudioDurationMs by privateChatAudioDurationMsState
-    val privateChatAudioRecordingState = remember { mutableStateOf(false) }
+    val privateChatAudioRecording = privateNavigationState.state("privateChatAudioRecording", false)
     var privateChatAudioRecording by privateChatAudioRecordingState
-    val privateChatAudioSendingState = remember { mutableStateOf(false) }
+    val privateChatAudioSending = privateNavigationState.state("privateChatAudioSending", false)
     var privateChatAudioSending by privateChatAudioSendingState
-    val privateChatAudioClientIdState = remember { mutableStateOf("") }
+    val privateChatAudioClientId = privateNavigationState.state("privateChatAudioClientId", "")
     var privateChatAudioClientId by privateChatAudioClientIdState
-    val privateChatAudioMessageState = remember { mutableStateOf("") }
+    val privateChatAudioMessage = privateNavigationState.state("privateChatAudioMessage", "")
     var privateChatAudioMessage by privateChatAudioMessageState
 
     // États indépendants des appels privés audio et vidéo
-    var privateCallType by remember { mutableStateOf("audio") }
+    var privateCallType by privateNavigationState.state("privateCallType", "audio")
 
-    val privateCallIdState = remember { mutableStateOf("") }
+    val privateCallId = privateNavigationState.state("privateCallId", "")
     var privateCallId by privateCallIdState
 
-    val privateCallStatusState = remember { mutableStateOf("idle") }
+    val privateCallStatus = privateNavigationState.state("privateCallStatus", "idle")
     var privateCallStatus by privateCallStatusState
 
-    val privateCallMessageState = remember { mutableStateOf("") }
+    val privateCallMessage = privateNavigationState.state("privateCallMessage", "")
     var privateCallMessage by privateCallMessageState
 
-    val privateCallIsCallerState = remember { mutableStateOf(false) }
+    val privateCallIsCaller = privateNavigationState.state("privateCallIsCaller", false)
     var privateCallIsCaller by privateCallIsCallerState
 
-    val privateCallConnectedState = remember { mutableStateOf(false) }
+    val privateCallConnected = privateNavigationState.state("privateCallConnected", false)
     var privateCallConnected by privateCallConnectedState
 
-    val privateCallMicEnabledState = remember { mutableStateOf(true) }
+    val privateCallMicEnabled = privateNavigationState.state("privateCallMicEnabled", true)
     var privateCallMicEnabled by privateCallMicEnabledState
 
-    val privateCallCameraEnabledState = remember { mutableStateOf(true) }
+    val privateCallCameraEnabled = privateNavigationState.state("privateCallCameraEnabled", true)
     var privateCallCameraEnabled by privateCallCameraEnabledState
 
-    var privateCallLastSignalId by remember { mutableStateOf(0L) }
+    var privateCallLastSignalId by privateNavigationState.state("privateCallLastSignalId", 0L)
 
     val privateCallEngineState = remember {
         mutableStateOf<PrivateCallWebRtcEngine?>(null)
@@ -23645,31 +23659,31 @@ private fun NavigationPriveeAccueil(
         mutableStateOf<livekit.org.webrtc.VideoTrack?>(null)
     }
     var privateCallRemoteVideoTrack by privateCallRemoteVideoTrackState
-    var privateIncomingCallId by remember { mutableStateOf("") }
-    var privateIncomingCallerId by remember { mutableStateOf("") }
-    var privateIncomingCallType by remember { mutableStateOf("audio") }
-    var groupCallId by remember { mutableStateOf("") }
-    var groupCallConversationId by remember { mutableStateOf("") }
-    var groupCallCallerName by remember { mutableStateOf("") }
-    var groupCallIsCaller by remember { mutableStateOf(false) }
-    var groupCallIncoming by remember { mutableStateOf(false) }
-    var groupCallJoined by remember { mutableStateOf(false) }
-    var groupCallStatus by remember { mutableStateOf("idle") }
-    var groupCallMessage by remember { mutableStateOf("") }
-    var groupCallMicEnabled by remember { mutableStateOf(true) }
-    var groupCallLastSignalId by remember { mutableStateOf(0L) }
+    var privateIncomingCallId by privateNavigationState.state("privateIncomingCallId", "")
+    var privateIncomingCallerId by privateNavigationState.state("privateIncomingCallerId", "")
+    var privateIncomingCallType by privateNavigationState.state("privateIncomingCallType", "audio")
+    var groupCallId by privateNavigationState.state("groupCallId", "")
+    var groupCallConversationId by privateNavigationState.state("groupCallConversationId", "")
+    var groupCallCallerName by privateNavigationState.state("groupCallCallerName", "")
+    var groupCallIsCaller by privateNavigationState.state("groupCallIsCaller", false)
+    var groupCallIncoming by privateNavigationState.state("groupCallIncoming", false)
+    var groupCallJoined by privateNavigationState.state("groupCallJoined", false)
+    var groupCallStatus by privateNavigationState.state("groupCallStatus", "idle")
+    var groupCallMessage by privateNavigationState.state("groupCallMessage", "")
+    var groupCallMicEnabled by privateNavigationState.state("groupCallMicEnabled", true)
+    var groupCallLastSignalId by privateNavigationState.state("groupCallLastSignalId", 0L)
     var groupCallParticipantNames by remember { mutableStateOf<List<String>>(emptyList()) }
     var groupCallParticipantIds by remember { mutableStateOf<List<String>>(emptyList()) }
     var groupCallConnectedPeerIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var groupCallEngine by remember { mutableStateOf<GroupCallWebRtcEngine?>(null) }
-    var groupCallPermissionAction by remember { mutableStateOf("") }
-    var callHistoryItems by remember { mutableStateOf(runCatching { val raw=prefs.getString("private_call_history_v1", "[]").orEmpty(); val arr=JSONArray(raw); (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let { item -> JSONObject(item.toString()) } } }.getOrDefault(emptyList())) }
-    var callHistorySearch by remember { mutableStateOf("") }
-    var privateCallPermissionType by remember { mutableStateOf("audio") }
-    var privateCallPermissionForIncoming by remember { mutableStateOf(false) }
+    var groupCallPermissionAction by privateNavigationState.state("groupCallPermissionAction", "")
+    var callHistoryItems by privateNavigationState.state("callHistoryItems", runCatching { val raw=prefs.getString("private_call_history_v1", "[]").orEmpty(); val arr=JSONArray(raw); (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let { item -> JSONObject(item.toString()) } } }.getOrDefault(emptyList()))
+    var callHistorySearch by privateNavigationState.state("callHistorySearch", "")
+    var privateCallPermissionType by privateNavigationState.state("privateCallPermissionType", "audio")
+    var privateCallPermissionForIncoming by privateNavigationState.state("privateCallPermissionForIncoming", false)
 
 
-    var messageRefresh by remember { mutableStateOf(0) }
+    var messageRefresh by privateNavigationState.state("messageRefresh", 0)
 
     val privateScope = rememberCoroutineScope()
 
@@ -24577,7 +24591,7 @@ private fun NavigationPriveeAccueil(
     }
 
     var privateNetworkRefresh by remember { mutableIntStateOf(0) }
-    var syncingPendingMessages by remember { mutableStateOf(false) }
+    var syncingPendingMessages by privateNavigationState.state("syncingPendingMessages", false)
 
     DisposableEffect(privateContext) {
         val connectivityManager =
@@ -24619,32 +24633,32 @@ private fun NavigationPriveeAccueil(
 
 
     var privatePhotoBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
-    var privatePhotoDialog by remember { mutableStateOf(false) }
-    var privatePhotoSending by remember { mutableStateOf(false) }
-    var privatePhotoMessage by remember { mutableStateOf("") }
-    var privatePhotoRefresh by remember { mutableStateOf(0) }
+    var privatePhotoDialog by privateNavigationState.state("privatePhotoDialog", false)
+    var privatePhotoSending by privateNavigationState.state("privatePhotoSending", false)
+    var privatePhotoMessage by privateNavigationState.state("privatePhotoMessage", "")
+    var privatePhotoRefresh by privateNavigationState.state("privatePhotoRefresh", 0)
     val privateAudioFileState = remember { mutableStateOf<java.io.File?>(null) }
     var privateAudioFile by privateAudioFileState
-    val privateAudioStartedAtState = remember { mutableStateOf(0L) }
+    val privateAudioStartedAt = privateNavigationState.state("privateAudioStartedAt", 0L)
     var privateAudioStartedAt by privateAudioStartedAtState
-    val privateAudioDurationState = remember { mutableStateOf(0) }
+    val privateAudioDuration = privateNavigationState.state("privateAudioDuration", 0)
     var privateAudioDurationMs by privateAudioDurationState
-    val privateAudioRecordingState = remember { mutableStateOf(false) }
+    val privateAudioRecording = privateNavigationState.state("privateAudioRecording", false)
     var privateAudioRecording by privateAudioRecordingState
-    val privateAudioMessageState = remember { mutableStateOf("") }
+    val privateAudioMessage = privateNavigationState.state("privateAudioMessage", "")
     var privateAudioMessage by privateAudioMessageState
-    val privateAdmDraftState = remember { mutableStateOf("") }
+    val privateAdmDraft = privateNavigationState.state("privateAdmDraft", "")
     var privateAdmDraft by privateAdmDraftState
-    val privateAdmSendingState = remember { mutableStateOf(false) }
+    val privateAdmSending = privateNavigationState.state("privateAdmSending", false)
     var privateAdmSending by privateAdmSendingState
-    val privateAdmMessageState = remember { mutableStateOf("") }
+    val privateAdmMessage = privateNavigationState.state("privateAdmMessage", "")
     var privateAdmMessage by privateAdmMessageState
 var privateTicketPlans by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
-var privateTicketLoading by remember { mutableStateOf(false) }
-var privateTicketError by remember { mutableStateOf("") }
-var privateTicketFeedback by remember { mutableStateOf("") }
+var privateTicketLoading by privateNavigationState.state("privateTicketLoading", false)
+var privateTicketError by privateNavigationState.state("privateTicketError", "")
+var privateTicketFeedback by privateNavigationState.state("privateTicketFeedback", "")
 var privateTicketSending by remember { mutableStateOf<Int?>(null) }
-var privateTicketLoginPrompt by remember { mutableStateOf(false) }
+var privateTicketLoginPrompt by privateNavigationState.state("privateTicketLoginPrompt", false)
 
     val privateRecorderState = remember { mutableStateOf<android.media.MediaRecorder?>(null) }
     var privateRecorder by privateRecorderState
