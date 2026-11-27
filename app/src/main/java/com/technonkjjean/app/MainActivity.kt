@@ -25306,7 +25306,7 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         activeConversationTitle=discussion?.optString("title")?.takeIf{it.isNotBlank()}?:"Groupe privé"
         groupCallId=pending.callId; groupCallConversationId=pending.conversationId
         groupCallCallerName=pending.callerName; groupCallIsCaller=false; groupCallIncoming=true
-        IncomingCallRingtoneService.start(privateContext, pending.callId, pending.callerName, "audio", true)
+        IncomingCallRingtoneService.start(privateContext, pending.callId, pending.callerName, "audio", true, pending.conversationId)
         groupCallJoined=false; groupCallStatus="ringing"; groupCallMessage="Appel audio de groupe entrant."
         groupCallLastSignalId=0L; activePage="Appel audio groupe"
         activity.pendingGroupCallNotification=null
@@ -25849,13 +25849,11 @@ privateCallStatus = "ringing"
                 privateCallMessage = "Appel envoyé. En attente du correspondant..."
 
                 // Attendre l'acceptation avant d'envoyer l'offre WebRTC.
-                val ringingStartedAt = System.currentTimeMillis()
                 var callAccepted = false
 
                 while (
                     activePage == "Appel privé" &&
-                    privateCallId == callId &&
-                    true
+                    privateCallId == callId
                 ) {
                     val statusResult = privateRpc(
                         "get_private_call_status",
