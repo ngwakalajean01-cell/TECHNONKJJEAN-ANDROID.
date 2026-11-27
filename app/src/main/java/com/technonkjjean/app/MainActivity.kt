@@ -7690,11 +7690,44 @@ private fun VoirPublicationsAccueil(
                         }
                     }
                 },
+                onSendSticker = { sticker ->
+                    messagingAttachmentPage = ""
+                    scope.launch {
+                        try {
+                            val bitmap = android.graphics.Bitmap.createBitmap(512, 512, android.graphics.Bitmap.Config.ARGB_8888)
+                            val canvas = android.graphics.Canvas(bitmap)
+                            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+                            paint.color = android.graphics.Color.WHITE
+                            canvas.drawRoundRect(24f, 24f, 488f, 488f, 72f, 72f, paint)
+                            paint.color = android.graphics.Color.rgb(21, 101, 192)
+                            paint.textSize = 250f
+                            paint.textAlign = android.graphics.Paint.Align.CENTER
+                            canvas.drawText(sticker, 256f, 345f, paint)
+                            val output = java.io.ByteArrayOutputStream()
+                            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output)
+                            bitmap.recycle()
+                            val result = communityMessagingRequest(
+                                "upload_attachment",
+                                JSONObject()
+                                    .put("conversation_id", messagingSelectedId)
+                                    .put("file_name", "sticker.png")
+                                    .put("mime_type", "image/png")
+                                    .put("file_base64", android.util.Base64.encodeToString(output.toByteArray(), android.util.Base64.NO_WRAP))
+                            )
+                            messagingNotice = result.optString("message", "Autocollant envoyé.")
+                            messagingNoticeColor = green
+                            loadMessagingMessages()
+                            loadMessagingConversations()
+                        } catch (e: Exception) {
+                            messagingNotice = e.message ?: "Envoi de l’autocollant impossible."
+                            messagingNoticeColor = red
+                        }
+                    }
+                },
                 onChooseGif = {
                     messagingAttachmentPage = ""
                     photoFilePicker.launch(arrayOf("image/gif"))
                 }
-            )
         } else if (messagingSection == "conversation") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
