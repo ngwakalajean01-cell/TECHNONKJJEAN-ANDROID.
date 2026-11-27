@@ -27919,65 +27919,85 @@ if (activePage == "Conversation") {
                                             ajLoading = true
                                             ajFeedback = ""
                                             try {
+                                                val entered = ajPhoneNumber.trim()
+                                                val enteredDigits = entered.filter { it.isDigit() }
+                                                fun canonicalPhone(value: String): String {
+                                                    var digits = value.filter { it.isDigit() }
+                                                    if (digits.startsWith("243") && digits.length > 9) digits = digits.removePrefix("243")
+                                                    if (digits.startsWith("0") && digits.length >= 9) digits = digits.drop(1)
+                                                    return digits
+                                                }
+                                                val wanted = canonicalPhone(entered)
                                                 val search = privateRpc(
                                                     "private_search_contacts",
                                                     JSONObject()
                                                         .put("p_session_token", sessionToken)
-                                                        .put("p_query", ajPhoneNumber.trim())
+                                                        .put("p_query", entered)
                                                 )
                                                 val rows = search.optJSONArray("contacts") ?: JSONArray()
-                                                val wanted = ajPhoneNumber.filter { it.isDigit() }
                                                 var found: JSONObject? = null
                                                 for (i in 0 until rows.length()) {
                                                     val candidate = rows.optJSONObject(i) ?: continue
-                                                    val candidatePhone = candidate.optString("phone")
-                                                        .filter { it.isDigit() }
-                                                    if (candidatePhone == wanted ||
-                                                        candidatePhone.endsWith(wanted) ||
-                                                        wanted.endsWith(candidatePhone)
-                                                    ) {
+                                                    val candidatePhone = canonicalPhone(candidate.optString("phone"))
+                                                    if (candidatePhone.isNotBlank() && candidatePhone == wanted) {
                                                         found = candidate
                                                         break
                                                     }
                                                 }
-                                                val contact = found
-                                                    ?: throw IllegalStateException(
-                                                        "Aucun compte TECHNONKJJEAN actif ne correspond exactement à ce numéro."
-                                                    )
 
-                                                val added = privateRpc(
-                                                    "private_add_contact",
-                                                    JSONObject()
-                                                        .put("p_session_token", sessionToken)
-                                                        .put("p_contact_user_id", contact.optString("user_id"))
-                                                )
-                                                if (!added.optBoolean("success", false)) {
-                                                    throw IllegalStateException(
-                                                        added.optString("message", "Ajout du contact impossible.")
-                                                    )
-                                                }
-
-                                                if (added.optString("status") == "accepted") {
-                                                    val conversation = privateRpc(
-                                                        "private_create_direct_conversation",
+                                                if (found == null) {
+                                                    val smsNumber = when {
+                                                        enteredDigits.startsWith("243") -> "+$enteredDigits"
+                                                        enteredDigits.startsWith("0") -> "+243" + enteredDigits.drop(1)
+                                                        enteredDigits.length == 9 -> "+243$enteredDigits"
+                                                        else -> entered
+                                                    }
+                                                    val invitation = "Bonjour ! Je vous invite à rejoindre TECHNONKJJEAN. Créez votre compte dans l’application afin que nous puissions discuter en privé. — $clientName"
+                                                    val smsIntent = Intent(
+                                                        Intent.ACTION_SENDTO,
+                                                        Uri.parse("smsto:${Uri.encode(smsNumber)}")
+                                                    ).apply {
+                                                        putExtra("sms_body", invitation)
+                                                    }
+                                                    privateContext.startActivity(smsIntent)
+                                                    ajFeedback = "Invitation préparée dans votre application SMS. Appuyez sur Envoyer pour transmettre le message."
+                                                } else {
+                                                    val contact = found!!
+                                                    val added = privateRpc(
+                                                        "private_add_contact",
                                                         JSONObject()
                                                             .put("p_session_token", sessionToken)
                                                             .put("p_contact_user_id", contact.optString("user_id"))
                                                     )
-                                                    activeConversationId =
-                                                        conversation.optString("conversation_id")
-                                                    activeConversationType = "direct"
-                                                    activeConversationCalleeUserId = contact.optString("user_id")
-                                                    activeConversationTitle =
-                                                        contact.optString("full_name", "Contact")
-                                                    conversationMessages = emptyList()
-                                                    activePage = "Conversation"
-                                                    contactsOpen = false
-                                                    ajScreen = "list"
-                                                    discussionsRefresh++
-                                                } else {
-                                                    ajFeedback =
-                                                        "Demande envoyée. La conversation sera disponible après acceptation du contact."
+                                                    if (!added.optBoolean("success", false)) {
+                                                        throw IllegalStateException(
+                                                            added.optString("message", "Ajout du contact impossible.")
+                                                        )
+                                                    }
+
+                                                    if (added.optString("status") == "accepted") {
+                                                        val conversation = privateRpc(
+                                                            "private_create_direct_conversation",
+                                                            JSONObject()
+                                                                .put("p_session_token", sessionToken)
+                                                                .put("p_contact_user_id", contact.optString("user_id"))
+                                                        )
+                                                        activeConversationId = conversation.optString("conversation_id")
+                                                        activeConversationType = "direct"
+                                                        activeConversationCalleeUserId = contact.optString("user_id")
+                                                        activeConversationTitle = contact.optString("full_name", "Contact")
+                                                        conversationMessages = emptyList()
+                                                        activePage = "Conversation"
+                                                        contactsOpen = false
+                                                        ajScreen = "list"
+                                                        discussionsRefresh++
+                                                    } else {
+                                                        ajFirstMessageContact = JSONObject(contact.toString())
+                                                        ajFirstMessageDraft =
+                                                            "Bonjour ${contact.optString("full_name", " ")} ! Je vous invite à accepter ma demande de contact sur TECHNONKJJEAN afin que nous puissions discuter en privé."
+                                                        ajScreen = "first_message"
+                                                        ajFeedback = ""
+                                                    }
                                                 }
                                             } catch (e: Exception) {
                                                 ajFeedback = e.message ?: "Impossible d'ajouter ce contact."
