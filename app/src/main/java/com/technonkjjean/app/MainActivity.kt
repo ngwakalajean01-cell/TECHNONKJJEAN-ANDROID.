@@ -7554,6 +7554,7 @@ private fun VoirPublicationsAccueil(
         var showMessageActions by remember { mutableStateOf(false) }
         var editingMessageId by remember { mutableStateOf("") }
         var showAttachmentOptions by remember { mutableStateOf(false) }
+        var messagingAttachmentPage by remember { mutableStateOf("") }
         val messagingContext = LocalContext.current
 
         fun uploadMessagingFile(uri: Uri) {
@@ -7662,7 +7663,39 @@ private fun VoirPublicationsAccueil(
             Spacer(modifier = Modifier.height(8.dp))
         }
 
-        if (messagingSection == "conversation") {
+        if (messagingAttachmentPage.isNotBlank()) {
+            PrivateAttachmentToolPage(
+                tool = messagingAttachmentPage,
+                friends = messagingFriends.map { friend ->
+                    val name = friend.optString("full_name", "Contact")
+                    val phone = friend.optString("phone", "")
+                    friend.optString("id") to if (phone.isBlank()) name else name + " — " + phone
+                },
+                onBack = { messagingAttachmentPage = "" },
+                onSendText = { attachmentText ->
+                    messagingAttachmentPage = ""
+                    scope.launch {
+                        try {
+                            val result = communityMessagingRequest(
+                                "send_message",
+                                JSONObject().put("conversation_id", messagingSelectedId).put("message_text", attachmentText)
+                            )
+                            messagingNotice = result.optString("message", "Élément partagé dans la conversation.")
+                            messagingNoticeColor = if (result.optString("moderation_status", "published") == "published") green else orange
+                            loadMessagingMessages()
+                            loadMessagingConversations()
+                        } catch (e: Exception) {
+                            messagingNotice = e.message ?: "Partage impossible."
+                            messagingNoticeColor = red
+                        }
+                    }
+                },
+                onChooseGif = {
+                    messagingAttachmentPage = ""
+                    photoFilePicker.launch(arrayOf("image/gif"))
+                }
+            )
+        } else if (messagingSection == "conversation") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -7848,6 +7881,12 @@ private fun VoirPublicationsAccueil(
                                     )
                                 )
                             }) { Text("📄 DOCUMENTS") }
+                            TextButton(onClick = { showAttachmentOptions = false; messagingAttachmentPage = "gif" }) { Text("GIF") }
+                            TextButton(onClick = { showAttachmentOptions = false; messagingAttachmentPage = "stickers" }) { Text("AUTOCOLLANTS") }
+                            TextButton(onClick = { showAttachmentOptions = false; messagingAttachmentPage = "contacts" }) { Text("CONTACTS") }
+                            TextButton(onClick = { showAttachmentOptions = false; messagingAttachmentPage = "polls" }) { Text("SONDAGES") }
+                            TextButton(onClick = { showAttachmentOptions = false; messagingAttachmentPage = "events" }) { Text("ÉVÉNEMENTS") }
+                            TextButton(onClick = { showAttachmentOptions = false; messagingAttachmentPage = "location" }) { Text("POSITION") }
                         }
                     },
                     confirmButton = {
