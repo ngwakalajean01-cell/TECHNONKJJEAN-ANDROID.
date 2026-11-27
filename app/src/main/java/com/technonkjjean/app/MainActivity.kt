@@ -30360,7 +30360,7 @@ private fun PrivateGroupProfilePage(
                     Divider()
                     Text("Signaler un abus", color = Color(0xFFD32F2F))
                     Spacer(Modifier.height(16.dp))
-                    Text("Créateur : " + (settings?.optString("created_by")?.ifBlank { "Non disponible" } ?: "Non disponible"), color = Color.Gray, fontSize = 12.sp)
+                    Text("Créateur : " + (settings?.optString("created_by_name")?.ifBlank { "Non disponible" } ?: "Non disponible"), color = Color.Gray, fontSize = 12.sp)
                     Text("Créé le : " + (settings?.optString("created_at")?.ifBlank { "Non disponible" } ?: "Non disponible"), color = Color.Gray, fontSize = 12.sp)
                 }
             }
