@@ -26378,6 +26378,17 @@ privateCallStatus = "ringing"
                     val status = privateRpc("get_private_call_status", JSONObject()
                         .put("p_session_token", sessionToken).put("p_call_id", ringingCallId)).optString("status")
                     if (status in setOf("accepted", "connected", "rejected", "cancelled", "missed", "failed", "ended")) {
+                        if (status in setOf("rejected", "cancelled", "missed", "failed", "ended")) {
+                            val missedDiscussion=discussions.firstOrNull { it.optString("other_user_id")==privateIncomingCallerId }
+                            savePrivateCallHistory(
+                                missedDiscussion?.optString("title").orEmpty().ifBlank { missedDiscussion?.optString("full_name").orEmpty() }.ifBlank { "Contact privé" },
+                                privateIncomingCallerId,
+                                missedDiscussion?.optString("conversation_id").orEmpty(),
+                                "incoming",
+                                privateIncomingCallType,
+                                "missed"
+                            )
+                        }
                         IncomingCallRingtoneService.stop(privateContext)
                         privateIncomingCallId = ""
                         privateIncomingCallerId = ""
