@@ -27023,6 +27023,7 @@ privateCallStatus = "ringing"
         
     @Composable
     fun RenderPrivateConversationScreen() {
+        PrivateConversationScreenHost {
                     PrivateConversationHeader(
                         title = activeConversationTitle,
                         photoBitmap = activeConversationPhotoBitmap,
@@ -27403,6 +27404,7 @@ privateCallStatus = "ringing"
                     canWrite = activeConversationType != "group" || activeGroupIsAdmin || activeGroupMembers.firstOrNull { it.optString("user_id") == prefs.getString(USER_ID, "").orEmpty() }?.optBoolean("can_write_and_call", true) != false
                     )
                     
+        }
     }
 
 if (activePage == "Conversation") {
@@ -29617,6 +29619,11 @@ private fun PrivateDiscussionsTabPage(
             )
         }
     }
+}
+
+@Composable
+private fun PrivateConversationScreenHost(content: @Composable () -> Unit) {
+    content()
 }
 
 @Composable
