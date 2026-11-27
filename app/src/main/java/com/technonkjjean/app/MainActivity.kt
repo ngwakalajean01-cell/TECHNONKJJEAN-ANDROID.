@@ -27071,6 +27071,17 @@ if (activePage == "Conversation") {
                         }.onFailure { activeGroupSettingsError = "Impossible d’ouvrir ce média." }
                     }
                 },
+                onSaveContact = { name, phone ->
+                    runCatching {
+                        val intent = android.content.Intent(android.content.Intent.ACTION_INSERT).apply {
+                            type = android.provider.ContactsContract.Contacts.CONTENT_TYPE
+                            putExtra(android.provider.ContactsContract.Intents.Insert.NAME, name)
+                            putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, phone)
+                            putExtra(android.provider.ContactsContract.Intents.Insert.PHONE_TYPE, android.provider.ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE)
+                        }
+                        privateContext.startActivity(intent)
+                    }.onFailure { activeGroupSettingsError = "Impossible d’ouvrir l’ajout de contact." }
+                },
                 isAdmin = activeGroupIsAdmin,
                 onRename = { newName ->
                     privateScope.launch {
@@ -30264,6 +30275,7 @@ private fun PrivateGroupProfilePage(
     members: List<JSONObject>, candidates: List<JSONObject>, sharedMedia: List<JSONObject>,
     ownUserId: String, ownLabel: String, onSaveOwnLabel: (String) -> Unit,
     onOpenMedia: (String) -> Unit,
+    onSaveContact: (String, String) -> Unit,
     isAdmin: Boolean, onBack: () -> Unit,
     onRename: (String) -> Unit, onAddMembers: (List<String>) -> Unit, onEditPhoto: () -> Unit,
     onSavePermissions: (Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit,
@@ -30351,6 +30363,10 @@ private fun PrivateGroupProfilePage(
                                 Column(Modifier.weight(1f)) {
                                     Text(member.optString("full_name").ifBlank { "Membre" }, fontWeight = FontWeight.SemiBold)
                                     Text(if (role == "admin") "Admin du groupe" else "Membre", color = if (role == "admin") green else Color.Gray, fontSize = 12.sp)
+                                    if (member.optString("phone").isNotBlank()) {
+                                        Text(member.optString("phone"), color = Color.Gray, fontSize = 12.sp)
+                                        TextButton(onClick = { onSaveContact(member.optString("full_name"), member.optString("phone")) }) { Text("Ajouter aux contacts") }
+                                    }
                                     if (id == ownUserId) {
                                         if (ownLabel.isNotBlank()) Text(ownLabel, color = green, fontSize = 12.sp)
                                         TextButton(onClick = { labelDraft = ownLabel; labelDialog = true }) { Text(if (ownLabel.isBlank()) "Ajouter une étiquette" else "Modifier l’étiquette") }
