@@ -23366,6 +23366,11 @@ private fun PrivateGroupFinalizeScreen(
 }
 
 @Composable
+private fun PrivateNavigationEffects(content: @Composable () -> Unit) {
+    content()
+}
+
+@Composable
 private fun NavigationPriveeAccueil(
     activity: MainActivity?,
     prefs: android.content.SharedPreferences,
@@ -24916,7 +24921,7 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         }
     }
 
-    androidx.compose.runtime.key("private-navigation-contact-effects") {
+    PrivateNavigationEffects {
     LaunchedEffect(contactsOpen, ajContactsRefresh, sessionToken) {
         if (contactsOpen) {
             val permissionGranted =
@@ -25125,7 +25130,7 @@ val privateAudioPermission = rememberLauncherForActivityResult(
 
     }
 
-    androidx.compose.runtime.key("private-navigation-discussion-effects") {
+    PrivateNavigationEffects {
     LaunchedEffect(activePage) {
         if (
             activePage == "Quotas /tickets" ||
@@ -25357,7 +25362,7 @@ val privateAudioPermission = rememberLauncherForActivityResult(
 
     }
 
-    androidx.compose.runtime.key("private-navigation-message-effects") {
+    PrivateNavigationEffects {
     LaunchedEffect(
         pendingPrivateMessageNotification,
         discussionsLoaded,
@@ -25834,7 +25839,7 @@ val privateAudioPermission = rememberLauncherForActivityResult(
 
     }
 
-    androidx.compose.runtime.key("private-navigation-call-effects") {
+    PrivateNavigationEffects {
     LaunchedEffect(activePage, activeConversationCalleeUserId) {
         if (
             activePage == "Appel privé" &&
