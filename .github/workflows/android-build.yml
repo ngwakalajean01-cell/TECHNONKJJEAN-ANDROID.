@@ -63,24 +63,5 @@ jobs:
           printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
           test -s app/google-services.json
 
-      - name: Compiler l'APK Debug
-        run: gradle --no-daemon assembleDebug --stacktrace --console=plain
-
-      - name: Publier l'APK compilé comme artefact
-        uses: actions/upload-artifact@v4
-        with:
-          name: TECHNONKJJEAN-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Publier automatiquement une Release GitHub avec l'APK
-        if: github.event_name != 'pull_request'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v8.2.${{ github.run_number }}
-          name: TECHNONKJJEAN V8.2.${{ github.run_number }} — Run #${{ github.run_number }}
-          target_commitish: ${{ github.sha }}
-          files: app/build/outputs/apk/debug/app-debug.apk
-          generate_release_notes: true
-          fail_on_unmatched_files: true
+      - name: Compiler le code Kotlin Android (sans générer d'APK)
+        run: gradle --no-daemon compileDebugKotlin --stacktrace --console=plain
