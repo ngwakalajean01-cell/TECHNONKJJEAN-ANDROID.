@@ -1019,7 +1019,7 @@ var selectedGuideFolder by remember { mutableStateOf("") }
 
         3 -> {
             ContactInformationPage(
-                activity = mainActivity,
+                activity = activity,
                 prefs = prefs,
                 onBack = { page = 1 },
                 onNext = { page = 4 }
@@ -6047,7 +6047,7 @@ private fun VoirPublicationsAccueil(
             }
         } else if (privateOpen) {
             NavigationPriveeAccueil(
-                activity = activity,
+                activity = mainActivity,
                 prefs = prefs,
                 sessionToken = sessionToken,
                 onPrivateProfilePhotoChanged = { headerPhotoRefresh++ },
