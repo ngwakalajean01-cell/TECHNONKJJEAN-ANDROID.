@@ -70,9 +70,11 @@ Deno.serve(async (req: Request) => {
       const sent = await fetch(endpoint,{method:"POST",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json"},body:JSON.stringify({
         message:{
           token,
-          notification:{title:"Appel audio de groupe",body:(payload.caller_name || "Un membre")+" appelle le groupe TECHNONKJJEAN"},
+          // Data-only + priorité haute : Android reçoit l'invitation dans
+          // FirebaseMessagingService, qui démarre la sonnerie locale en boucle.
+          // La durée de vie FCM ne limite pas la sonnerie après réception.
           data:{call_id:String(payload.call_id),conversation_id:String(payload.conversation_id),call_type:"audio",caller_user_id:String(payload.caller_user_id),caller_name:String(payload.caller_name || "Un membre"),group_call:"true",call_invitation:"true"},
-          android:{priority:"HIGH",ttl:"90s",notification:{channel_id:"private_group_incoming_calls",sound:"default",visibility:"PUBLIC",tag:"nkj-group-call-"+String(payload.call_id)}},
+          android:{priority:"HIGH",ttl:"3600s"},
         },
       })});
       return sent.ok;
