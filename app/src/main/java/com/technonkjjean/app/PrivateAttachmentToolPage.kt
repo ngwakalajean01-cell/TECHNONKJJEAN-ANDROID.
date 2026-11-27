@@ -37,6 +37,7 @@ fun PrivateAttachmentToolPage(
     friends: List<Pair<String, String>>,
     onBack: () -> Unit,
     onSendText: (String) -> Unit,
+    onSendSticker: (String) -> Unit,
     onChooseGif: () -> Unit
 ) {
     val blue = Color(0xFF1565C0)
@@ -84,7 +85,7 @@ fun PrivateAttachmentToolPage(
                 stickers.chunked(4).forEach { group ->
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         group.forEach { sticker ->
-                            Card(modifier = Modifier.weight(1f).clickable { onSendText("AUTOCOLLANT " + sticker) }, colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
+                            Card(modifier = Modifier.weight(1f).clickable { onSendSticker(sticker) }, colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
                                 Text(sticker, modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp), fontSize = 30.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                             }
                         }
@@ -102,7 +103,7 @@ fun PrivateAttachmentToolPage(
                 }
             }
             "polls" -> {
-                Text("Le sondage sera envoyé comme une question avec ses choix dans la conversation.")
+                Text("Le sondage sera partagé dans la discussion. Les participants peuvent répondre avec le numéro de leur choix.")
                 OutlinedTextField(question, { question = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Question du sondage") })
                 OutlinedTextField(optionOne, { optionOne = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Choix 1") }, singleLine = true)
                 OutlinedTextField(optionTwo, { optionTwo = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Choix 2") }, singleLine = true)
