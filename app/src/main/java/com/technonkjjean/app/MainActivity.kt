@@ -23504,6 +23504,9 @@ private fun NavigationPriveeAccueil(
     var activeGroupCandidates by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var activeGroupCandidatesError by remember { mutableStateOf("") }
     var activeGroupCandidatesLoading by remember { mutableStateOf(false) }
+    var activeGroupOwnLabel by remember(activeConversationId) {
+        mutableStateOf(prefs.getString("private_group_label_${activeConversationId.orEmpty()}", "").orEmpty())
+    }
 
     val conversationMessagesState = remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var conversationMessages by conversationMessagesState
@@ -27055,6 +27058,12 @@ if (activePage == "Conversation") {
                 members = activeGroupMembers,
                 candidates = activeGroupCandidates,
                 sharedMedia = conversationMessages.filter { it.optString("attachment_url").isNotBlank() },
+                ownUserId = prefs.getString(USER_ID, "").orEmpty(),
+                ownLabel = activeGroupOwnLabel,
+                onSaveOwnLabel = { label ->
+                    activeGroupOwnLabel = label
+                    prefs.edit().putString("private_group_label_${activeConversationId.orEmpty()}", label).apply()
+                },
                 isAdmin = activeGroupIsAdmin,
                 onRename = { newName ->
                     privateScope.launch {
@@ -30231,7 +30240,9 @@ private fun PrivateConversationComposer(
 private fun PrivateGroupProfilePage(
     name: String, photo: android.graphics.Bitmap?, description: String, memberCount: Int,
     loading: Boolean, error: String, green: Color, settings: JSONObject?,
-    members: List<JSONObject>, candidates: List<JSONObject>, sharedMedia: List<JSONObject>, isAdmin: Boolean, onBack: () -> Unit,
+    members: List<JSONObject>, candidates: List<JSONObject>, sharedMedia: List<JSONObject>,
+    ownUserId: String, ownLabel: String, onSaveOwnLabel: (String) -> Unit,
+    isAdmin: Boolean, onBack: () -> Unit,
     onRename: (String) -> Unit, onAddMembers: (List<String>) -> Unit, onEditPhoto: () -> Unit,
     onSavePermissions: (Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit,
     onPromote: (String) -> Unit, onRemove: (String) -> Unit,
@@ -30245,6 +30256,8 @@ private fun PrivateGroupProfilePage(
     var showAddMembers by remember { mutableStateOf(false) }
     var renameDialog by remember { mutableStateOf(false) }
     var renameValue by remember(name) { mutableStateOf(name) }
+    var labelDialog by remember { mutableStateOf(false) }
+    var labelDraft by remember(ownLabel) { mutableStateOf(ownLabel) }
     var selectedCandidateIds by remember { mutableStateOf(setOf<String>()) }
     var confirm by remember { mutableStateOf("") }
     var photoAllowed by remember(settings) { mutableStateOf(settings?.optBoolean("members_can_change_photo", true) ?: true) }
@@ -30316,6 +30329,10 @@ private fun PrivateGroupProfilePage(
                                 Column(Modifier.weight(1f)) {
                                     Text(member.optString("full_name").ifBlank { "Membre" }, fontWeight = FontWeight.SemiBold)
                                     Text(if (role == "admin") "Admin du groupe" else "Membre", color = if (role == "admin") green else Color.Gray, fontSize = 12.sp)
+                                    if (id == ownUserId) {
+                                        if (ownLabel.isNotBlank()) Text(ownLabel, color = green, fontSize = 12.sp)
+                                        TextButton(onClick = { labelDraft = ownLabel; labelDialog = true }) { Text(if (ownLabel.isBlank()) "Ajouter une étiquette" else "Modifier l’étiquette") }
+                                    }
                                 }
                                 if (isAdmin && role != "admin" && id.isNotBlank()) TextButton(onClick = { selected = if (selected == id) "" else id }) { Text("Gérer") }
                             }
@@ -30365,6 +30382,13 @@ private fun PrivateGroupProfilePage(
                 }
             }
         }
+    }
+    if (labelDialog) {
+        AlertDialog(onDismissRequest = { labelDialog = false },
+            title = { Text("Votre étiquette dans le groupe") },
+            text = { OutlinedTextField(value = labelDraft, onValueChange = { labelDraft = it }, label = { Text("Étiquette") }, singleLine = true) },
+            confirmButton = { TextButton(onClick = { onSaveOwnLabel(labelDraft.trim()); labelDialog = false }) { Text("ENREGISTRER") } },
+            dismissButton = { TextButton(onClick = { labelDialog = false }) { Text("ANNULER") } })
     }
     if (renameDialog) {
         AlertDialog(onDismissRequest = { renameDialog = false },
