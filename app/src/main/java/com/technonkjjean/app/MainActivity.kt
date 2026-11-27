@@ -23394,6 +23394,7 @@ private fun NavigationPriveeAccueil(
     var statusViewer by remember { mutableStateOf<JSONObject?>(null) }
     var statusViewerBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     var statusPhotoUploading by remember { mutableStateOf(false) }
+    var statusAvatarBitmaps by remember { mutableStateOf<Map<String, android.graphics.Bitmap>>(emptyMap()) }
     var searchQuery by remember { mutableStateOf("") }
     var menuExpanded by remember { mutableStateOf(false) }
     val contactsOpenState = remember { mutableStateOf(false) }
@@ -29192,6 +29193,17 @@ if (pendingAccessLoading) {
                                     val array = loaded.optJSONArray("statuses") ?: JSONArray()
                                     statusItems = (0 until array.length()).mapNotNull { array.optJSONObject(it) }
                                     statusCurrentUserId = loaded.optString("current_user_id")
+                                    val avatars = mutableMapOf<String, android.graphics.Bitmap>()
+                                    statusItems.filter { it.optString("user_id") != statusCurrentUserId }
+                                        .distinctBy { it.optString("user_id") }.take(30).forEach { contactStatus ->
+                                            val avatarUrl = contactStatus.optString("author_photo_url")
+                                            if (avatarUrl.isNotBlank()) runCatching {
+                                                val avatarResponse = httpClient.get(avatarUrl)
+                                                val avatarBytes = avatarResponse.body<ByteArray>()
+                                                android.graphics.BitmapFactory.decodeByteArray(avatarBytes, 0, avatarBytes.size)
+                                            }.getOrNull()?.let { avatars[contactStatus.optString("user_id")] = it }
+                                        }
+                                    statusAvatarBitmaps = avatars
                                     val mine = statusItems.filter { it.optString("user_id") == statusCurrentUserId }
                                         .maxByOrNull { it.optString("created_at") }
                                     if (mine != null) {
@@ -29292,7 +29304,12 @@ if (pendingAccessLoading) {
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Box(Modifier.size(58.dp).border(3.dp, if (unseen) Color(0xFF20A45A) else Color.LightGray, RoundedCornerShape(50)).padding(4.dp), contentAlignment = Alignment.Center) {
-                                                Text(if (item.optString("status_kind") == "photo") "▣" else "●", color = privateGreen, fontSize = 22.sp)
+                                                val avatar = statusAvatarBitmaps[item.optString("user_id")]
+                                                if (avatar != null) {
+                                                    Image(bitmap = avatar.asImageBitmap(), contentDescription = "Photo de profil de ${item.optString("author_name")}", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(50)), contentScale = ContentScale.Crop)
+                                                } else {
+                                                    Text(item.optString("author_name", "C").take(1).uppercase(), color = privateGreen, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                                }
                                             }
                                             Spacer(Modifier.width(12.dp))
                                             Column(Modifier.weight(1f)) {
