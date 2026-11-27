@@ -26903,7 +26903,51 @@ if (activePage == "Conversation") {
                 settings = activeGroupSettings,
                 members = activeGroupMembers,
                 isAdmin = activeGroupIsAdmin,
-                onBack = { activePage = "Conversation" }
+                onBack = { activePage = "Conversation" },
+                onSavePermissions = { p, n, ad, v, w ->
+                    privateScope.launch {
+                        try {
+                            val res = privateRpc("private_update_group_permissions", JSONObject()
+                                .put("p_session_token", sessionToken).put("p_conversation_id", activeConversationId.orEmpty())
+                                .put("p_members_can_change_photo", p).put("p_members_can_change_name", n)
+                                .put("p_members_can_add_members", ad).put("p_members_can_see_permissions", v)
+                                .put("p_members_can_write_and_call", w))
+                            if (!res.optBoolean("success", false)) throw IllegalStateException(res.optString("message", "Enregistrement impossible."))
+                            activeGroupSettings = JSONObject(activeGroupSettings?.toString() ?: "{}")
+                                .put("members_can_change_photo", p).put("members_can_change_name", n)
+                                .put("members_can_add_members", ad).put("members_can_see_permissions", v)
+                                .put("members_can_write_and_call", w)
+                        } catch (e: Exception) { activeGroupSettingsError = e.message ?: "Erreur d'enregistrement." }
+                    }
+                },
+                onPromote = { id ->
+                    privateScope.launch {
+                        try {
+                            val res = privateRpc("private_promote_group_admin", JSONObject().put("p_session_token", sessionToken).put("p_conversation_id", activeConversationId.orEmpty()).put("p_target_user_id", id))
+                            if (!res.optBoolean("success", false)) throw IllegalStateException(res.optString("message", "Promotion impossible."))
+                            activeGroupMembers = activeGroupMembers.map { m -> if (m.optString("user_id") == id) JSONObject(m.toString()).put("member_role", "admin") else m }
+                        } catch (e: Exception) { activeGroupSettingsError = e.message ?: "Promotion impossible." }
+                    }
+                },
+                onRemove = { id ->
+                    privateScope.launch {
+                        try {
+                            val res = privateRpc("private_remove_group_member", JSONObject().put("p_session_token", sessionToken).put("p_conversation_id", activeConversationId.orEmpty()).put("p_member_user_id", id))
+                            if (!res.optBoolean("success", false)) throw IllegalStateException(res.optString("message", "Retrait impossible."))
+                            activeGroupMembers = activeGroupMembers.filterNot { it.optString("user_id") == id }
+                        } catch (e: Exception) { activeGroupSettingsError = e.message ?: "Retrait impossible." }
+                    }
+                },
+                onBlock = { id, allowed ->
+                    privateScope.launch {
+                        try {
+                            val res = privateRpc("private_set_group_member_permission", JSONObject().put("p_session_token", sessionToken).put("p_conversation_id", activeConversationId.orEmpty()).put("p_target_user_id", id).put("p_allowed", allowed))
+                            if (!res.optBoolean("success", false)) throw IllegalStateException(res.optString("message", "Restriction impossible."))
+                        } catch (e: Exception) { activeGroupSettingsError = e.message ?: "Restriction impossible." }
+                    }
+                },
+                onClear = { activePage = "Conversation"; activeGroupMenuAction = "clear" },
+                onLeave = { activePage = "Conversation"; activeGroupMenuAction = "leave" }
             )
 } else if (activePage == "PrivateContactProfile") {
             val contactProfile = (ajContacts + ajAllAccounts).firstOrNull {
@@ -29944,80 +29988,109 @@ private fun PrivateConversationComposer(
 
 @Composable
 private fun PrivateGroupProfilePage(
-    name: String,
-    photo: android.graphics.Bitmap?,
-    description: String,
-    memberCount: Int,
-    loading: Boolean,
-    error: String,
-    green: Color,
-    settings: JSONObject?,
-    members: List<JSONObject>,
-    isAdmin: Boolean,
-    onBack: () -> Unit
+    name: String, photo: android.graphics.Bitmap?, description: String, memberCount: Int,
+    loading: Boolean, error: String, green: Color, settings: JSONObject?,
+    members: List<JSONObject>, isAdmin: Boolean, onBack: () -> Unit,
+    onSavePermissions: (Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit,
+    onPromote: (String) -> Unit, onRemove: (String) -> Unit,
+    onBlock: (String, Boolean) -> Unit, onClear: () -> Unit, onLeave: () -> Unit
 ) {
     var tab by remember { mutableStateOf("Membres") }
-    var memberQuery by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
+    var selected by remember { mutableStateOf("") }
+    var showAdminSettings by remember { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf("") }
+    var photoAllowed by remember(settings) { mutableStateOf(settings?.optBoolean("members_can_change_photo", true) ?: true) }
+    var nameAllowed by remember(settings) { mutableStateOf(settings?.optBoolean("members_can_change_name", true) ?: true) }
+    var addAllowed by remember(settings) { mutableStateOf(settings?.optBoolean("members_can_add_members", true) ?: true) }
+    var visibilityAllowed by remember(settings) { mutableStateOf(settings?.optBoolean("members_can_see_permissions", true) ?: true) }
+    var writingAllowed by remember(settings) { mutableStateOf(settings?.optBoolean("members_can_write_and_call", true) ?: true) }
+    val shown = members.filter { it.optString("full_name").contains(query, true) || it.optString("phone").contains(query, true) }
     BackHandler { onBack() }
     Column(Modifier.fillMaxSize().background(Color.White)) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("←", color = green, fontSize = 24.sp) }
-            Text("INFOS DU GROUPE", color = green, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text("INFOS DU GROUPE", color = green, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            if (isAdmin) TextButton(onClick = { showAdminSettings = !showAdminSettings }) { Text("⋮", color = green, fontSize = 24.sp) }
         }
-        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(120.dp).clip(RoundedCornerShape(60.dp)).background(Color(0xFFE8F5E9)),
-                contentAlignment = Alignment.Center) {
-                if (photo != null && !photo.isRecycled) {
-                    Image(photo.asImageBitmap(), "Photo du groupe", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                } else Text("👥", fontSize = 54.sp)
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(116.dp).clip(RoundedCornerShape(58.dp)).background(Color(0xFFE8F5E9)), contentAlignment = Alignment.Center) {
+                if (photo != null && !photo.isRecycled) Image(photo.asImageBitmap(), "Photo du groupe", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else Text("👥", fontSize = 52.sp)
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
             Text(name.ifBlank { "Groupe" }, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text(memberCount.toString() + " membre(s)", color = Color.Gray)
-            if (description.isNotBlank()) Text(description, modifier = Modifier.padding(12.dp), textAlign = TextAlign.Center)
+            Text("$memberCount membre(s)", color = Color.Gray)
+            if (description.isNotBlank()) Text(description, modifier = Modifier.padding(10.dp), textAlign = TextAlign.Center)
             if (loading) CircularProgressIndicator(color = green)
             if (error.isNotBlank()) Text(error, color = Color(0xFFB3261E))
-            Spacer(Modifier.height(16.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                listOf("Membres", "Médias", "Paramètres").forEach { item ->
-                    TextButton(onClick = { tab = item }) {
-                        Text(item, color = if (tab == item) green else Color.Gray,
-                            fontWeight = if (tab == item) FontWeight.Bold else FontWeight.Normal)
+            if (showAdminSettings && isAdmin) {
+                Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("PARAMÈTRES DES AUTORISATIONS", color = green, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) { Text("Afficher les autorisations aux membres", Modifier.weight(1f)); Switch(visibilityAllowed, { visibilityAllowed = it }) }
+                        Row(verticalAlignment = Alignment.CenterVertically) { Text("Modifier la photo du groupe", Modifier.weight(1f)); Switch(photoAllowed, { photoAllowed = it }) }
+                        Row(verticalAlignment = Alignment.CenterVertically) { Text("Modifier le nom du groupe", Modifier.weight(1f)); Switch(nameAllowed, { nameAllowed = it }) }
+                        Row(verticalAlignment = Alignment.CenterVertically) { Text("Ajouter des membres", Modifier.weight(1f)); Switch(addAllowed, { addAllowed = it }) }
+                        Row(verticalAlignment = Alignment.CenterVertically) { Text("Autoriser messages et appels", Modifier.weight(1f)); Switch(writingAllowed, { writingAllowed = it }) }
+                        Button(onClick = { onSavePermissions(photoAllowed, nameAllowed, addAllowed, visibilityAllowed, writingAllowed) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = green)) { Text("ENREGISTRER") }
                     }
                 }
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                listOf("Membres", "Médias", "Paramètres").forEach { item -> TextButton(onClick = { tab = item }) { Text(item, color = if (tab == item) green else Color.Gray, fontWeight = if (tab == item) FontWeight.Bold else FontWeight.Normal) } }
             }
             Divider()
             when (tab) {
                 "Membres" -> {
-                    OutlinedTextField(value = memberQuery, onValueChange = { memberQuery = it },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Rechercher un membre") })
-                    val shown = members.filter { it.optString("full_name").contains(memberQuery, true) || it.optString("phone").contains(memberQuery, true) }
+                    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Rechercher un membre") })
                     shown.forEach { member ->
-                        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                            Text(member.optString("full_name").ifBlank { "Membre" }, fontWeight = FontWeight.SemiBold)
-                            if (member.optString("member_role") == "admin") Text("Admin du groupe", color = green, fontSize = 12.sp)
-                            else Text("Membre", color = Color.Gray, fontSize = 12.sp)
+                        val id = member.optString("user_id")
+                        val role = member.optString("member_role")
+                        Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(member.optString("full_name").ifBlank { "Membre" }, fontWeight = FontWeight.SemiBold)
+                                    Text(if (role == "admin") "Admin du groupe" else "Membre", color = if (role == "admin") green else Color.Gray, fontSize = 12.sp)
+                                }
+                                if (isAdmin && role != "admin" && id.isNotBlank()) TextButton(onClick = { selected = if (selected == id) "" else id }) { Text("Gérer") }
+                            }
+                            if (selected == id && isAdmin) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                TextButton(onClick = { onPromote(id); selected = "" }) { Text("Nommer admin") }
+                                TextButton(onClick = { confirm = "remove:$id" }) { Text("Retirer") }
+                                TextButton(onClick = { onBlock(id, false); selected = "" }) { Text("Bloquer") }
+                            }
                         }
                         Divider()
                     }
                     if (shown.isEmpty()) Text("Aucun membre trouvé.", color = Color.Gray)
                 }
-                "Médias" -> Text("Photos, vidéos et documents partagés du groupe.", modifier = Modifier.padding(16.dp))
+                "Médias" -> Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text("Photos, vidéos et documents partagés", fontWeight = FontWeight.Bold)
+                    Text("Les médias déjà partagés restent accessibles dans la conversation. La galerie dédiée doit encore être raccordée.", color = Color.Gray)
+                }
                 else -> Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                    Text("AUTORISATIONS DU GROUPE", fontWeight = FontWeight.Bold, color = green)
-                    Text("Modification de la photo : " + if (settings?.optBoolean("members_can_change_photo", true) == true) "Autorisée" else "Réservée")
-                    Text("Modification du nom : " + if (settings?.optBoolean("members_can_change_name", true) == true) "Autorisée" else "Réservée")
-                    Text("Ajout de membres : " + if (settings?.optBoolean("members_can_add_members", true) == true) "Autorisé" else "Réservé")
-                    Text("Visibilité des autorisations : " + if (settings?.optBoolean("members_can_see_permissions", true) == true) "Visible" else "Administrateurs uniquement")
-                    Text("Écriture et appels : " + if (settings?.optBoolean("members_can_write_and_call", true) == true) "Autorisés" else "Restreints")
-                    if (isAdmin) Text("Vous êtes administrateur de ce groupe.", color = green)
+                    TextButton(onClick = onClear) { Text("Effacer la discussion", color = Color(0xFFD32F2F)) }
+                    Text("Efface uniquement l'historique local.", color = Color.Gray, fontSize = 12.sp)
+                    Divider()
+                    TextButton(onClick = { confirm = "leave" }) { Text("Quitter le groupe", color = Color(0xFFD32F2F)) }
+                    Divider()
+                    Text("Signaler un abus", color = Color(0xFFD32F2F))
                     Spacer(Modifier.height(16.dp))
-                    Text("Effacer la discussion", color = Color(0xFFD32F2F), fontWeight = FontWeight.Bold)
-                    Text("Quitter le groupe", color = Color(0xFFD32F2F), fontWeight = FontWeight.Bold)
+                    Text("Créateur : " + (settings?.optString("created_by")?.ifBlank { "Non disponible" } ?: "Non disponible"), color = Color.Gray, fontSize = 12.sp)
+                    Text("Créé le : " + (settings?.optString("created_at")?.ifBlank { "Non disponible" } ?: "Non disponible"), color = Color.Gray, fontSize = 12.sp)
                 }
             }
         }
+    }
+    if (confirm.isNotBlank()) {
+        val leaving = confirm == "leave"
+        AlertDialog(onDismissRequest = { confirm = "" },
+            title = { Text(if (leaving) "Quitter le groupe ?" else "Retirer ce membre ?") },
+            text = { Text(if (leaving) "Un groupe doit toujours conserver au moins un administrateur. Si vous êtes le seul, nommez d'abord un autre membre administrateur." else "Ce membre sera retiré du groupe.") },
+            confirmButton = { TextButton(onClick = { val action = confirm; confirm = ""; if (action == "leave") onLeave() else onRemove(action.substringAfter("remove:")) }) { Text("CONFIRMER") } },
+            dismissButton = { TextButton(onClick = { confirm = "" }) { Text("ANNULER") } })
     }
 }
 
