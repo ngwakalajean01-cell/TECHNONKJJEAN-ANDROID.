@@ -28254,20 +28254,36 @@ if (pendingAccessLoading) {
                     .padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                listOf("Discussions", "Statut", "Groupe", "Appels").forEach { tab ->
-                    TextButton(onClick = {
-                        activeTab = tab
-                        contactsOpen = false
-                    }) {
-                        Text(
-                            tab,
-                            color = if (activeTab == tab) privateGreen else Color.Gray,
-                            fontWeight = if (activeTab == tab) {
-                                FontWeight.Bold
-                            } else {
-                                FontWeight.Normal
-                            }
-                        )
+                listOf(
+                    Triple("Discussions", "💌", "Discussion"),
+                    Triple("Statut", "🪆", "Statut"),
+                    Triple("Groupe", "👥", "Groupe"),
+                    Triple("Appels", "📞", "Appel")
+                ).forEach { (tab, symbol, label) ->
+                    TextButton(
+                        onClick = {
+                            activeTab = tab
+                            contactsOpen = false
+                        },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(symbol, fontSize = 22.sp)
+                            Text(
+                                label,
+                                color = if (activeTab == tab) privateGreen else Color.Gray,
+                                fontWeight = if (activeTab == tab) {
+                                    FontWeight.Bold
+                                } else {
+                                    FontWeight.Normal
+                                },
+                                fontSize = 12.sp,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }
