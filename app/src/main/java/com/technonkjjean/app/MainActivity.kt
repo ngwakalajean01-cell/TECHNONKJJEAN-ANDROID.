@@ -28631,477 +28631,133 @@ PrivateGroupFinalizeScreen(
                     }
 
                     activeTab == "Discussions" -> {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                horizontal = 16.dp,
-                                vertical = 12.dp
-                            )
-                        ) {
-                            item {
-                                Text(
-                                    "Bienvenue, $clientName",
-                                    color = Color.DarkGray,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Spacer(modifier = Modifier.height(10.dp))
-
-                                if (discussionsLoading) {
-                                    LinearProgressIndicator(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        color = privateGreen
-                                    )
-                                }
-
-                                if (discussionsError.isNotBlank()) {
-                                    Text(
-                                        discussionsError,
-                                        color = Color(0xFFB3261E),
-                                        modifier = Modifier.padding(vertical = 12.dp)
-                                    )
-                                }
-                            }
-
-                                                        if (groupInvitationsLoading) {
-                                item {
-                                    LinearProgressIndicator(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        color = privateGreen
-                                    )
-                                }
-                            }
-
-                            if (groupInvitationsError.isNotBlank()) {
-                                item {
-                                    Text(
-                                        groupInvitationsError,
-                                        color = Color(0xFFB3261E),
-                                        modifier = Modifier.padding(vertical = 8.dp)
-                                    )
-                                }
-                            }
-
-                            if (groupInvitationsFeedback.isNotBlank()) {
-                                item {
-                                    Text(
-                                        groupInvitationsFeedback,
-                                        color = privateGreen,
-                                        modifier = Modifier.padding(vertical = 8.dp)
-                                    )
-                                }
-                            }
-
-                            if (receivedGroupInvitations.isNotEmpty()) {
-                                item {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(bottom = 12.dp)
-                                            .background(
-                                                Color(0xFFEAF6EE),
-                                                RoundedCornerShape(12.dp)
-                                            )
-                                            .padding(12.dp)
-                                    ) {
-                                        Text(
-                                            "✉️ INVITATIONS DE GROUPE",
-                                            color = privateGreen,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            "Rejoignez un groupe après avoir accepté son invitation.",
-                                            color = Color.DarkGray,
-                                            fontSize = 12.sp
-                                        )
-
-                                        receivedGroupInvitations.forEach { invitation ->
-                                            val invitationId =
-                                                invitation.optString("invitation_id")
-                                            val groupName =
-                                                invitation.optString("group_name")
-                                                    .ifBlank { "Groupe privé" }
-                                            val inviterName =
-                                                invitation.optString("inviter_name")
-                                                    .ifBlank { "Un contact" }
-
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(top = 12.dp)
-                                            ) {
-                                                Text(
-                                                    groupName,
-                                                    color = Color.DarkGray,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                                Text(
-                                                    "$inviterName vous invite à rejoindre ce groupe.",
-                                                    color = Color.DarkGray
-                                                )
-                                                Spacer(modifier = Modifier.height(8.dp))
-
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                ) {
-                                                    Button(
-                                                        onClick = {
-                                                            privateScope.launch {
-                                                                respondingGroupInvitationId = invitationId
-                                                                groupInvitationsError = ""
-                                                                groupInvitationsFeedback = ""
-                                                                try {
-                                                                    val result = privateRpc(
-                                                                        "private_respond_group_invitation",
-                                                                        JSONObject()
-                                                                            .put("p_session_token", sessionToken)
-                                                                            .put("p_invitation_id", invitationId)
-                                                                            .put("p_accept", true)
-                                                                    )
-
-                                                                    if (!result.optBoolean("success", false) ||
-                                                                        result.optString("status") != "accepted"
-                                                                    ) {
-                                                                        throw IllegalStateException(
-                                                                            result.optString(
-                                                                                "message",
-                                                                                "Impossible d'accepter cette invitation."
-                                                                            )
-                                                                        )
-                                                                    }
-
-                                                                    val conversationId =
-                                                                        result.optString("conversation_id")
-                                                                    if (conversationId.isBlank()) {
-                                                                        throw IllegalStateException(
-                                                                            "Le groupe accepté est introuvable."
-                                                                        )
-                                                                    }
-
-                                                                    receivedGroupInvitations =
-                                                                        receivedGroupInvitations.filterNot {
-                                                                            it.optString("invitation_id") == invitationId
-                                                                        }
-
-                                                                    discussionsRefresh++
-                                                                    activeTab = "Discussions"
-                                                                    contactsOpen = false
-                                                                    activeConversationId = conversationId
-                                                                    activeConversationType = "group"
-                                                                    activeConversationCalleeUserId = ""
-                                                                    activeConversationTitle =
-                                                                        result.optString("group_name")
-                                                                            .ifBlank { groupName }
-                                                                    conversationMessages = emptyList()
-                                                                    conversationError = ""
-                                                                    activePage = "Conversation"
-                                                                    messageRefresh++
-                                                                } catch (error: Exception) {
-                                                                    groupInvitationsError = error.message
-                                                                        ?: "Impossible d'accepter l'invitation."
-                                                                } finally {
-                                                                    respondingGroupInvitationId = ""
-                                                                }
-                                                            }
-                                                        },
-                                                        enabled = respondingGroupInvitationId.isBlank(),
-                                                        modifier = Modifier.weight(1f),
-                                                        colors = ButtonDefaults.buttonColors(
-                                                            containerColor = privateGreen
-                                                        )
-                                                    ) {
-                                                        Text("Accepter", color = Color.White)
-                                                    }
-
-                                                    Button(
-                                                        onClick = {
-                                                            privateScope.launch {
-                                                                respondingGroupInvitationId = invitationId
-                                                                groupInvitationsError = ""
-                                                                groupInvitationsFeedback = ""
-                                                                try {
-                                                                    val result = privateRpc(
-                                                                        "private_respond_group_invitation",
-                                                                        JSONObject()
-                                                                            .put("p_session_token", sessionToken)
-                                                                            .put("p_invitation_id", invitationId)
-                                                                            .put("p_accept", false)
-                                                                    )
-
-                                                                    if (!result.optBoolean("success", false) ||
-                                                                        result.optString("status") != "rejected"
-                                                                    ) {
-                                                                        throw IllegalStateException(
-                                                                            result.optString(
-                                                                                "message",
-                                                                                "Impossible de refuser cette invitation."
-                                                                            )
-                                                                        )
-                                                                    }
-
-                                                                    receivedGroupInvitations =
-                                                                        receivedGroupInvitations.filterNot {
-                                                                            it.optString("invitation_id") == invitationId
-                                                                        }
-                                                                    groupInvitationsFeedback = "Invitation refusée."
-                                                                    groupInvitationsRefresh++
-                                                                } catch (error: Exception) {
-                                                                    groupInvitationsError = error.message
-                                                                        ?: "Impossible de refuser l'invitation."
-                                                                } finally {
-                                                                    respondingGroupInvitationId = ""
-                                                                }
-                                                            }
-                                                        },
-                                                        enabled = respondingGroupInvitationId.isBlank(),
-                                                        modifier = Modifier.weight(1f),
-                                                        colors = ButtonDefaults.buttonColors(
-                                                            containerColor = Color(0xFFB3261E)
-                                                        )
-                                                    ) {
-                                                        Text("Refuser", color = Color.White)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-if (pendingAccessLoading) {
-                                item {
-                                    LinearProgressIndicator(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        color = privateGreen
-                                    )
-                                }
-                            }
-
-                            if (pendingAccessError.isNotBlank()) {
-                                item {
-                                    Text(
-                                        pendingAccessError,
-                                        color = Color(0xFFB3261E),
-                                        modifier = Modifier.padding(vertical = 8.dp)
-                                    )
-                                }
-                            }
-
-                            if (pendingAccessFeedback.isNotBlank()) {
-                                item {
-                                    Text(
-                                        pendingAccessFeedback,
-                                        color = privateGreen,
-                                        modifier = Modifier.padding(vertical = 8.dp)
-                                    )
-                                }
-                            }
-
-                            if (pendingAccessRequests.isNotEmpty()) {
-                                item {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(bottom = 12.dp)
-                                            .background(
-                                                Color(0xFFFFF4E5),
-                                                RoundedCornerShape(12.dp)
-                                            )
-                                            .padding(12.dp)
-                                    ) {
-                                        Text(
-                                            "🛑 ALERTE ET DEMANDE D'ACCÈS",
-                                            color = Color(0xFFB3261E),
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            "TECHNONKJJEAN",
-                                            color = privateGreen,
-                                            fontWeight = FontWeight.Bold
-                                        )
-
-                                        pendingAccessRequests.forEach { request ->
-                                            val requestId = request.optString("request_id")
-                                            val senderId = request.optString("sender_user_id")
-                                            val senderName = request.optString("sender_name")
-                                                .ifBlank { "Un contact" }
-
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(top = 10.dp)
-                                            ) {
-                                                Text(
-                                                    "$senderName souhaite discuter avec vous.",
-                                                    color = Color.DarkGray
-                                                )
-                                                Spacer(modifier = Modifier.height(8.dp))
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                ) {
-                                                    Button(
-                                                        onClick = {
-                                                            privateScope.launch {
-                                                                respondingAccessRequestId = requestId
-                                                                pendingAccessError = ""
-                                                                pendingAccessFeedback = ""
-                                                                try {
-                                                                    val result = privateRpc(
-                                                                        "private_respond_direct_access",
-                                                                        JSONObject()
-                                                                            .put("p_session_token", sessionToken)
-                                                                            .put("p_request_id", requestId)
-                                                                            .put("p_accept", true)
-                                                                    )
-                                                                    if (!result.optBoolean("success", false) ||
-                                                                        result.optString("status") != "accepted"
-                                                                    ) {
-                                                                        throw IllegalStateException(
-                                                                            result.optString(
-                                                                                "message",
-                                                                                "Impossible d'accepter cette demande."
-                                                                            )
-                                                                        )
-                                                                    }
-
-                                                                    val conversationId =
-                                                                        result.optString("conversation_id")
-                                                                    if (conversationId.isBlank()) {
-                                                                        throw IllegalStateException(
-                                                                            "La conversation n'a pas été créée."
-                                                                        )
-                                                                    }
-
-                                                                    pendingAccessRequests =
-                                                                        pendingAccessRequests.filterNot {
-                                                                            it.optString("request_id") == requestId
-                                                                        }
-                                                                    discussionsRefresh++
-                                                                    activeTab = "Discussions"
-                                                                    contactsOpen = false
-                                                                    activeConversationId = conversationId
-                                                                    activeConversationType = "direct"
-                                                                    activeConversationCalleeUserId = senderId
-                                                                    activeConversationTitle = senderName
-                                                                    conversationMessages = emptyList()
-                                                                    conversationError = ""
-                                                                    activePage = "Conversation"
-                                                                    messageRefresh++
-                                                                    onPrivateAccessRequestNotificationHandled()
-                                                                } catch (error: Exception) {
-                                                                    pendingAccessError = error.message
-                                                                        ?: "Impossible d'accepter la demande."
-                                                                } finally {
-                                                                    respondingAccessRequestId = ""
-                                                                }
-                                                            }
-                                                        },
-                                                        enabled = respondingAccessRequestId.isBlank(),
-                                                        modifier = Modifier.weight(1f),
-                                                        colors = ButtonDefaults.buttonColors(
-                                                            containerColor = privateGreen
-                                                        )
-                                                    ) {
-                                                        Text("Accepter", color = Color.White)
-                                                    }
-
-                                                    Button(
-                                                        onClick = {
-                                                            privateScope.launch {
-                                                                respondingAccessRequestId = requestId
-                                                                pendingAccessError = ""
-                                                                pendingAccessFeedback = ""
-                                                                try {
-                                                                    val result = privateRpc(
-                                                                        "private_respond_direct_access",
-                                                                        JSONObject()
-                                                                            .put("p_session_token", sessionToken)
-                                                                            .put("p_request_id", requestId)
-                                                                            .put("p_accept", false)
-                                                                    )
-                                                                    if (!result.optBoolean("success", false)) {
-                                                                        throw IllegalStateException(
-                                                                            result.optString(
-                                                                                "message",
-                                                                                "Impossible de refuser cette demande."
-                                                                            )
-                                                                        )
-                                                                    }
-
-                                                                    pendingAccessRequests =
-                                                                        pendingAccessRequests.filterNot {
-                                                                            it.optString("request_id") == requestId
-                                                                        }
-                                                                    pendingAccessFeedback =
-                                                                        "Demande refusée. Le demandeur sera averti."
-                                                                    pendingAccessRefresh++
-                                                                } catch (error: Exception) {
-                                                                    pendingAccessError = error.message
-                                                                        ?: "Impossible de refuser la demande."
-                                                                } finally {
-                                                                    respondingAccessRequestId = ""
-                                                                }
-                                                            }
-                                                        },
-                                                        enabled = respondingAccessRequestId.isBlank(),
-                                                        modifier = Modifier.weight(1f),
-                                                        colors = ButtonDefaults.buttonColors(
-                                                            containerColor = Color(0xFFB3261E)
-                                                        )
-                                                    ) {
-                                                        Text("Refuser", color = Color.White)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            if (!discussionsLoading &&
-                                discussionsError.isBlank() &&
-                                discussions.isEmpty() &&
-                                pendingAccessRequests.isEmpty() &&
-                                receivedGroupInvitations.isEmpty() &&
-                                !pendingAccessLoading &&
-                                !groupInvitationsLoading) {
-                                item {
-                                    Text(
-                                        "Aucune discussion privée pour le moment.",
-                                        color = Color.Gray,
-                                        modifier = Modifier.padding(vertical = 24.dp)
-                                    )
-                                }
-                            }
-
-                            items(
-                                items = discussions,
-                                key = { it.optString("conversation_id") }
-                            ) { discussion ->
-                                PrivateDiscussionItem(
-                                    discussion = discussion,
-                                    profilePhotos = privateProfilePhotos,
-                                    privateGreen = privateGreen,
-                                    onLongPress = { selected ->
-                                        selectedDiscussionForAction = JSONObject(selected.toString())
-                                        discussionActionFeedback = ""
-                                        discussionActionDialog = true
-                                    },
-                                    onOpen = { conversationId, conversationType, calleeUserId, title ->
+                        PrivateDiscussionsTabPage(
+                            clientName = clientName,
+                            privateGreen = privateGreen,
+                            discussionsLoading = discussionsLoading,
+                            discussionsError = discussionsError,
+                            groupInvitationsLoading = groupInvitationsLoading,
+                            groupInvitationsError = groupInvitationsError,
+                            groupInvitationsFeedback = groupInvitationsFeedback,
+                            receivedGroupInvitations = receivedGroupInvitations,
+                            respondingGroupInvitationId = respondingGroupInvitationId,
+                            pendingAccessLoading = pendingAccessLoading,
+                            pendingAccessError = pendingAccessError,
+                            pendingAccessFeedback = pendingAccessFeedback,
+                            pendingAccessRequests = pendingAccessRequests,
+                            respondingAccessRequestId = respondingAccessRequestId,
+                            discussions = discussions,
+                            privateProfilePhotos = privateProfilePhotos,
+                            onAcceptGroupInvitation = { invitation ->
+                                val invitationId = invitation.optString("invitation_id")
+                                val groupName = invitation.optString("group_name").ifBlank { "Groupe privé" }
+                                privateScope.launch {
+                                    respondingGroupInvitationId = invitationId
+                                    groupInvitationsError = ""
+                                    groupInvitationsFeedback = ""
+                                    try {
+                                        val result = privateRpc("private_respond_group_invitation", JSONObject().put("p_session_token", sessionToken).put("p_invitation_id", invitationId).put("p_accept", true))
+                                        if (!result.optBoolean("success", false) || result.optString("status") != "accepted") throw IllegalStateException(result.optString("message", "Impossible d’accepter cette invitation."))
+                                        val conversationId = result.optString("conversation_id")
+                                        if (conversationId.isBlank()) throw IllegalStateException("Le groupe accepté est introuvable.")
+                                        receivedGroupInvitations = receivedGroupInvitations.filterNot { it.optString("invitation_id") == invitationId }
+                                        discussionsRefresh++
+                                        activeTab = "Discussions"
+                                        contactsOpen = false
                                         activeConversationId = conversationId
-                                        activeConversationType = conversationType
-                                        activeConversationCalleeUserId = calleeUserId
-                                        activeConversationTitle = title
-                                        activePage = "Conversation"
+                                        activeConversationType = "group"
+                                        activeConversationCalleeUserId = ""
+                                        activeConversationTitle = result.optString("group_name").ifBlank { groupName }
                                         conversationMessages = emptyList()
                                         conversationError = ""
+                                        activePage = "Conversation"
                                         messageRefresh++
-                                    }
-                                )
+                                    } catch (error: Exception) {
+                                        groupInvitationsError = error.message ?: "Impossible d’accepter l’invitation."
+                                    } finally { respondingGroupInvitationId = "" }
+                                }
+                            },
+                            onRejectGroupInvitation = { invitation ->
+                                val invitationId = invitation.optString("invitation_id")
+                                privateScope.launch {
+                                    respondingGroupInvitationId = invitationId
+                                    groupInvitationsError = ""
+                                    groupInvitationsFeedback = ""
+                                    try {
+                                        val result = privateRpc("private_respond_group_invitation", JSONObject().put("p_session_token", sessionToken).put("p_invitation_id", invitationId).put("p_accept", false))
+                                        if (!result.optBoolean("success", false) || result.optString("status") != "rejected") throw IllegalStateException(result.optString("message", "Impossible de refuser cette invitation."))
+                                        receivedGroupInvitations = receivedGroupInvitations.filterNot { it.optString("invitation_id") == invitationId }
+                                        groupInvitationsFeedback = "Invitation refusée."
+                                        groupInvitationsRefresh++
+                                    } catch (error: Exception) {
+                                        groupInvitationsError = error.message ?: "Impossible de refuser l’invitation."
+                                    } finally { respondingGroupInvitationId = "" }
+                                }
+                            },
+                            onAcceptAccessRequest = { request ->
+                                val requestId = request.optString("request_id")
+                                val senderId = request.optString("sender_user_id")
+                                val senderName = request.optString("sender_name").ifBlank { "Un contact" }
+                                privateScope.launch {
+                                    respondingAccessRequestId = requestId
+                                    pendingAccessError = ""
+                                    pendingAccessFeedback = ""
+                                    try {
+                                        val result = privateRpc("private_respond_direct_access", JSONObject().put("p_session_token", sessionToken).put("p_request_id", requestId).put("p_accept", true))
+                                        if (!result.optBoolean("success", false) || result.optString("status") != "accepted") throw IllegalStateException(result.optString("message", "Impossible d’accepter cette demande."))
+                                        val conversationId = result.optString("conversation_id")
+                                        if (conversationId.isBlank()) throw IllegalStateException("La conversation n’a pas été créée.")
+                                        pendingAccessRequests = pendingAccessRequests.filterNot { it.optString("request_id") == requestId }
+                                        discussionsRefresh++
+                                        activeTab = "Discussions"
+                                        contactsOpen = false
+                                        activeConversationId = conversationId
+                                        activeConversationType = "direct"
+                                        activeConversationCalleeUserId = senderId
+                                        activeConversationTitle = senderName
+                                        conversationMessages = emptyList()
+                                        conversationError = ""
+                                        activePage = "Conversation"
+                                        messageRefresh++
+                                        onPrivateAccessRequestNotificationHandled()
+                                    } catch (error: Exception) {
+                                        pendingAccessError = error.message ?: "Impossible d’accepter la demande."
+                                    } finally { respondingAccessRequestId = "" }
+                                }
+                            },
+                            onRejectAccessRequest = { request ->
+                                val requestId = request.optString("request_id")
+                                privateScope.launch {
+                                    respondingAccessRequestId = requestId
+                                    pendingAccessError = ""
+                                    pendingAccessFeedback = ""
+                                    try {
+                                        val result = privateRpc("private_respond_direct_access", JSONObject().put("p_session_token", sessionToken).put("p_request_id", requestId).put("p_accept", false))
+                                        if (!result.optBoolean("success", false)) throw IllegalStateException(result.optString("message", "Impossible de refuser cette demande."))
+                                        pendingAccessRequests = pendingAccessRequests.filterNot { it.optString("request_id") == requestId }
+                                        pendingAccessFeedback = "Demande refusée. Le demandeur sera averti."
+                                        pendingAccessRefresh++
+                                    } catch (error: Exception) {
+                                        pendingAccessError = error.message ?: "Impossible de refuser la demande."
+                                    } finally { respondingAccessRequestId = "" }
+                                }
+                            },
+                            onDiscussionLongPress = { selected ->
+                                selectedDiscussionForAction = JSONObject(selected.toString())
+                                discussionActionFeedback = ""
+                                discussionActionDialog = true
+                            },
+                            onDiscussionOpen = { conversationId, conversationType, calleeUserId, title ->
+                                activeConversationId = conversationId
+                                activeConversationType = conversationType
+                                activeConversationCalleeUserId = calleeUserId
+                                activeConversationTitle = title
+                                activePage = "Conversation"
+                                conversationMessages = emptyList()
+                                conversationError = ""
+                                messageRefresh++
                             }
-                        }
+                        )
                     }
 
                     activeTab == "Groupe" -> {
@@ -29820,6 +29476,147 @@ private fun PrivateStatusesTabPage(
                                 confirmButton = { TextButton(onClick = { statusViewer = null; statusViewerBitmap = null }) { Text("Fermer") } }
                             )
                     }
+}
+
+
+@Composable
+private fun PrivateDiscussionsTabPage(
+    clientName: String,
+    privateGreen: Color,
+    discussionsLoading: Boolean,
+    discussionsError: String,
+    groupInvitationsLoading: Boolean,
+    groupInvitationsError: String,
+    groupInvitationsFeedback: String,
+    receivedGroupInvitations: List<JSONObject>,
+    respondingGroupInvitationId: String,
+    pendingAccessLoading: Boolean,
+    pendingAccessError: String,
+    pendingAccessFeedback: String,
+    pendingAccessRequests: List<JSONObject>,
+    respondingAccessRequestId: String,
+    discussions: List<JSONObject>,
+    privateProfilePhotos: Map<String, android.graphics.Bitmap>,
+    onAcceptGroupInvitation: (JSONObject) -> Unit,
+    onRejectGroupInvitation: (JSONObject) -> Unit,
+    onAcceptAccessRequest: (JSONObject) -> Unit,
+    onRejectAccessRequest: (JSONObject) -> Unit,
+    onDiscussionLongPress: (JSONObject) -> Unit,
+    onDiscussionOpen: (String, String, String, String) -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+    ) {
+        item {
+            Text("Bienvenue, $clientName", color = Color.DarkGray, fontWeight = FontWeight.SemiBold)
+            Spacer(modifier = Modifier.height(10.dp))
+            if (discussionsLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = privateGreen)
+            if (discussionsError.isNotBlank()) Text(discussionsError, color = Color(0xFFB3261E), modifier = Modifier.padding(vertical = 12.dp))
+        }
+        if (groupInvitationsLoading) {
+            item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = privateGreen) }
+        }
+        if (groupInvitationsError.isNotBlank()) {
+            item { Text(groupInvitationsError, color = Color(0xFFB3261E), modifier = Modifier.padding(vertical = 8.dp)) }
+        }
+        if (groupInvitationsFeedback.isNotBlank()) {
+            item { Text(groupInvitationsFeedback, color = privateGreen, modifier = Modifier.padding(vertical = 8.dp)) }
+        }
+        if (receivedGroupInvitations.isNotEmpty()) {
+            item {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                        .background(Color(0xFFEAF6EE), RoundedCornerShape(12.dp)).padding(12.dp)
+                ) {
+                    Text("✉️ INVITATIONS DE GROUPE", color = privateGreen, fontWeight = FontWeight.Bold)
+                    Text("Rejoignez un groupe après avoir accepté son invitation.", color = Color.DarkGray, fontSize = 12.sp)
+                    receivedGroupInvitations.forEach { invitation ->
+                        val groupName = invitation.optString("group_name").ifBlank { "Groupe privé" }
+                        val inviterName = invitation.optString("inviter_name").ifBlank { "Un contact" }
+                        Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                            Text(groupName, color = Color.DarkGray, fontWeight = FontWeight.Bold)
+                            Text("$inviterName vous invite à rejoindre ce groupe.", color = Color.DarkGray)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = { onAcceptGroupInvitation(invitation) },
+                                    enabled = respondingGroupInvitationId.isBlank(),
+                                    modifier = Modifier.weight(1f),
+                                    colors = ButtonDefaults.buttonColors(containerColor = privateGreen)
+                                ) { Text("Accepter", color = Color.White) }
+                                Button(
+                                    onClick = { onRejectGroupInvitation(invitation) },
+                                    enabled = respondingGroupInvitationId.isBlank(),
+                                    modifier = Modifier.weight(1f),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E))
+                                ) { Text("Refuser", color = Color.White) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (pendingAccessLoading) {
+            item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = privateGreen) }
+        }
+        if (pendingAccessError.isNotBlank()) {
+            item { Text(pendingAccessError, color = Color(0xFFB3261E), modifier = Modifier.padding(vertical = 8.dp)) }
+        }
+        if (pendingAccessFeedback.isNotBlank()) {
+            item { Text(pendingAccessFeedback, color = privateGreen, modifier = Modifier.padding(vertical = 8.dp)) }
+        }
+        if (pendingAccessRequests.isNotEmpty()) {
+            item {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                        .background(Color(0xFFFFF4E5), RoundedCornerShape(12.dp)).padding(12.dp)
+                ) {
+                    Text("🛑 ALERTE ET DEMANDE D'ACCÈS", color = Color(0xFFB3261E), fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text("TECHNONKJJEAN", color = privateGreen, fontWeight = FontWeight.Bold)
+                    pendingAccessRequests.forEach { request ->
+                        val senderName = request.optString("sender_name").ifBlank { "Un contact" }
+                        Column(modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                            Text("$senderName souhaite discuter avec vous.", color = Color.DarkGray)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = { onAcceptAccessRequest(request) },
+                                    enabled = respondingAccessRequestId.isBlank(),
+                                    modifier = Modifier.weight(1f),
+                                    colors = ButtonDefaults.buttonColors(containerColor = privateGreen)
+                                ) { Text("Accepter", color = Color.White) }
+                                Button(
+                                    onClick = { onRejectAccessRequest(request) },
+                                    enabled = respondingAccessRequestId.isBlank(),
+                                    modifier = Modifier.weight(1f),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E))
+                                ) { Text("Refuser", color = Color.White) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (!discussionsLoading && discussionsError.isBlank() && discussions.isEmpty() &&
+            pendingAccessRequests.isEmpty() && receivedGroupInvitations.isEmpty() &&
+            !pendingAccessLoading && !groupInvitationsLoading
+        ) {
+            item {
+                Text("Aucune discussion privée pour le moment.", color = Color.Gray, modifier = Modifier.padding(vertical = 24.dp))
+            }
+        }
+        items(items = discussions, key = { it.optString("conversation_id") }) { discussion ->
+            PrivateDiscussionItem(
+                discussion = discussion,
+                profilePhotos = privateProfilePhotos,
+                privateGreen = privateGreen,
+                onLongPress = onDiscussionLongPress,
+                onOpen = onDiscussionOpen
+            )
+        }
+    }
 }
 
 @Composable
