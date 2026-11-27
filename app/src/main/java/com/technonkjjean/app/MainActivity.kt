@@ -27144,6 +27144,7 @@ if (activePage == "Conversation") {
                             val res = privateRpc("private_remove_group_member", JSONObject().put("p_session_token", sessionToken).put("p_conversation_id", activeConversationId.orEmpty()).put("p_member_user_id", id))
                             if (!res.optBoolean("success", false)) throw IllegalStateException(res.optString("message", "Retrait impossible."))
                             activeGroupMembers = activeGroupMembers.filterNot { it.optString("user_id") == id }
+                            activeGroupSettings = JSONObject(activeGroupSettings?.toString() ?: "{}").put("member_count", activeGroupMembers.size)
                         } catch (e: Exception) { activeGroupSettingsError = e.message ?: "Retrait impossible." }
                     }
                 },
@@ -27152,6 +27153,12 @@ if (activePage == "Conversation") {
                         try {
                             val res = privateRpc("private_set_group_member_permission", JSONObject().put("p_session_token", sessionToken).put("p_conversation_id", activeConversationId.orEmpty()).put("p_target_user_id", id).put("p_allowed", allowed))
                             if (!res.optBoolean("success", false)) throw IllegalStateException(res.optString("message", "Restriction impossible."))
+                            val refreshed = privateRpc("private_get_group_members", JSONObject()
+                                .put("p_session_token", sessionToken).put("p_conversation_id", activeConversationId.orEmpty()))
+                            val rows = refreshed.optJSONArray("members") ?: JSONArray()
+                            val updatedMembers = mutableListOf<JSONObject>()
+                            for (i in 0 until rows.length()) rows.optJSONObject(i)?.let { updatedMembers.add(JSONObject(it.toString())) }
+                            activeGroupMembers = updatedMembers
                         } catch (e: Exception) { activeGroupSettingsError = e.message ?: "Restriction impossible." }
                     }
                 },
