@@ -30247,13 +30247,15 @@ private fun PrivateGroupProfilePage(
             TextButton(onClick = onBack) { Text("←", color = green, fontSize = 24.sp) }
             Text("INFOS DU GROUPE", color = green, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            if (isAdmin) {
+            val canChangePhoto = isAdmin || settings?.optBoolean("members_can_change_photo", true) == true
+            val canChangeName = isAdmin || settings?.optBoolean("members_can_change_name", true) == true
+            if (isAdmin || canChangePhoto || canChangeName) {
                 Box {
                     TextButton(onClick = { showGroupMenu = true }) { Text("⋮", color = green, fontSize = 24.sp) }
                     DropdownMenu(expanded = showGroupMenu, onDismissRequest = { showGroupMenu = false }) {
-                        DropdownMenuItem(text = { Text("Modifier la photo du groupe") }, onClick = { showGroupMenu = false; onEditPhoto() })
-                        DropdownMenuItem(text = { Text("Modifier le nom du groupe") }, onClick = { showGroupMenu = false; renameValue = name; renameDialog = true })
-                        DropdownMenuItem(text = { Text("Paramètres des autorisations") }, onClick = { showGroupMenu = false; showAdminSettings = !showAdminSettings })
+                        if (canChangePhoto) DropdownMenuItem(text = { Text("Modifier la photo du groupe") }, onClick = { showGroupMenu = false; onEditPhoto() })
+                        if (canChangeName) DropdownMenuItem(text = { Text("Modifier le nom du groupe") }, onClick = { showGroupMenu = false; renameValue = name; renameDialog = true })
+                        if (isAdmin) DropdownMenuItem(text = { Text("Paramètres des autorisations") }, onClick = { showGroupMenu = false; showAdminSettings = !showAdminSettings })
                     }
                 }
             } else if (settings?.optBoolean("members_can_see_permissions", true) == true) {
@@ -30270,16 +30272,16 @@ private fun PrivateGroupProfilePage(
             if (description.isNotBlank()) Text(description, modifier = Modifier.padding(10.dp), textAlign = TextAlign.Center)
             if (loading) CircularProgressIndicator(color = green)
             if (error.isNotBlank()) Text(error, color = Color(0xFFB3261E))
-            if (showAdminSettings && isAdmin) {
+            if (showAdminSettings && (isAdmin || settings?.optBoolean("members_can_see_permissions", true) == true)) {
                 Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
                     Column(Modifier.padding(12.dp)) {
                         Text("PARAMÈTRES DES AUTORISATIONS", color = green, fontWeight = FontWeight.Bold)
-                        Row(verticalAlignment = Alignment.CenterVertically) { Text("Afficher les autorisations aux membres", Modifier.weight(1f)); Switch(visibilityAllowed, { visibilityAllowed = it }) }
-                        Row(verticalAlignment = Alignment.CenterVertically) { Text("Modifier la photo du groupe", Modifier.weight(1f)); Switch(photoAllowed, { photoAllowed = it }) }
-                        Row(verticalAlignment = Alignment.CenterVertically) { Text("Modifier le nom du groupe", Modifier.weight(1f)); Switch(nameAllowed, { nameAllowed = it }) }
-                        Row(verticalAlignment = Alignment.CenterVertically) { Text("Ajouter des membres", Modifier.weight(1f)); Switch(addAllowed, { addAllowed = it }) }
-                        Row(verticalAlignment = Alignment.CenterVertically) { Text("Autoriser messages et appels", Modifier.weight(1f)); Switch(writingAllowed, { writingAllowed = it }) }
-                        Button(onClick = { onSavePermissions(photoAllowed, nameAllowed, addAllowed, visibilityAllowed, writingAllowed) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = green)) { Text("ENREGISTRER") }
+                        Row(verticalAlignment = Alignment.CenterVertically) { Text("Afficher les autorisations aux membres", Modifier.weight(1f)); Switch(visibilityAllowed, { visibilityAllowed = it }, enabled = isAdmin) }
+                        Row(verticalAlignment = Alignment.CenterVertically) { Text("Modifier la photo du groupe", Modifier.weight(1f)); Switch(photoAllowed, { photoAllowed = it }, enabled = isAdmin) }
+                        Row(verticalAlignment = Alignment.CenterVertically) { Text("Modifier le nom du groupe", Modifier.weight(1f)); Switch(nameAllowed, { nameAllowed = it }, enabled = isAdmin) }
+                        Row(verticalAlignment = Alignment.CenterVertically) { Text("Ajouter des membres", Modifier.weight(1f)); Switch(addAllowed, { addAllowed = it }, enabled = isAdmin) }
+                        Row(verticalAlignment = Alignment.CenterVertically) { Text("Autoriser messages et appels", Modifier.weight(1f)); Switch(writingAllowed, { writingAllowed = it }, enabled = isAdmin) }
+                        if (isAdmin) Button(onClick = { onSavePermissions(photoAllowed, nameAllowed, addAllowed, visibilityAllowed, writingAllowed) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = green)) { Text("ENREGISTRER") }
                     }
                 }
             }
