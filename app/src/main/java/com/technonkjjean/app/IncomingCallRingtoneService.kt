@@ -122,7 +122,7 @@ internal class IncomingCallRingtoneService : Service() {
             while (monitorActive && activeCallId == callId) {
                 var connection: HttpURLConnection? = null
                 try {
-                    val rpc = if (group) "private_get_active_group_call" else "get_private_call_status"
+                    val rpc = if (group) "private_get_incoming_group_call_status" else "get_private_call_status"
                     connection = (URL(BuildConfig.SUPABASE_URL.trimEnd('/') + "/rest/v1/rpc/" + rpc)
                         .openConnection() as HttpURLConnection).apply {
                         requestMethod = "POST"
@@ -134,15 +134,14 @@ internal class IncomingCallRingtoneService : Service() {
                         setRequestProperty("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                     }
                     val body = JSONObject().put("p_session_token", token).put("p_call_id", callId)
-                    if (group) body.put("p_conversation_id", conversationId)
                     connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
                     if (connection.responseCode in 200..299) {
                         val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
                         val ended = if (group) {
-                            val call = response.optJSONObject("call")
-                            call == null || call.optString("status") != "active"
+                            response.optString("call_status") != "active" ||
+                                response.optString("participant_status") in setOf("joined", "declined", "left", "rejected")
                         } else {
-                            response.optString("status") in setOf("accepted", "connected", "rejected", "cancelled", "missed", "failed", "ended")
+                            response.optString("status") in setOf("accepted", "connected", "rejected", "cancelled", "missed", "failed", "ended", "declined", "expired")
                         }
                         if (ended) {
                             monitorActive = false
