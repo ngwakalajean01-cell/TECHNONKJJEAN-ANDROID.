@@ -7664,6 +7664,7 @@ private fun VoirPublicationsAccueil(
         }
 
         if (messagingAttachmentPage.isNotBlank()) {
+            BackHandler(enabled = true) { messagingAttachmentPage = "" }
             PrivateAttachmentToolPage(
                 tool = messagingAttachmentPage,
                 friends = messagingFriends.map { friend ->
