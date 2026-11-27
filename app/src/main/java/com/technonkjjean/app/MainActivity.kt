@@ -23648,15 +23648,47 @@ private fun NavigationPriveeAccueil(
             return
         }
 
-        val alreadyAccepted = ajContacts.any {
-            it.optString("user_id") == contactId
+        // Une conversation déjà créée prouve que l'accès a été accepté.
+        val existingConversation = discussions.firstOrNull {
+            it.optString("conversation_type", "direct") == "direct" &&
+                it.optString("other_user_id") == contactId
         }
 
-        if (alreadyAccepted) {
-            privateScope.launch {
-                ajLoading = true
-                ajFeedback = ""
-                try {
+        privateScope.launch {
+            ajLoading = true
+            ajFeedback = ""
+            try {
+                // Toujours actualiser l'état du contact avant de décider
+                // entre le premier message et l'ouverture de la conversation.
+                val contactsResult = privateRpc(
+                    "private_get_contacts",
+                    JSONObject().put("p_session_token", sessionToken)
+                )
+                if (!contactsResult.optBoolean("success", false)) {
+                    throw IllegalStateException(
+                        contactsResult.optString(
+                            "message",
+                            "Impossible de vérifier l'acceptation de cette invitation."
+                        )
+                    )
+                }
+
+                val rows = contactsResult.optJSONArray("contacts") ?: JSONArray()
+                val refreshedContacts = mutableListOf<JSONObject>()
+                for (index in 0 until rows.length()) {
+                    rows.optJSONObject(index)?.let {
+                        refreshedContacts.add(JSONObject(it.toString()))
+                    }
+                }
+                ajContacts = refreshedContacts
+                saveAjJsonCache("contacts", refreshedContacts)
+                refreshAjVisiblePhoneContacts()
+
+                val alreadyAccepted = refreshedContacts.any {
+                    it.optString("user_id") == contactId
+                }
+
+                if (alreadyAccepted || existingConversation != null) {
                     val result = privateRpc(
                         "private_create_direct_conversation",
                         JSONObject()
@@ -23671,6 +23703,7 @@ private fun NavigationPriveeAccueil(
                     }
 
                     val conversationId = result.optString("conversation_id")
+                        .ifBlank { existingConversation?.optString("conversation_id").orEmpty() }
                     if (conversationId.isBlank()) {
                         throw IllegalStateException("Identifiant de conversation manquant.")
                     }
@@ -23685,18 +23718,19 @@ private fun NavigationPriveeAccueil(
                     contactsOpen = false
                     ajScreen = "list"
                     discussionsRefresh++
-                } catch (e: Exception) {
-                    ajFeedback = e.message ?: "Impossible d'ouvrir cette conversation."
-                } finally {
-                    ajLoading = false
+                } else {
+                    // La demande n'a pas encore été acceptée : afficher le premier message.
+                    ajFirstMessageContact = contact
+                    ajFirstMessageDraft = ""
+                    ajFirstMessageSending = false
+                    ajFeedback = ""
+                    ajScreen = "first_message"
                 }
+            } catch (e: Exception) {
+                ajFeedback = e.message ?: "Impossible d'ouvrir cette discussion."
+            } finally {
+                ajLoading = false
             }
-        } else {
-            ajFirstMessageContact = contact
-            ajFirstMessageDraft = ""
-            ajFirstMessageSending = false
-            ajFeedback = ""
-            ajScreen = "first_message"
         }
     }
 
