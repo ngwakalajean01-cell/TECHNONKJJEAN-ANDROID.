@@ -23942,12 +23942,17 @@ private fun NavigationPriveeAccueil(
             activeGroupCandidatesLoading = true
             activeGroupCandidatesError = ""
             try {
-                val response = privateRpc("private_get_group_candidates", JSONObject()
-                    .put("p_session_token", sessionToken).put("p_query", "").put("p_limit", 500).put("p_offset", 0))
-                if (!response.optBoolean("success", false)) throw IllegalStateException(response.optString("message", "Chargement des contacts impossible."))
-                val rows = response.optJSONArray("candidates") ?: JSONArray()
                 val loaded = mutableListOf<JSONObject>()
-                for (i in 0 until rows.length()) rows.optJSONObject(i)?.let { loaded.add(JSONObject(it.toString())) }
+                var offset = 0
+                while (true) {
+                    val response = privateRpc("private_get_group_candidates", JSONObject()
+                        .put("p_session_token", sessionToken).put("p_query", "").put("p_limit", 500).put("p_offset", offset))
+                    if (!response.optBoolean("success", false)) throw IllegalStateException(response.optString("message", "Chargement des contacts impossible."))
+                    val rows = response.optJSONArray("candidates") ?: JSONArray()
+                    for (i in 0 until rows.length()) rows.optJSONObject(i)?.let { loaded.add(JSONObject(it.toString())) }
+                    if (rows.length() < 500) break
+                    offset += rows.length()
+                }
                 activeGroupCandidates = loaded
             } catch (e: Exception) { activeGroupCandidatesError = e.message ?: "Chargement des contacts impossible." }
             finally { activeGroupCandidatesLoading = false }
@@ -27060,6 +27065,8 @@ if (activePage == "Conversation") {
                 settings = activeGroupSettings,
                 members = activeGroupMembers,
                 candidates = activeGroupCandidates,
+                candidatesLoading = activeGroupCandidatesLoading,
+                candidatesError = activeGroupCandidatesError,
                 sharedMedia = conversationMessages.filter { it.optString("attachment_url").isNotBlank() },
                 ownUserId = prefs.getString(USER_ID, "").orEmpty(),
                 ownLabel = activeGroupOwnLabel,
@@ -30295,8 +30302,8 @@ private fun PrivateConversationComposer(
 private fun PrivateGroupProfilePage(
     name: String, photo: android.graphics.Bitmap?, description: String, memberCount: Int,
     loading: Boolean, error: String, green: Color, settings: JSONObject?,
-    members: List<JSONObject>, candidates: List<JSONObject>, sharedMedia: List<JSONObject>,
-    ownUserId: String, ownLabel: String, onSaveOwnLabel: (String) -> Unit,
+    members: List<JSONObject>, candidates: List<JSONObject>, candidatesLoading: Boolean, candidatesError: String,
+    sharedMedia: List<JSONObject>, ownUserId: String, ownLabel: String, onSaveOwnLabel: (String) -> Unit,
     onOpenMedia: (String) -> Unit,
     onSaveContact: (String, String) -> Unit,
     mediaVisible: Boolean, onMediaVisibleChange: (Boolean) -> Unit,
@@ -30519,7 +30526,9 @@ private fun PrivateGroupProfilePage(
             title = { Text("Ajouter des membres") },
             text = {
                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                    if (available.isEmpty()) Text("Aucun contact disponible à ajouter.")
+                    if (candidatesLoading) Text("Chargement des contacts inscrits…")
+                    else if (candidatesError.isNotBlank()) Text(candidatesError, color = Color(0xFFB3261E))
+                    else if (available.isEmpty()) Text("Aucun contact disponible à ajouter.")
                     available.forEach { candidate ->
                         val id = candidate.optString("user_id")
                         Row(Modifier.fillMaxWidth().clickable { selectedCandidateIds = if (id in selectedCandidateIds) selectedCandidateIds - id else selectedCandidateIds + id }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
