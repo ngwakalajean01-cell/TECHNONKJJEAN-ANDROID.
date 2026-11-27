@@ -1,5 +1,11 @@
 package com.technonkjjean.app
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.location.LocationManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -51,6 +58,40 @@ fun PrivateAttachmentToolPage(
     var eventPlace by remember(tool) { mutableStateOf("") }
     var eventDetails by remember(tool) { mutableStateOf("") }
     var locationText by remember(tool) { mutableStateOf("") }
+    var locationStatus by remember(tool) { mutableStateOf("") }
+    val context = LocalContext.current
+    fun shareCurrentLocation() {
+        try {
+            val manager = context.getSystemService(android.content.Context.LOCATION_SERVICE) as LocationManager
+            val provider = when {
+                manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
+                manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
+                else -> null
+            }
+            if (provider == null) { locationStatus = "Activez le GPS ou le réseau de localisation Android."; return }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                manager.getCurrentLocation(provider, null, context.mainExecutor) { location ->
+                    if (location == null) locationStatus = "Position indisponible. Vous pouvez saisir une adresse ci-dessous."
+                    else onSendText("📍 MA POSITION ACTUELLE\\nhttps://maps.google.com/?q=" + location.latitude + "," + location.longitude)
+                }
+            } else {
+                val location = manager.getLastKnownLocation(provider)
+                if (location == null) locationStatus = "Position récente indisponible. Saisissez une adresse ci-dessous."
+                else onSendText("📍 DERNIÈRE POSITION DISPONIBLE\\nhttps://maps.google.com/?q=" + location.latitude + "," + location.longitude)
+            }
+        } catch (_: SecurityException) { locationStatus = "Autorisation de localisation refusée." }
+        catch (_: Exception) { locationStatus = "Impossible de récupérer la position." }
+    }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (result[Manifest.permission.ACCESS_FINE_LOCATION] == true || result[Manifest.permission.ACCESS_COARSE_LOCATION] == true) shareCurrentLocation()
+        else locationStatus = "Autorisez la localisation pour partager votre position GPS."
+    }
+    fun requestCurrentLocation() {
+        val fine = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (fine || coarse) shareCurrentLocation()
+        else locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+    }
 
     val title = when (tool) {
         "gif" -> "GIF"
@@ -132,10 +173,14 @@ fun PrivateAttachmentToolPage(
                 }
             }
             "location" -> {
-                Text("Saisissez une adresse, un lieu ou collez un lien Google Maps à partager.")
-                OutlinedTextField(locationText, { locationText = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Adresse ou lien de position") }, minLines = 2)
+                Text("Partagez votre position GPS actuelle ou saisissez une adresse / un lien Google Maps.")
+                Button(onClick = { requestCurrentLocation() }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = blue)) {
+                    Text("UTILISER MA POSITION ACTUELLE")
+                }
+                if (locationStatus.isNotBlank()) Text(locationStatus, color = Color.DarkGray, fontSize = 12.sp)
+                OutlinedTextField(locationText, { locationText = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Adresse ou lien de position (facultatif)") }, minLines = 2)
                 Button(onClick = { onSendText("📍 POSITION PARTAGÉE\n" + locationText.trim()) }, modifier = Modifier.fillMaxWidth(), enabled = locationText.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = blue)) {
-                    Text("ENVOYER LA POSITION")
+                    Text("ENVOYER L’ADRESSE")
                 }
             }
         }
