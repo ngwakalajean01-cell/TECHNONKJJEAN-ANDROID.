@@ -23507,6 +23507,9 @@ private fun NavigationPriveeAccueil(
     var activeGroupOwnLabel by remember(activeConversationId) {
         mutableStateOf(prefs.getString("private_group_label_${activeConversationId.orEmpty()}", "").orEmpty())
     }
+    var activeGroupMediaVisible by remember(activeConversationId) {
+        mutableStateOf(prefs.getBoolean("private_group_media_visible_${activeConversationId.orEmpty()}", true))
+    }
 
     val conversationMessagesState = remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var conversationMessages by conversationMessagesState
@@ -27082,6 +27085,11 @@ if (activePage == "Conversation") {
                         privateContext.startActivity(intent)
                     }.onFailure { activeGroupSettingsError = "Impossible d’ouvrir l’ajout de contact." }
                 },
+                mediaVisible = activeGroupMediaVisible,
+                onMediaVisibleChange = { visible ->
+                    activeGroupMediaVisible = visible
+                    prefs.edit().putBoolean("private_group_media_visible_${activeConversationId.orEmpty()}", visible).apply()
+                },
                 isAdmin = activeGroupIsAdmin,
                 onRename = { newName ->
                     privateScope.launch {
@@ -30276,6 +30284,7 @@ private fun PrivateGroupProfilePage(
     ownUserId: String, ownLabel: String, onSaveOwnLabel: (String) -> Unit,
     onOpenMedia: (String) -> Unit,
     onSaveContact: (String, String) -> Unit,
+    mediaVisible: Boolean, onMediaVisibleChange: (Boolean) -> Unit,
     isAdmin: Boolean, onBack: () -> Unit,
     onRename: (String) -> Unit, onAddMembers: (List<String>) -> Unit, onEditPhoto: () -> Unit,
     onSavePermissions: (Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit,
@@ -30387,7 +30396,13 @@ private fun PrivateGroupProfilePage(
                 }
                 "Médias" -> Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text("Photos, vidéos et documents partagés", fontWeight = FontWeight.Bold)
-                    if (sharedMedia.isEmpty()) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Afficher dans la galerie du groupe", Modifier.weight(1f), fontSize = 13.sp)
+                        Switch(checked = mediaVisible, onCheckedChange = onMediaVisibleChange)
+                    }
+                    if (!mediaVisible) {
+                        Text("Les médias sont masqués dans cette galerie sur cet appareil.", color = Color.Gray)
+                    } else if (sharedMedia.isEmpty()) {
                         Text("Aucun média partagé dans cette conversation.", color = Color.Gray, modifier = Modifier.padding(top = 12.dp))
                     } else {
                         sharedMedia.forEach { item ->
