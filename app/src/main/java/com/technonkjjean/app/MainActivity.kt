@@ -27932,7 +27932,7 @@ if (activePage == "Conversation") {
                                                     "private_search_contacts",
                                                     JSONObject()
                                                         .put("p_session_token", sessionToken)
-                                                        .put("p_query", entered)
+                                                        .put("p_query", wanted)
                                                 )
                                                 val rows = search.optJSONArray("contacts") ?: JSONArray()
                                                 var found: JSONObject? = null
@@ -27955,7 +27955,7 @@ if (activePage == "Conversation") {
                                                     val invitation = "Bonjour ! Je vous invite à rejoindre TECHNONKJJEAN. Créez votre compte dans l’application afin que nous puissions discuter en privé. — $clientName"
                                                     val smsIntent = Intent(
                                                         Intent.ACTION_SENDTO,
-                                                        Uri.parse("smsto:${Uri.encode(smsNumber)}")
+                                                        Uri.parse("smsto:$smsNumber")
                                                     ).apply {
                                                         putExtra("sms_body", invitation)
                                                     }
