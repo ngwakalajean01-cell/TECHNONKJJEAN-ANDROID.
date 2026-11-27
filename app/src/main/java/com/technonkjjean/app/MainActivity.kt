@@ -27199,7 +27199,7 @@ if (activePage == "Conversation") {
                                 .put("p_reason", reason)
                                 .put("p_details", details))
                             if (!res.optBoolean("success", false)) throw IllegalStateException(res.optString("message", "Signalement impossible."))
-                            activeGroupSettingsError = "Signalement transmis aux administrateurs de la plateforme."
+                            Toast.makeText(privateContext, "Signalement transmis aux administrateurs de la plateforme.", Toast.LENGTH_LONG).show()
                         } catch (e: Exception) {
                             activeGroupSettingsError = e.message ?: "Signalement impossible."
                         }
