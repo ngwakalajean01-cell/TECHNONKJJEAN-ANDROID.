@@ -7728,6 +7728,7 @@ private fun VoirPublicationsAccueil(
                     messagingAttachmentPage = ""
                     photoFilePicker.launch(arrayOf("image/gif"))
                 }
+            )
         } else if (messagingSection == "conversation") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
