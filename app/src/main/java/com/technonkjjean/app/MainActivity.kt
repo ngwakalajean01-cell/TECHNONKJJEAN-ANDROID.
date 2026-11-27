@@ -25331,6 +25331,67 @@ val privateAudioPermission = rememberLauncherForActivityResult(
 
         if (
             conversationId != null &&
+            activeConversationType == "group"
+        ) {
+            // Charger d'abord la copie locale pour garder la photo visible hors connexion.
+            val groupPhotoCacheFile = java.io.File(
+                privateContext.filesDir,
+                "private_group_photo_$conversationId.jpg"
+            )
+            if (groupPhotoCacheFile.exists()) {
+                activeConversationPhotoBitmap = runCatching {
+                    android.graphics.BitmapFactory.decodeFile(groupPhotoCacheFile.absolutePath)
+                }.getOrNull()
+            }
+
+            if (sessionToken.isNotBlank()) {
+                try {
+                    val response = httpClient.post(
+                        "${BuildConfig.SUPABASE_URL.trimEnd('/')}/functions/v1/private-group-media"
+                    ) {
+                        headers {
+                            append("apikey", BuildConfig.SUPABASE_KEY)
+                            append("Authorization", "Bearer $sessionToken")
+                        }
+                        contentType(ContentType.Application.Json)
+                        setBody(
+                            JSONObject()
+                                .put("action", "get")
+                                .put("conversation_id", conversationId)
+                                .toString()
+                        )
+                    }
+
+                    if (response.status.value in 200..299) {
+                        val result = JSONObject(response.body<String>())
+                        val photoUrl = result.optString("photo_url", "")
+                        if (result.optBoolean("success", false)) {
+                            if (photoUrl.isBlank()) {
+                                runCatching { groupPhotoCacheFile.delete() }
+                                activeConversationPhotoBitmap = null
+                            } else {
+                                val photoResponse = httpClient.get(photoUrl)
+                                if (photoResponse.status.value in 200..299) {
+                                    val bytes = photoResponse.body<ByteArray>()
+                                    if (bytes.isNotEmpty()) {
+                                        withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                            groupPhotoCacheFile.writeBytes(bytes)
+                                        }
+                                        activeConversationPhotoBitmap =
+                                            android.graphics.BitmapFactory.decodeByteArray(
+                                                bytes, 0, bytes.size
+                                            )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } catch (_: Exception) {
+                    // Garder la copie locale si le réseau ou le lien temporaire échoue.
+                }
+            }
+        } else if (
+            conversationId != null &&
             activeConversationType == "direct"
         ) {
             // Charger d'abord la copie locale : la photo reste visible hors connexion.
@@ -26438,7 +26499,8 @@ privateCallStatus = "ringing"
                 privateContactConfirmAction = ""
                 activePage = "PrivateContactProfile"
             }
-            activePage == "PrivateContactProfile" -> {
+            activePage == "PrivateContactProfile" ||
+                activePage == "PrivateGroupProfile" -> {
                 activePage = "Conversation"
             }
             activePage == "Conversation" -> {
@@ -26488,6 +26550,8 @@ privateCallStatus = "ringing"
                                 privateContactFeedback = ""
                                 privateContactConfirmAction = ""
                                 activePage = "PrivateContactProfile"
+                            } else if (activeConversationType == "group") {
+                                activePage = "PrivateGroupProfile"
                             }
                         },
                         onCall = { type -> requestPrivateCall(type) },
@@ -26830,6 +26894,18 @@ privateCallStatus = "ringing"
 
 if (activePage == "Conversation") {
             RenderPrivateConversationScreen()
+} else if (activePage == "PrivateGroupProfile") {
+            PrivateGroupProfilePage(
+                name = activeConversationTitle,
+                photo = activeConversationPhotoBitmap,
+                description = activeGroupSettings?.optString("description").orEmpty(),
+                memberCount = activeGroupSettings?.optInt("member_count", activeGroupMembers.size)
+                    ?: activeGroupMembers.size,
+                loading = activeGroupSettingsLoading,
+                error = activeGroupSettingsError,
+                green = privateGreen,
+                onBack = { activePage = "Conversation" }
+            )
 } else if (activePage == "PrivateContactProfile") {
             val contactProfile = (ajContacts + ajAllAccounts).firstOrNull {
                 it.optString("user_id") == activeConversationCalleeUserId
@@ -29864,6 +29940,116 @@ private fun PrivateConversationComposer(
                 }
             }
         
+    }
+}
+
+@Composable
+private fun PrivateGroupProfilePage(
+    name: String,
+    photo: android.graphics.Bitmap?,
+    description: String,
+    memberCount: Int,
+    loading: Boolean,
+    error: String,
+    green: Color,
+    onBack: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack) {
+                Text("←", color = green, fontSize = 24.sp)
+            }
+            Text(
+                "FICHE DU GROUPE",
+                color = green,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(148.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0xFFE8F5E9)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (photo != null && !photo.isRecycled) {
+                    Image(
+                        bitmap = photo.asImageBitmap(),
+                        contentDescription = "Photo du groupe",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Text("👥", fontSize = 64.sp)
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
+            Text(
+                name.ifBlank { "Groupe" },
+                color = Color(0xFF202124),
+                fontSize = 23.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "$memberCount membre(s)",
+                color = Color(0xFF5F6368),
+                fontSize = 14.sp
+            )
+
+            Spacer(Modifier.height(22.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xFFF5F7F5))
+                    .padding(16.dp)
+            ) {
+                Text(
+                    "Description du groupe",
+                    color = green,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    description.ifBlank { "Aucune description pour le moment." },
+                    color = Color(0xFF303030),
+                    fontSize = 14.sp
+                )
+            }
+
+            if (loading) {
+                Spacer(Modifier.height(16.dp))
+                CircularProgressIndicator(color = green)
+                Text("Chargement des informations…", color = Color.Gray)
+            }
+            if (error.isNotBlank()) {
+                Spacer(Modifier.height(12.dp))
+                Text(error, color = Color(0xFFB3261E), fontSize = 13.sp)
+            }
+        }
     }
 }
 
