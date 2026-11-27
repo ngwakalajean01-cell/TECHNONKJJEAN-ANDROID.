@@ -29693,7 +29693,7 @@ private fun PrivateStatusesTabPage(
                                                 statusViewerBitmap = null
                                                 privateScope.launch {
                                                     runCatching {
-                                                        callPrivateStatusService(JSONObject().put("action", "view").put("status_id", item.optString("id")))
+                                                        privateStatusService(JSONObject().put("action", "view").put("status_id", item.optString("id")))
                                                         if (item.optString("status_kind") == "photo" && item.optString("media_url").isNotBlank()) {
                                                             val response = httpClient.get(item.optString("media_url"))
                                                             val bytes = response.body<ByteArray>()
@@ -29776,7 +29776,7 @@ private fun PrivateStatusesTabPage(
                                     TextButton(enabled = statusDraft.isNotBlank(), onClick = {
                                         privateScope.launch {
                                             try {
-                                                callPrivateStatusService(JSONObject().put("action", "publish_text").put("text_content", statusDraft.trim())
+                                                privateStatusService(JSONObject().put("action", "publish_text").put("text_content", statusDraft.trim())
                                                     .put("background_color", String.format("#%06X", 0xFFFFFF and statusBackground.toArgb()))
                                                     .put("font_style", statusComposerFont))
                                                 statusDraft = ""
