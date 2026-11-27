@@ -30437,6 +30437,12 @@ private fun PrivateGroupProfilePage(
                         Text("Afficher dans la galerie du groupe", Modifier.weight(1f), fontSize = 13.sp)
                         Switch(checked = mediaVisible, onCheckedChange = onMediaVisibleChange)
                     }
+                    Text(
+                        "Confidentialité : l’accès aux messages est réservé aux membres actifs du groupe. Le chiffrement de bout en bout n’est pas encore activé.",
+                        color = Color.Gray,
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
                     if (!mediaVisible) {
                         Text("Les médias sont masqués dans cette galerie sur cet appareil.", color = Color.Gray)
                     } else if (sharedMedia.isEmpty()) {
