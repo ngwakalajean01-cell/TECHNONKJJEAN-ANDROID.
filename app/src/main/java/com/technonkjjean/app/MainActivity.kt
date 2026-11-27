@@ -23592,6 +23592,60 @@ private fun NavigationPriveeAccueil(
     val clientName = prefs.getString(FULL_NAME, "")?.ifBlank { "Mon profil" } ?: "Mon profil"
 
     val privateContext = LocalContext.current
+    val groupPhotoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            privateScope.launch {
+                try {
+                    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    privateContext.contentResolver.openInputStream(uri)?.use {
+                        android.graphics.BitmapFactory.decodeStream(it, null, bounds)
+                    }
+                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IllegalStateException("Image illisible.")
+                    var sample = 1
+                    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1600) sample *= 2
+                    val options = android.graphics.BitmapFactory.Options().apply {
+                        inSampleSize = sample
+                        inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
+                    }
+                    val bitmap = privateContext.contentResolver.openInputStream(uri)?.use {
+                        android.graphics.BitmapFactory.decodeStream(it, null, options)
+                    } ?: throw IllegalStateException("Impossible de lire cette photo.")
+                    val output = java.io.ByteArrayOutputStream()
+                    bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, output)
+                    val bytes = output.toByteArray()
+                    if (bytes.size > 3 * 1024 * 1024) throw IllegalStateException("La photo dépasse la limite de 3 Mo.")
+                    val conversationId = activeConversationId.orEmpty()
+                    if (conversationId.isBlank() || sessionToken.isBlank()) throw IllegalStateException("Session ou groupe indisponible.")
+                    val response = httpClient.post("${BuildConfig.SUPABASE_URL.trimEnd('/')}/functions/v1/private-group-media") {
+                        headers {
+                            append("apikey", BuildConfig.SUPABASE_KEY)
+                            append("Authorization", "Bearer $sessionToken")
+                        }
+                        contentType(ContentType.Application.Json)
+                        setBody(JSONObject()
+                            .put("action", "upload")
+                            .put("conversation_id", conversationId)
+                            .put("image_base64", android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP))
+                            .toString())
+                    }
+                    val result = JSONObject(response.body<String>())
+                    if (response.status.value !in 200..299 || !result.optBoolean("success", false)) {
+                        throw IllegalStateException(result.optString("error", "Enregistrement de la photo impossible."))
+                    }
+                    val cache = java.io.File(privateContext.filesDir, "private_group_photo_$conversationId.jpg")
+                    cache.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) }
+                    activeConversationPhotoBitmap = bitmap
+                    activeGroupSettings = JSONObject(activeGroupSettings?.toString() ?: "{}")
+                        .put("group_image_path", result.optString("group_image_path"))
+                    activeGroupSettingsError = ""
+                } catch (e: Exception) {
+                    activeGroupSettingsError = e.message ?: "Impossible de modifier la photo du groupe."
+                }
+            }
+        }
+    }
     val ajCacheOwner = prefs.getString(USER_ID, "").orEmpty().ifBlank { "local" }
 
     fun loadAjJsonCache(cacheName: String): List<JSONObject> {
@@ -27013,7 +27067,7 @@ if (activePage == "Conversation") {
                         } catch (e: Exception) { activeGroupSettingsError = e.message ?: "Actualisation des membres impossible." }
                     }
                 },
-                onEditPhoto = { activeGroupSettingsError = "Sélection de photo à raccorder." },
+                onEditPhoto = { groupPhotoPicker.launch("image/*") },
                 onBack = { activePage = "Conversation" },
                 onSavePermissions = { p, n, ad, v, w ->
                     privateScope.launch {
