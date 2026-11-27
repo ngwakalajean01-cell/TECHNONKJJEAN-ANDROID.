@@ -14,6 +14,7 @@ internal class GroupCallWebRtcEngine(
     private val onPeerState:(String,String)->Unit
 ) {
     private data class Peer(val pc:PeerConnection,@Volatile var remoteReady:Boolean=false,val pending:MutableList<IceCandidate> = mutableListOf())
+    private val appContext = context.applicationContext
     private val peers=ConcurrentHashMap<String,Peer>()
     private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val previousAudioMode = audioManager.mode
