@@ -24119,6 +24119,38 @@ private fun NavigationPriveeAccueil(
         acceptPrivateAttachment(uri, "file")
     }
 
+    val privateGifPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        acceptPrivateAttachment(uri, "image")
+    }
+    val privateStickerPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        acceptPrivateAttachment(uri, "image")
+    }
+    val privateContactPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickContact()) { uri ->
+        if (uri != null) {
+            runCatching {
+                var contactName = "Contact"
+                privateContext.contentResolver.query(uri, arrayOf(android.provider.ContactsContract.Contacts.DISPLAY_NAME), null, null, null)?.use {
+                    if (it.moveToFirst()) contactName = it.getString(0) ?: contactName
+                }
+                var contactId = ""
+                privateContext.contentResolver.query(uri, arrayOf(android.provider.ContactsContract.Contacts._ID), null, null, null)?.use {
+                    if (it.moveToFirst()) contactId = it.getString(0).orEmpty()
+                }
+                var phone = ""
+                if (contactId.isNotBlank()) {
+                    privateContext.contentResolver.query(
+                        android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                        arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER),
+                        "${android.provider.ContactsContract.CommonDataKinds.Phone.CONTACT_ID} = ?",
+                        arrayOf(contactId), null
+                    )?.use { if (it.moveToFirst()) phone = it.getString(0).orEmpty() }
+                }
+                messageDraftState.value = "👤 Contact partagé\nNom : $contactName\nTéléphone : $phone"
+                conversationErrorState.value = "Contact prêt à être envoyé. Appuyez sur Envoyer."
+            }.onFailure { conversationErrorState.value = it.message ?: "Impossible de lire ce contact." }
+        }
+    }
+
     var privateNetworkRefresh by remember { mutableIntStateOf(0) }
     var syncingPendingMessages by remember { mutableStateOf(false) }
 
@@ -26289,6 +26321,24 @@ privateCallStatus = "ringing"
                     onPickDocument = { privateDocumentPicker.launch(arrayOf("*/*")) },
                     onPickImage = { privateImagePicker.launch(arrayOf("image/*")) },
                     onPickVideo = { privateVideoPicker.launch(arrayOf("video/*")) },
+                    onPickGif = { privateGifPicker.launch(arrayOf("image/gif")) },
+                    onPickSticker = { privateStickerPicker.launch(arrayOf("image/*")) },
+                    onPickContact = { privateContactPicker.launch(null) },
+                    onPreparePoll = {
+                        messageDraftState.value = "📊 SONDAGE\nQuestion : \nOptions : \n1. \n2. "
+                        conversationErrorState.value = "Complétez le sondage puis appuyez sur Envoyer."
+                    },
+                    onPrepareEvent = {
+                        messageDraftState.value = "📅 ÉVÉNEMENT\nTitre : \nDate : \nHeure : \nLieu : "
+                        conversationErrorState.value = "Complétez l'événement puis appuyez sur Envoyer."
+                    },
+                    onPrepareLocation = {
+                        messageDraftState.value = "📍 POSITION\nLien de partage : "
+                        conversationErrorState.value = "Collez le lien de position partagé depuis votre application de cartes, puis envoyez-le."
+                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q="))
+                        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        runCatching { privateContext.startActivity(intent) }
+                    },
                     onToggleAudioRecording = {
                         if (privateChatAudioRecording) {
                             stopPrivateChatAudioRecording()
@@ -28577,6 +28627,12 @@ private fun PrivateConversationComposer(
     onPickDocument: () -> Unit,
     onPickImage: () -> Unit,
     onPickVideo: () -> Unit,
+    onPickGif: () -> Unit,
+    onPickSticker: () -> Unit,
+    onPickContact: () -> Unit,
+    onPreparePoll: () -> Unit,
+    onPrepareEvent: () -> Unit,
+    onPrepareLocation: () -> Unit,
     onToggleAudioRecording: () -> Unit,
     onMessagesRefresh: () -> Unit,
     onDiscussionsRefresh: () -> Unit
@@ -28688,13 +28744,13 @@ private fun PrivateConversationComposer(
                                 onPickImage()
                             }
                         )
-                        DropdownMenuItem(
-                            text = { Text("🎥 VIDÉO") },
-                            onClick = {
-                                privateAttachmentMenuExpanded = false
-                                onPickVideo()
-                            }
-                        )
+                        DropdownMenuItem(text = { Text("🎥 VIDÉO") }, onClick = { privateAttachmentMenuExpanded = false; onPickVideo() })
+                        DropdownMenuItem(text = { Text("GIF") }, onClick = { privateAttachmentMenuExpanded = false; onPickGif() })
+                        DropdownMenuItem(text = { Text("Autocollants") }, onClick = { privateAttachmentMenuExpanded = false; onPickSticker() })
+                        DropdownMenuItem(text = { Text("Contacts") }, onClick = { privateAttachmentMenuExpanded = false; onPickContact() })
+                        DropdownMenuItem(text = { Text("Sondages") }, onClick = { privateAttachmentMenuExpanded = false; onPreparePoll() })
+                        DropdownMenuItem(text = { Text("Événements") }, onClick = { privateAttachmentMenuExpanded = false; onPrepareEvent() })
+                        DropdownMenuItem(text = { Text("Position") }, onClick = { privateAttachmentMenuExpanded = false; onPrepareLocation() })
                     }
                 }
 
