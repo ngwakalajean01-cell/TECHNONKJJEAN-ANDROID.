@@ -3074,6 +3074,7 @@ private fun TrouvezIciToutAccueil(
         }
     }
 
+    androidx.compose.runtime.key("private-navigation-message-effects") {
     LaunchedEffect(
         wizardPage,
         selectedCategory?.serviceNumber,
@@ -24916,6 +24917,7 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         }
     }
 
+    androidx.compose.runtime.key("private-navigation-contact-effects") {
     LaunchedEffect(contactsOpen, ajContactsRefresh, sessionToken) {
         if (contactsOpen) {
             val permissionGranted =
@@ -25120,6 +25122,9 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                 }
             }
         }
+    }
+
+    androidx.compose.runtime.key("private-navigation-discussion-effects") {
     }
 
     LaunchedEffect(activePage) {
@@ -25349,6 +25354,8 @@ val privateAudioPermission = rememberLauncherForActivityResult(
             pendingAccessRefresh++
             onPrivateAccessRequestNotificationHandled()
         }
+    }
+
     }
 
     LaunchedEffect(
@@ -25823,6 +25830,9 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                 }
             }
         }
+    }
+
+    androidx.compose.runtime.key("private-navigation-call-effects") {
     }
 
     LaunchedEffect(activePage, activeConversationCalleeUserId) {
@@ -26440,6 +26450,8 @@ privateCallStatus = "ringing"
                 kotlinx.coroutines.delay(1200)
             }
         }
+    }
+
     }
 
     if (privateIncomingCallId.isNotBlank() && activePage != "Appel privé") {
