@@ -90,6 +90,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -29213,6 +29214,9 @@ if (pendingAccessLoading) {
                         Box(Modifier.fillMaxSize().background(Color.White)) {
                             Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(onClick = { activeTab = "Discussions"; statusSearchVisible = false; statusSearchQuery = "" }) {
+                                        Text("‹", color = privateGreen, fontSize = 30.sp)
+                                    }
                                     if (statusSearchVisible) {
                                         OutlinedTextField(
                                             value = statusSearchQuery,
