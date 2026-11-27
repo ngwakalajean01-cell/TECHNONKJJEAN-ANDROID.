@@ -30,6 +30,8 @@
             android:name=".ClientLocationService"
             android:exported="false"
             android:foregroundServiceType="location" />
+        <service android:name=".GroupCallForegroundService" android:exported="false" android:foregroundServiceType="microphone" />
+        <receiver android:name=".GroupCallActionReceiver" android:enabled="true" android:exported="false" />
                     <service
                 android:name=".PrivateCallFirebaseMessagingService"
                 android:exported="false">

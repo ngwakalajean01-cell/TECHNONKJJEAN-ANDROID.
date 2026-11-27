@@ -8,6 +8,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.Log
+import android.media.AudioAttributes
+import android.provider.Settings
+import androidx.core.app.NotificationCompat
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -102,6 +105,33 @@ class PrivateCallFirebaseMessagingService : FirebaseMessagingService() {
         super.onMessageReceived(message)
 
         val data = message.data
+
+        if(data["group_call"]=="true" || data["call_invitation"]=="true"){
+            val callId=data["call_id"]?.takeIf{it.isNotBlank()}?:return
+            val conversationId=data["conversation_id"]?.takeIf{it.isNotBlank()}?:return
+            val callerId=data["caller_user_id"].orEmpty()
+            val callerName=data["caller_name"]?.takeIf{it.isNotBlank()}?:"Un membre du groupe"
+            val nm=getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val channel="private_group_incoming_calls"
+            if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O) nm.createNotificationChannel(NotificationChannel(channel,"Appels audio de groupe",NotificationManager.IMPORTANCE_HIGH).apply{
+                description="Appels audio entrants des groupes TECHNONKJJEAN";lockscreenVisibility=Notification.VISIBILITY_PUBLIC;enableVibration(true)
+                setSound(Settings.System.DEFAULT_RINGTONE_URI,AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            })
+            val open=Intent(this,MainActivity::class.java).apply{
+                flags=Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra("group_call_open_incoming",true);putExtra("group_call_id",callId);putExtra("group_call_conversation_id",conversationId)
+                putExtra("group_call_caller_id",callerId);putExtra("group_call_caller_name",callerName)
+            }
+            val accept=PendingIntent.getActivity(this,callId.hashCode()+1,open,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val declineIntent=Intent(this,GroupCallActionReceiver::class.java).apply{action="com.technonkjjean.app.DECLINE_GROUP_CALL";putExtra("group_call_id",callId)}
+            val decline=PendingIntent.getBroadcast(this,callId.hashCode()+2,declineIntent,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val notification=NotificationCompat.Builder(this,channel).setSmallIcon(applicationInfo.icon)
+                .setContentTitle("Appel audio de groupe").setContentText("$callerName appelle le groupe.")
+                .setCategory(NotificationCompat.CATEGORY_CALL).setPriority(NotificationCompat.PRIORITY_MAX)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setAutoCancel(true).setContentIntent(accept)
+                .addAction(0,"Refuser",decline).addAction(0,"Accepter",accept).build()
+            nm.notify(callId.hashCode(),notification);return
+        }
 
         // Invitation à une discussion privée : notification distincte des messages et des appels.
         if (data["private_access_request_open"] == "true") {
