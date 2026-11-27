@@ -23327,6 +23327,11 @@ private fun NavigationPriveeAccueil(
     val activeConversationCalleeUserIdState = remember { mutableStateOf("") }
     var activeConversationCalleeUserId by activeConversationCalleeUserIdState
 
+    var privateContactFeedback by remember { mutableStateOf("") }
+    var privateContactSaving by remember { mutableStateOf(false) }
+    var privateContactConfirmAction by remember { mutableStateOf("") }
+    var privateDirectEphemeralSeconds by remember { mutableIntStateOf(0) }
+
     // États indépendants des paramètres du groupe actuellement ouvert.
     var activeGroupSettings by remember { mutableStateOf<JSONObject?>(null) }
     var activeGroupMembers by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
@@ -24008,6 +24013,12 @@ private fun NavigationPriveeAccueil(
                 }
             }
 
+        runCatching {
+            resolver.takePersistableUriPermission(
+                uri,
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        }
         privateAttachmentUri = uri
         privateAttachmentType = type
         privateAttachmentName = name
@@ -24017,13 +24028,13 @@ private fun NavigationPriveeAccueil(
     }
 
     val privateImagePicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
+        ActivityResultContracts.OpenDocument()
     ) { uri ->
         acceptPrivateAttachment(uri, "image")
     }
 
     val privateVideoPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
+        ActivityResultContracts.OpenDocument()
     ) { uri ->
         acceptPrivateAttachment(uri, "video")
     }
@@ -25849,6 +25860,16 @@ privateCallStatus = "ringing"
                 ajSearchQuery = ""
                 ajFeedback = ""
             }
+            activePage == "PrivateContactManage" ||
+                activePage == "PrivateContactEphemeral" ||
+                activePage == "PrivateContactClear" -> {
+                privateContactFeedback = ""
+                privateContactConfirmAction = ""
+                activePage = "PrivateContactProfile"
+            }
+            activePage == "PrivateContactProfile" -> {
+                activePage = "Conversation"
+            }
             activePage == "Conversation" -> {
                 activeConversationId = null
                 activeConversationCalleeUserId = ""
@@ -25890,6 +25911,13 @@ privateCallStatus = "ringing"
                             messageDraft = ""
                             activePage = "Discussions"
                             discussionsRefresh++
+                        },
+                        onContactClick = {
+                            if (activeConversationType == "direct") {
+                                privateContactFeedback = ""
+                                privateContactConfirmAction = ""
+                                activePage = "PrivateContactProfile"
+                            }
                         },
                         onCall = { type -> requestPrivateCall(type) },
                         onGroupMenuExpandedChange = { activeGroupMenuExpanded = it },
@@ -26185,8 +26213,8 @@ privateCallStatus = "ringing"
                         uploadPrivateConversationAudio(sessionToken, id, file, duration, clientId)
                     },
                     onPickDocument = { privateDocumentPicker.launch(arrayOf("*/*")) },
-                    onPickImage = { privateImagePicker.launch("image/*") },
-                    onPickVideo = { privateVideoPicker.launch("video/*") },
+                    onPickImage = { privateImagePicker.launch(arrayOf("image/*")) },
+                    onPickVideo = { privateVideoPicker.launch(arrayOf("video/*")) },
                     onToggleAudioRecording = {
                         if (privateChatAudioRecording) {
                             stopPrivateChatAudioRecording()
@@ -26213,6 +26241,245 @@ privateCallStatus = "ringing"
 
 if (activePage == "Conversation") {
             RenderPrivateConversationScreen()
+} else if (activePage == "PrivateContactProfile") {
+            val contactProfile = (ajContacts + ajAllAccounts).firstOrNull {
+                it.optString("user_id") == activeConversationCalleeUserId
+            }
+            PrivateContactProfilePage(
+                name = activeConversationTitle,
+                phone = contactProfile?.optString("phone").orEmpty(),
+                photo = activeConversationPhotoBitmap,
+                green = privateGreen,
+                onBack = { activePage = "Conversation" },
+                onManage = {
+                    privateContactFeedback = ""
+                    activePage = "PrivateContactManage"
+                },
+                onEphemeral = {
+                    privateContactFeedback = ""
+                    activePage = "PrivateContactEphemeral"
+                    privateScope.launch {
+                        try {
+                            val result = privateRpc(
+                                "private_get_direct_ephemeral",
+                                JSONObject()
+                                    .put("p_session_token", sessionToken)
+                                    .put("p_conversation_id", activeConversationId.orEmpty())
+                            )
+                            if (!result.optBoolean("success", false)) {
+                                throw IllegalStateException(result.optString("message", "Lecture impossible."))
+                            }
+                            privateDirectEphemeralSeconds = result.optInt("disappearing_seconds", 0)
+                        } catch (e: Exception) {
+                            privateContactFeedback = e.message ?: "Impossible de charger la durée actuelle."
+                        }
+                    }
+                },
+                onClear = {
+                    privateContactFeedback = ""
+                    activePage = "PrivateContactClear"
+                }
+            )
+} else if (activePage == "PrivateContactManage") {
+            PrivateContactChoicePage(
+                title = "BLOQUER / SUPPRIMER",
+                subtitle = "Choisissez l'action à appliquer uniquement à cette personne.",
+                options = listOf(
+                    "remove_contact" to "Supprimer définitivement cette personne",
+                    "hide_contact" to "Supprimer uniquement son affichage dans mon COMPTE",
+                    "block" to "Bloquer tout"
+                ),
+                green = privateGreen,
+                onBack = { activePage = "PrivateContactProfile" },
+                onSelect = { privateContactConfirmAction = it }
+            )
+            if (privateContactFeedback.isNotBlank()) {
+                Text(privateContactFeedback, color = Color(0xFFB3261E), modifier = Modifier.padding(16.dp))
+            }
+            if (privateContactConfirmAction.isNotBlank()) {
+                val action = privateContactConfirmAction
+                val message = when (action) {
+                    "remove_contact" -> "Supprimer définitivement cette personne de vos contacts ?"
+                    "hide_contact" -> "Masquer cette personne uniquement dans votre compte ?"
+                    else -> "Bloquer cette personne et interrompre cette conversation ?"
+                }
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { if (!privateContactSaving) privateContactConfirmAction = "" },
+                    title = { Text("Confirmer l'action") },
+                    text = { Text(message) },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(
+                            enabled = !privateContactSaving,
+                            onClick = {
+                                privateScope.launch {
+                                    privateContactSaving = true
+                                    privateContactFeedback = ""
+                                    try {
+                                        val result = privateRpc(
+                                            "private_manage_direct_contact",
+                                            JSONObject()
+                                                .put("p_session_token", sessionToken)
+                                                .put("p_conversation_id", activeConversationId.orEmpty())
+                                                .put("p_action", action)
+                                        )
+                                        if (!result.optBoolean("success", false)) {
+                                            throw IllegalStateException(result.optString("message", "Action impossible."))
+                                        }
+                                        privateContactConfirmAction = ""
+                                        activeConversationId = null
+                                        activeConversationCalleeUserId = ""
+                                        activeConversationTitle = ""
+                                        conversationMessages = emptyList()
+                                        activePage = "Discussions"
+                                        discussionsRefresh++
+                                    } catch (e: Exception) {
+                                        privateContactFeedback = e.message ?: "Action impossible."
+                                        privateContactConfirmAction = ""
+                                    } finally {
+                                        privateContactSaving = false
+                                    }
+                                }
+                            }
+                        ) { Text(if (privateContactSaving) "En cours…" else "CONFIRMER") }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(
+                            enabled = !privateContactSaving,
+                            onClick = { privateContactConfirmAction = "" }
+                        ) { Text("ANNULER") }
+                    }
+                )
+            }
+} else if (activePage == "PrivateContactEphemeral") {
+            PrivateContactEphemeralPage(
+                selectedSeconds = privateDirectEphemeralSeconds,
+                saving = privateContactSaving,
+                feedback = privateContactFeedback,
+                green = privateGreen,
+                onBack = { activePage = "PrivateContactProfile" },
+                onSelect = { seconds ->
+                    if (!privateContactSaving) {
+                        privateScope.launch {
+                            privateContactSaving = true
+                            privateContactFeedback = ""
+                            try {
+                                val result = privateRpc(
+                                    "private_set_direct_ephemeral",
+                                    JSONObject()
+                                        .put("p_session_token", sessionToken)
+                                        .put("p_conversation_id", activeConversationId.orEmpty())
+                                        .put("p_seconds", seconds)
+                                )
+                                if (!result.optBoolean("success", false)) {
+                                    throw IllegalStateException(result.optString("message", "Enregistrement impossible."))
+                                }
+                                privateDirectEphemeralSeconds = seconds
+                                messageRefresh++
+                                activePage = "PrivateContactProfile"
+                            } catch (e: Exception) {
+                                privateContactFeedback = e.message ?: "Impossible d'enregistrer cette durée."
+                            } finally {
+                                privateContactSaving = false
+                            }
+                        }
+                    }
+                }
+            )
+} else if (activePage == "PrivateContactClear") {
+            PrivateContactChoicePage(
+                title = "SUPPRIMER NOTRE DISCUSSION",
+                subtitle = "Cette action concerne uniquement cette conversation. Les messages en attente d'envoi seront conservés.",
+                options = listOf(
+                    "all" to "Supprimer définitivement nos discussions",
+                    "mine" to "Effacer uniquement mes messages",
+                    "friend" to "Effacer uniquement les messages de mon ami",
+                    "none" to "N'effacer rien"
+                ),
+                green = privateGreen,
+                onBack = { activePage = "PrivateContactProfile" },
+                onSelect = {
+                    if (it == "none") {
+                        privateContactConfirmAction = ""
+                        activePage = "Conversation"
+                    } else {
+                        privateContactFeedback = ""
+                        privateContactConfirmAction = it
+                    }
+                }
+            )
+            if (privateContactFeedback.isNotBlank()) {
+                Text(privateContactFeedback, color = Color(0xFFB3261E), modifier = Modifier.padding(16.dp))
+            }
+            if (privateContactConfirmAction in listOf("all", "mine", "friend")) {
+                val scopeToClear = privateContactConfirmAction
+                val confirmation = when (scopeToClear) {
+                    "all" -> "Supprimer définitivement tous les messages de cette discussion pour les deux personnes ?"
+                    "mine" -> "Effacer uniquement vos messages dans cette discussion ?"
+                    else -> "Effacer uniquement les messages de votre ami dans cette discussion ?"
+                }
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { if (!privateContactSaving) privateContactConfirmAction = "" },
+                    title = { Text("Confirmer la suppression") },
+                    text = { Text(confirmation) },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(
+                            enabled = !privateContactSaving,
+                            onClick = {
+                                privateScope.launch {
+                                    privateContactSaving = true
+                                    privateContactFeedback = ""
+                                    try {
+                                        val conversationId = activeConversationId.orEmpty()
+                                        val result = privateRpc(
+                                            "private_clear_direct_messages",
+                                            JSONObject()
+                                                .put("p_session_token", sessionToken)
+                                                .put("p_conversation_id", conversationId)
+                                                .put("p_scope", scopeToClear)
+                                        )
+                                        if (!result.optBoolean("success", false)) {
+                                            throw IllegalStateException(result.optString("message", "Suppression impossible."))
+                                        }
+                                        val currentUserId = prefs.getString(USER_ID, "").orEmpty()
+                                        val keptMessages = conversationMessages.filter { item ->
+                                            if (item.optBoolean("pending", false)) true
+                                            else when (scopeToClear) {
+                                                "all" -> false
+                                                "mine" -> item.optString("sender_user_id") != currentUserId
+                                                "friend" -> item.optString("sender_user_id") == currentUserId
+                                                else -> true
+                                            }
+                                        }
+                                        conversationMessages = keptMessages
+                                        val deliveredCache = JSONArray()
+                                        keptMessages.filterNot { it.optBoolean("pending", false) }
+                                            .forEach { deliveredCache.put(JSONObject(it.toString())) }
+                                        prefs.edit().putString(
+                                            "private_messages_cache_$conversationId",
+                                            deliveredCache.toString()
+                                        ).commit()
+                                        privateContactConfirmAction = ""
+                                        activePage = "Conversation"
+                                        messageRefresh++
+                                        discussionsRefresh++
+                                    } catch (e: Exception) {
+                                        privateContactFeedback = e.message ?: "Suppression impossible."
+                                        privateContactConfirmAction = ""
+                                    } finally {
+                                        privateContactSaving = false
+                                    }
+                                }
+                            }
+                        ) { Text(if (privateContactSaving) "En cours…" else "CONFIRMER") }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(
+                            enabled = !privateContactSaving,
+                            onClick = { privateContactConfirmAction = "" }
+                        ) { Text("ANNULER") }
+                    }
+                )
+            }
 } else if (activePage == "Appel privé") {
             PrivateCallScreen(
                 privateCallType = privateCallType,
@@ -28806,6 +29073,7 @@ private fun PrivateConversationHeader(
     privateGreen: Color,
     groupMenuExpanded: Boolean,
     onBack: () -> Unit,
+    onContactClick: () -> Unit,
     onCall: (String) -> Unit,
     onGroupMenuExpandedChange: (Boolean) -> Unit,
     onGroupMenuAction: (String) -> Unit
@@ -28820,35 +29088,46 @@ private fun PrivateConversationHeader(
             Text("←", color = privateGreen, fontSize = 22.sp)
         }
 
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .clip(RoundedCornerShape(50.dp))
-                .padding(end = 0.dp),
-            contentAlignment = Alignment.Center
+        TextButton(
+            onClick = onContactClick,
+            modifier = Modifier.size(42.dp),
+            contentPadding = PaddingValues(0.dp)
         ) {
-            if (photoBitmap != null) {
-                Image(
-                    bitmap = photoBitmap.asImageBitmap(),
-                    contentDescription = "Photo du contact",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
-                Text("👤", fontSize = 27.sp)
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(50.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (photoBitmap != null) {
+                    Image(
+                        bitmap = photoBitmap.asImageBitmap(),
+                        contentDescription = "Ouvrir la fiche du contact",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Text("👤", fontSize = 27.sp)
+                }
             }
         }
 
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(4.dp))
 
-        Text(
-            title,
-            color = privateGreen,
-            fontWeight = FontWeight.Bold,
-            fontSize = 18.sp,
+        TextButton(
+            onClick = onContactClick,
             modifier = Modifier.weight(1f),
-            maxLines = 1
-        )
+            contentPadding = PaddingValues(0.dp)
+        ) {
+            Text(
+                title,
+                color = privateGreen,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                modifier = Modifier.fillMaxWidth(),
+                maxLines = 1
+            )
+        }
 
         if (conversationType == "direct" && calleeUserId.isNotBlank()) {
             TextButton(onClick = { onCall("audio") }) {
