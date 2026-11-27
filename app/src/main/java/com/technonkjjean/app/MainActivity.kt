@@ -23639,6 +23639,9 @@ private fun NavigationPriveeAccueil(
     var groupCallConnectedPeerIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var groupCallEngine by remember { mutableStateOf<GroupCallWebRtcEngine?>(null) }
     var groupCallPermissionAction by remember { mutableStateOf("") }
+    var callHistoryItems by remember { mutableStateOf(runCatching { val raw=prefs.getString("private_call_history_v1", "[]").orEmpty(); val arr=JSONArray(raw); (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let { item -> JSONObject(item.toString()) } } }.getOrDefault(emptyList())) }
+    var callHistorySearch by remember { mutableStateOf("") }
+    var callHistoryClearConfirm by remember { mutableStateOf(false) }
     var privateCallPermissionType by remember { mutableStateOf("audio") }
     var privateCallPermissionForIncoming by remember { mutableStateOf(false) }
 
@@ -23649,6 +23652,13 @@ private fun NavigationPriveeAccueil(
 
     val privateGreen = Color(0xFF128C4A)
     val clientName = prefs.getString(FULL_NAME, "")?.ifBlank { "Mon profil" } ?: "Mon profil"
+
+    fun savePrivateCallHistory(contactName: String, contactId: String, conversationId: String, direction: String, callType: String, status: String = "completed") {
+        val entry=JSONObject().put("id",java.util.UUID.randomUUID().toString()).put("contact_name",contactName.ifBlank { "Contact privé" }).put("contact_user_id",contactId).put("conversation_id",conversationId).put("direction",direction).put("call_type",callType).put("status",status).put("created_at",System.currentTimeMillis())
+        val next=(listOf(entry)+callHistoryItems).take(500)
+        callHistoryItems=next
+        prefs.edit().putString("private_call_history_v1",JSONArray().apply { next.forEach { put(JSONObject(it.toString())) } }.toString()).apply()
+    }
 
 
     val privateContext = LocalContext.current
@@ -24238,6 +24248,7 @@ private fun NavigationPriveeAccueil(
     }
 
     fun beginPrivateCall(type: String) {
+        savePrivateCallHistory(activeConversationTitle, activeConversationCalleeUserId, activeConversationId.orEmpty(), "outgoing", type, "initiated")
         privateCallType = type
         privateCallId = ""
         privateCallStatus = "starting"
@@ -24250,6 +24261,8 @@ private fun NavigationPriveeAccueil(
     }
 
     fun acceptIncomingPrivateCall() {
+        val incomingDiscussion=discussions.firstOrNull { it.optString("other_user_id")==privateIncomingCallerId }
+        savePrivateCallHistory(incomingDiscussion?.optString("title").orEmpty().ifBlank { incomingDiscussion?.optString("full_name").orEmpty() }.ifBlank { "Contact privé" }, privateIncomingCallerId, incomingDiscussion?.optString("conversation_id").orEmpty(), "incoming", privateIncomingCallType, "received")
         IncomingCallRingtoneService.stop(privateContext)
         privateScope.launch {
             val callId = privateIncomingCallId
@@ -24373,6 +24386,7 @@ private fun NavigationPriveeAccueil(
 
     fun startGroupAudioCall() {
         val cid=activeConversationId ?: return
+        savePrivateCallHistory(activeConversationTitle, "", cid, "outgoing", "group_audio", "initiated")
         privateScope.launch {
             try {
                 val started=privateRpc("private_start_group_call",JSONObject()
@@ -24397,6 +24411,7 @@ private fun NavigationPriveeAccueil(
         }
     }
     fun acceptGroupAudioCall() {
+        savePrivateCallHistory(activeConversationTitle.ifBlank { "Groupe privé" }, "", groupCallConversationId, "incoming", "group_audio", "received")
         IncomingCallRingtoneService.stop(privateContext)
         privateScope.launch {
             try {
@@ -29170,6 +29185,124 @@ if (pendingAccessLoading) {
                                     }
                                 }
                             }
+                        }
+                    }
+
+                    activeTab == "Appels" -> {
+                        val orderedCalls = callHistoryItems.filter { item ->
+                            callHistorySearch.isBlank() || item.optString("contact_name").contains(callHistorySearch, true)
+                        }.sortedByDescending { it.optLong("created_at") }
+                        val groupedCalls = orderedCalls.fold(mutableListOf<MutableList<JSONObject>>()) { groups, item ->
+                            val previous = groups.lastOrNull()?.lastOrNull()
+                            val sameContact = previous != null &&
+                                previous.optString("contact_user_id") == item.optString("contact_user_id") &&
+                                previous.optString("conversation_id") == item.optString("conversation_id") &&
+                                previous.optString("direction") == item.optString("direction") &&
+                                previous.optLong("created_at") - item.optLong("created_at") in 0..(30L * 60L * 1000L)
+                            if (sameContact) groups.last().add(item) else groups.add(mutableListOf(item))
+                            groups
+                        }
+                        Column(Modifier.fillMaxSize()) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Appels", color = privateGreen, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("⌕", color = privateGreen, fontSize = 28.sp, modifier = Modifier.padding(end = 8.dp))
+                                    TextButton(onClick = { callHistoryClearConfirm = true }) {
+                                        Text("VIDER LE JOURNAL DES APPELS", color = Color(0xFFB3261E), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                            OutlinedTextField(
+                                value = callHistorySearch,
+                                onValueChange = { callHistorySearch = it },
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                singleLine = true,
+                                placeholder = { Text("Rechercher un contact") },
+                                leadingIcon = { Text("⌕", fontSize = 20.sp) }
+                            )
+                            Text("Récents", modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 6.dp), color = Color.DarkGray, fontWeight = FontWeight.SemiBold)
+                            if (groupedCalls.isEmpty()) {
+                                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                    Text(if (callHistorySearch.isBlank()) "Aucun appel récent." else "Aucun résultat.", color = Color.Gray)
+                                }
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                                    contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 92.dp)
+                                ) {
+                                    items(groupedCalls.size) { index ->
+                                        val batch = groupedCalls[index]
+                                        val item = batch.first()
+                                        val contactId = item.optString("contact_user_id")
+                                        val conversationId = item.optString("conversation_id")
+                                        val isGroup = item.optString("call_type") == "group_audio" || contactId.isBlank()
+                                        val contactName = item.optString("contact_name").ifBlank { "Contact privé" }
+                                        val time = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(item.optLong("created_at")))
+                                        val day = java.text.SimpleDateFormat("dd/MM", java.util.Locale.getDefault()).format(java.util.Date(item.optLong("created_at")))
+                                        val today = java.text.SimpleDateFormat("dd/MM", java.util.Locale.getDefault()).format(java.util.Date())
+                                        val yesterday = java.text.SimpleDateFormat("dd/MM", java.util.Locale.getDefault()).format(java.util.Date(System.currentTimeMillis()-86400000L))
+                                        val dayLabel = when(day) { today -> "Aujourd'hui"; yesterday -> "Hier"; else -> day }
+                                        Row(
+                                            Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            val avatar = privateProfilePhotos[contactId]
+                                            if (avatar != null) {
+                                                Image(bitmap=avatar.asImageBitmap(), contentDescription=null, modifier=Modifier.size(48.dp).clip(CircleShape), contentScale=ContentScale.Crop)
+                                            } else {
+                                                Box(Modifier.size(48.dp).background(Color(0xFFE7F2EA), CircleShape), contentAlignment=Alignment.Center) {
+                                                    Text(contactName.take(1).uppercase(), color=privateGreen, fontWeight=FontWeight.Bold)
+                                                }
+                                            }
+                                            Column(Modifier.weight(1f).padding(start=12.dp)) {
+                                                Text(contactName + if(batch.size>1) " (${batch.size})" else "", color=Color(0xFF202124), fontWeight=FontWeight.SemiBold, maxLines=1)
+                                                Row(verticalAlignment=Alignment.CenterVertically) {
+                                                    Text(if(item.optString("direction")=="incoming") "↙" else "↗", color=privateGreen, fontSize=17.sp, fontWeight=FontWeight.Bold)
+                                                    Text("  ${dayLabel}, ${time}" + if(item.optString("call_type")=="video") " · Vidéo" else if(isGroup) " · Groupe" else " · Vocal", color=Color.Gray, fontSize=12.sp)
+                                                }
+                                            }
+                                            IconButton(onClick = {
+                                                val discussion=discussions.firstOrNull { it.optString("conversation_id")==conversationId || it.optString("other_user_id")==contactId }
+                                                if(discussion!=null) {
+                                                    activeConversationId=discussion.optString("conversation_id")
+                                                    activeConversationType=discussion.optString("conversation_type","direct")
+                                                    activeConversationCalleeUserId=if(isGroup) "" else contactId
+                                                    activeConversationTitle=contactName
+                                                    activeTab="Discussions"
+                                                    contactsOpen=false
+                                                    if(isGroup) requestGroupAudioCall() else requestPrivateCall(if(item.optString("call_type")=="video") "video" else "audio")
+                                                } else {
+                                                    Toast.makeText(privateContext,"Cette conversation n'est plus disponible.",Toast.LENGTH_SHORT).show()
+                                                }
+                                            }) { Text("☎", color=privateGreen, fontSize=23.sp) }
+                                        }
+                                        Divider(color=Color(0xFFECECEC))
+                                    }
+                                }
+                            }
+                        }
+                        FloatingActionButton(
+                            onClick = { activeTab="Discussions"; contactsOpen=true; ajScreen="list" },
+                            modifier=Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                            containerColor=privateGreen,
+                            contentColor=Color.White
+                        ) { Text("☎+", fontSize=19.sp, fontWeight=FontWeight.Bold) }
+                        if(callHistoryClearConfirm) {
+                            AlertDialog(
+                                onDismissRequest={callHistoryClearConfirm=false},
+                                title={Text("Vider le journal des appels ?")},
+                                text={Text("Cette action efface uniquement l'historique des appels de ce téléphone. Les contacts et les conversations restent intacts.")},
+                                confirmButton={TextButton(onClick={
+                                    callHistoryItems=emptyList()
+                                    prefs.edit().remove("private_call_history_v1").apply()
+                                    callHistoryClearConfirm=false
+                                }) { Text("VIDER", color=Color(0xFFB3261E)) }},
+                                dismissButton={TextButton(onClick={callHistoryClearConfirm=false}) { Text("ANNULER") }}
+                            )
                         }
                     }
 
