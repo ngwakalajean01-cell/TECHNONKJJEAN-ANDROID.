@@ -26143,39 +26143,64 @@ privateCallStatus = "ringing"
                             if (selectedConversationId.isBlank()) {
                                 groupListActionFeedback = "Aucune conversation de groupe sélectionnée."
                             } else {
-                                try {
-                                    val cacheKey = "private_messages_cache_$selectedConversationId"
-                                    val hiddenKey = "private_hidden_messages_$selectedConversationId"
-                                    val hiddenIds = mutableSetOf<String>()
-                                    val hiddenRows = JSONArray(prefs.getString(hiddenKey, "[]") ?: "[]")
-                                    for (i in 0 until hiddenRows.length()) {
-                                        hiddenRows.optString(i).takeIf { it.isNotBlank() }?.let(hiddenIds::add)
-                                    }
-                                    val cachedRows = JSONArray(prefs.getString(cacheKey, "[]") ?: "[]")
-                                    for (i in 0 until cachedRows.length()) {
-                                        val message = cachedRows.optJSONObject(i) ?: continue
-                                        val messageId = message.optString("id")
-                                        if (messageId.isNotBlank() && !message.optBoolean("pending", false)) {
-                                            hiddenIds.add(messageId)
+                                groupListActionSaving = true
+                                groupListActionFeedback = ""
+                                privateScope.launch {
+                                    try {
+                                        val cacheKey = "private_messages_cache_$selectedConversationId"
+                                        val hiddenKey = "private_hidden_messages_$selectedConversationId"
+                                        val hiddenIds = mutableSetOf<String>()
+                                        val hiddenRows = JSONArray(prefs.getString(hiddenKey, "[]") ?: "[]")
+                                        for (i in 0 until hiddenRows.length()) {
+                                            hiddenRows.optString(i).takeIf { it.isNotBlank() }?.let(hiddenIds::add)
                                         }
+                                        val cachedRows = JSONArray(prefs.getString(cacheKey, "[]") ?: "[]")
+                                        for (i in 0 until cachedRows.length()) {
+                                            val message = cachedRows.optJSONObject(i) ?: continue
+                                            val messageId = message.optString("id")
+                                            if (messageId.isNotBlank() && !message.optBoolean("pending", false)) {
+                                                hiddenIds.add(messageId)
+                                            }
+                                        }
+                                        if (sessionToken.isNotBlank()) {
+                                            val remote = privateRpc(
+                                                "private_get_messages",
+                                                JSONObject()
+                                                    .put("p_session_token", sessionToken)
+                                                    .put("p_conversation_id", selectedConversationId)
+                                                    .put("p_limit", 100)
+                                            )
+                                            if (!remote.optBoolean("success", false)) {
+                                                throw IllegalStateException(
+                                                    remote.optString("message", "Impossible de récupérer l'historique du groupe.")
+                                                )
+                                            }
+                                            val remoteRows = remote.optJSONArray("messages") ?: JSONArray()
+                                            for (i in 0 until remoteRows.length()) {
+                                                val messageId = remoteRows.optJSONObject(i)?.optString("id").orEmpty()
+                                                if (messageId.isNotBlank()) hiddenIds.add(messageId)
+                                            }
+                                        }
+                                        val updatedHidden = JSONArray()
+                                        hiddenIds.forEach { updatedHidden.put(it) }
+                                        if (!prefs.edit().putString(hiddenKey, updatedHidden.toString())
+                                                .putString(cacheKey, "[]").commit()
+                                        ) {
+                                            throw IllegalStateException("Impossible d'enregistrer la suppression locale.")
+                                        }
+                                        if (activeConversationId == selectedConversationId) {
+                                            conversationMessages = emptyList()
+                                            conversationError = ""
+                                            messageRefresh++
+                                        }
+                                        groupListActionDialog = false
+                                        selectedGroupForListAction = null
+                                        groupListActionFeedback = ""
+                                    } catch (error: Exception) {
+                                        groupListActionFeedback = error.message ?: "Impossible de supprimer vos conversations."
+                                    } finally {
+                                        groupListActionSaving = false
                                     }
-                                    val updatedHidden = JSONArray()
-                                    hiddenIds.forEach { updatedHidden.put(it) }
-                                    if (!prefs.edit().putString(hiddenKey, updatedHidden.toString())
-                                            .putString(cacheKey, "[]").commit()
-                                    ) {
-                                        throw IllegalStateException("Impossible d'enregistrer la suppression locale.")
-                                    }
-                                    if (activeConversationId == selectedConversationId) {
-                                        conversationMessages = emptyList()
-                                        conversationError = ""
-                                        messageRefresh++
-                                    }
-                                    groupListActionDialog = false
-                                    selectedGroupForListAction = null
-                                    groupListActionFeedback = ""
-                                } catch (error: Exception) {
-                                    groupListActionFeedback = error.message ?: "Impossible de supprimer vos conversations."
                                 }
                             }
                         }
