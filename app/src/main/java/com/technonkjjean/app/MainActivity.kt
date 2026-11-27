@@ -30293,7 +30293,7 @@ private fun PrivateGroupProfilePage(
 ) {
     var tab by remember { mutableStateOf("Membres") }
     var query by remember { mutableStateOf("") }
-    var selected by remember { mutableStateOf("") }
+    var selectedMembers by remember { mutableStateOf(setOf<String>()) }
     var showAdminSettings by remember { mutableStateOf(false) }
     var showGroupMenu by remember { mutableStateOf(false) }
     var showAddMembers by remember { mutableStateOf(false) }
@@ -30381,16 +30381,34 @@ private fun PrivateGroupProfilePage(
                                         TextButton(onClick = { labelDraft = ownLabel; labelDialog = true }) { Text(if (ownLabel.isBlank()) "Ajouter une étiquette" else "Modifier l’étiquette") }
                                     }
                                 }
-                                if (isAdmin && role != "admin" && id.isNotBlank()) TextButton(onClick = { selected = if (selected == id) "" else id }) { Text("Gérer") }
-                            }
-                            if (selected == id && isAdmin) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                TextButton(onClick = { onPromote(id); selected = "" }) { Text("Nommer admin") }
-                                TextButton(onClick = { confirm = "remove:$id" }) { Text("Retirer") }
-                                val canWriteMember = member.optBoolean("can_write_and_call", true)
-                                TextButton(onClick = { onBlock(id, !canWriteMember); selected = "" }) { Text(if (canWriteMember) "Bloquer" else "Débloquer") }
+                                if (isAdmin && role != "admin" && id.isNotBlank()) {
+                                    Checkbox(
+                                        checked = id in selectedMembers,
+                                        onCheckedChange = { checked ->
+                                            selectedMembers = if (checked) selectedMembers + id else selectedMembers - id
+                                        }
+                                    )
+                                }
                             }
                         }
                         Divider()
+                    }
+                    if (isAdmin && selectedMembers.isNotEmpty()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            TextButton(onClick = {
+                                selectedMembers.forEach { onPromote(it) }
+                                selectedMembers = emptySet()
+                            }) { Text("Promouvoir (${selectedMembers.size})") }
+                            TextButton(onClick = { confirm = "remove:" + selectedMembers.joinToString(",") }) { Text("Retirer (${selectedMembers.size})") }
+                            if (selectedMembers.size == 1) {
+                                val id = selectedMembers.first()
+                                val member = members.firstOrNull { it.optString("user_id") == id }
+                                val canWriteMember = member?.optBoolean("can_write_and_call", true) ?: true
+                                TextButton(onClick = { onBlock(id, !canWriteMember); selectedMembers = emptySet() }) {
+                                    Text(if (canWriteMember) "Bloquer" else "Débloquer")
+                                }
+                            }
+                        }
                     }
                     if (shown.isEmpty()) Text("Aucun membre trouvé.", color = Color.Gray)
                 }
@@ -30479,7 +30497,7 @@ private fun PrivateGroupProfilePage(
         AlertDialog(onDismissRequest = { confirm = "" },
             title = { Text(if (leaving) "Quitter le groupe ?" else "Retirer ce membre ?") },
             text = { Text(if (leaving) "Un groupe doit toujours conserver au moins un administrateur. Si vous êtes le seul, nommez d'abord un autre membre administrateur." else "Ce membre sera retiré du groupe.") },
-            confirmButton = { TextButton(onClick = { val action = confirm; confirm = ""; if (action == "leave") onLeave() else onRemove(action.substringAfter("remove:")) }) { Text("CONFIRMER") } },
+            confirmButton = { TextButton(onClick = { val action = confirm; confirm = ""; if (action == "leave") onLeave() else action.substringAfter("remove:").split(",").filter { it.isNotBlank() }.forEach(onRemove) }) { Text("CONFIRMER") } },
             dismissButton = { TextButton(onClick = { confirm = "" }) { Text("ANNULER") } })
     }
 }
