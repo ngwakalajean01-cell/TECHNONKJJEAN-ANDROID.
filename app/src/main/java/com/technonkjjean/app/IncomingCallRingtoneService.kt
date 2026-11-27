@@ -11,8 +11,11 @@ import android.media.RingtoneManager
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
-/** Sonnerie continue : elle ne s'arrête que lorsque l'appel est accepté, refusé ou terminé. */
+/** Sonnerie continue : arrêtée à la réponse, au refus ou à la fin côté appelant. */
 internal class IncomingCallRingtoneService : Service() {
     companion object {
         const val ACTION_START = "com.technonkjjean.app.INCOMING_CALL_RING_START"
@@ -22,8 +25,9 @@ internal class IncomingCallRingtoneService : Service() {
         private const val EXTRA_CALLER = "incoming_ring_caller"
         private const val EXTRA_TYPE = "incoming_ring_type"
         private const val EXTRA_GROUP = "incoming_ring_group"
+        private const val EXTRA_CONVERSATION = "incoming_ring_conversation"
 
-        fun start(context: Context, callId: String, caller: String, type: String, group: Boolean) {
+        fun start(context: Context, callId: String, caller: String, type: String, group: Boolean, conversationId: String = "") {
             if (callId.isBlank()) return
             val intent = Intent(context, IncomingCallRingtoneService::class.java).apply {
                 action = ACTION_START
@@ -31,6 +35,7 @@ internal class IncomingCallRingtoneService : Service() {
                 putExtra(EXTRA_CALLER, caller)
                 putExtra(EXTRA_TYPE, type)
                 putExtra(EXTRA_GROUP, group)
+                putExtra(EXTRA_CONVERSATION, conversationId)
             }
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
@@ -46,6 +51,8 @@ internal class IncomingCallRingtoneService : Service() {
 
     private var player: MediaPlayer? = null
     private var activeCallId = ""
+    @Volatile private var monitorActive = false
+    private var statusThread: Thread? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -60,13 +67,14 @@ internal class IncomingCallRingtoneService : Service() {
         val caller = intent.getStringExtra(EXTRA_CALLER).orEmpty().ifBlank { "Votre contact" }
         val type = intent.getStringExtra(EXTRA_TYPE).orEmpty()
         val group = intent.getBooleanExtra(EXTRA_GROUP, false)
+        val conversationId = intent.getStringExtra(EXTRA_CONVERSATION).orEmpty()
 
         val manager = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(NotificationChannel(
                 CHANNEL, "Sonnerie des appels entrants", NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Service de sonnerie maintenue jusqu'à la réponse ou la fin de l'appel"
+                description = "Sonnerie maintenue jusqu'à la réponse ou la fin de l'appel"
                 setSound(null, null)
                 enableVibration(false)
             })
@@ -83,6 +91,7 @@ internal class IncomingCallRingtoneService : Service() {
             .build()
         startForeground(NOTIFICATION_ID, notification)
         startRinging()
+        startStatusMonitor(callId, group, conversationId)
         return START_NOT_STICKY
     }
 
@@ -101,12 +110,60 @@ internal class IncomingCallRingtoneService : Service() {
                 prepare()
                 start()
             }
-        } catch (_: Exception) {
-            stopRinging()
-        }
+        } catch (_: Exception) { stopRinging() }
+    }
+
+    private fun startStatusMonitor(callId: String, group: Boolean, conversationId: String) {
+        val token = getSharedPreferences("technonkjjean_prefs", Context.MODE_PRIVATE)
+            .getString("SESSION_TOKEN", null)?.trim().orEmpty()
+        if (token.isBlank()) return
+        monitorActive = true
+        statusThread = Thread({
+            while (monitorActive && activeCallId == callId) {
+                var connection: HttpURLConnection? = null
+                try {
+                    val rpc = if (group) "private_get_active_group_call" else "get_private_call_status"
+                    connection = (URL(BuildConfig.SUPABASE_URL.trimEnd('/') + "/rest/v1/rpc/" + rpc)
+                        .openConnection() as HttpURLConnection).apply {
+                        requestMethod = "POST"
+                        connectTimeout = 8000
+                        readTimeout = 8000
+                        doOutput = true
+                        setRequestProperty("Content-Type", "application/json")
+                        setRequestProperty("apikey", BuildConfig.SUPABASE_KEY)
+                        setRequestProperty("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
+                    }
+                    val body = JSONObject().put("p_session_token", token).put("p_call_id", callId)
+                    if (group) body.put("p_conversation_id", conversationId)
+                    connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                    if (connection.responseCode in 200..299) {
+                        val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                        val ended = if (group) {
+                            val call = response.optJSONObject("call")
+                            call == null || call.optString("status") != "active"
+                        } else {
+                            response.optString("status") in setOf("accepted", "connected", "rejected", "cancelled", "missed", "failed", "ended")
+                        }
+                        if (ended) {
+                            monitorActive = false
+                            stopSelf()
+                            break
+                        }
+                    }
+                } catch (_: Exception) {
+                    // Une coupure réseau ne doit pas arrêter prématurément la sonnerie.
+                } finally {
+                    connection?.disconnect()
+                }
+                try { Thread.sleep(1400) } catch (_: InterruptedException) { break }
+            }
+        }, "incoming-call-status-monitor").apply { isDaemon = true; start() }
     }
 
     private fun stopRinging() {
+        monitorActive = false
+        try { statusThread?.interrupt() } catch (_: Exception) { }
+        statusThread = null
         try { player?.stop() } catch (_: Exception) { }
         try { player?.release() } catch (_: Exception) { }
         player = null
