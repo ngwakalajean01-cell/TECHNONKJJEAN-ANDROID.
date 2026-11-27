@@ -23495,6 +23495,9 @@ private fun NavigationPriveeAccueil(
     var activeGroupEphemeralFeedback by remember { mutableStateOf("") }
     var activeGroupLeaveSaving by remember { mutableStateOf(false) }
     var activeGroupLeaveFeedback by remember { mutableStateOf("") }
+    var activeGroupCandidates by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var activeGroupCandidatesError by remember { mutableStateOf("") }
+    var activeGroupCandidatesLoading by remember { mutableStateOf(false) }
 
     val conversationMessagesState = remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var conversationMessages by conversationMessagesState
@@ -23865,6 +23868,23 @@ private fun NavigationPriveeAccueil(
             if (activeConversationId == conversationId) {
                 activeGroupSettingsLoading = false
             }
+        }
+    }
+
+    LaunchedEffect(activePage, activeConversationId, sessionToken) {
+        if (activePage == "PrivateGroupProfile" && activeConversationId != null && sessionToken.isNotBlank()) {
+            activeGroupCandidatesLoading = true
+            activeGroupCandidatesError = ""
+            try {
+                val response = privateRpc("private_get_group_candidates", JSONObject()
+                    .put("p_session_token", sessionToken).put("p_query", "").put("p_limit", 500).put("p_offset", 0))
+                if (!response.optBoolean("success", false)) throw IllegalStateException(response.optString("message", "Chargement des contacts impossible."))
+                val rows = response.optJSONArray("candidates") ?: JSONArray()
+                val loaded = mutableListOf<JSONObject>()
+                for (i in 0 until rows.length()) rows.optJSONObject(i)?.let { loaded.add(JSONObject(it.toString())) }
+                activeGroupCandidates = loaded
+            } catch (e: Exception) { activeGroupCandidatesError = e.message ?: "Chargement des contacts impossible." }
+            finally { activeGroupCandidatesLoading = false }
         }
     }
 
@@ -26952,7 +26972,48 @@ if (activePage == "Conversation") {
                 green = privateGreen,
                 settings = activeGroupSettings,
                 members = activeGroupMembers,
+                candidates = activeGroupCandidates,
                 isAdmin = activeGroupIsAdmin,
+                onRename = { newName ->
+                    privateScope.launch {
+                        try {
+                            val current = activeGroupSettings ?: throw IllegalStateException("Paramètres du groupe absents.")
+                            val res = privateRpc("private_update_group_settings", JSONObject()
+                                .put("p_session_token", sessionToken).put("p_conversation_id", activeConversationId.orEmpty())
+                                .put("p_group_name", newName).put("p_description", current.optString("description"))
+                                .put("p_disappearing_seconds", current.optInt("disappearing_seconds", 0))
+                                .put("p_members_can_edit_settings", current.optBoolean("members_can_edit_settings", true))
+                                .put("p_members_can_add_members", current.optBoolean("members_can_add_members", true))
+                                .put("p_members_can_invite_external", current.optBoolean("members_can_invite_external", true))
+                                .put("p_admin_approval_required", current.optBoolean("admin_approval_required", false)))
+                            if (!res.optBoolean("success", false)) throw IllegalStateException(res.optString("message", "Modification du nom refusée."))
+                            activeConversationTitle = newName
+                            activeGroupSettings = JSONObject(current.toString()).put("title", newName)
+                            activeGroupSettingsError = ""
+                        } catch (e: Exception) { activeGroupSettingsError = e.message ?: "Modification du nom impossible." }
+                    }
+                },
+                onAddMembers = { ids ->
+                    privateScope.launch {
+                        ids.forEach { id ->
+                            try {
+                                val res = privateRpc("private_add_group_member", JSONObject()
+                                    .put("p_session_token", sessionToken).put("p_conversation_id", activeConversationId.orEmpty())
+                                    .put("p_new_member_user_id", id))
+                                if (!res.optBoolean("success", false)) throw IllegalStateException(res.optString("message", "Ajout impossible."))
+                            } catch (e: Exception) { activeGroupSettingsError = e.message ?: "Ajout impossible."; return@forEach }
+                        }
+                        try {
+                            val refreshed = privateRpc("private_get_group_members", JSONObject().put("p_session_token", sessionToken).put("p_conversation_id", activeConversationId.orEmpty()))
+                            val rows = refreshed.optJSONArray("members") ?: JSONArray()
+                            val list = mutableListOf<JSONObject>()
+                            for (i in 0 until rows.length()) rows.optJSONObject(i)?.let { list.add(JSONObject(it.toString())) }
+                            activeGroupMembers = list
+                            activeGroupSettings = JSONObject(activeGroupSettings?.toString() ?: "{}").put("member_count", list.size)
+                        } catch (e: Exception) { activeGroupSettingsError = e.message ?: "Actualisation des membres impossible." }
+                    }
+                },
+                onEditPhoto = { activeGroupSettingsError = "Sélection de photo à raccorder." },
                 onBack = { activePage = "Conversation" },
                 onSavePermissions = { p, n, ad, v, w ->
                     privateScope.launch {
@@ -30083,7 +30144,8 @@ private fun PrivateConversationComposer(
 private fun PrivateGroupProfilePage(
     name: String, photo: android.graphics.Bitmap?, description: String, memberCount: Int,
     loading: Boolean, error: String, green: Color, settings: JSONObject?,
-    members: List<JSONObject>, isAdmin: Boolean, onBack: () -> Unit,
+    members: List<JSONObject>, candidates: List<JSONObject>, isAdmin: Boolean, onBack: () -> Unit,
+    onRename: (String) -> Unit, onAddMembers: (List<String>) -> Unit, onEditPhoto: () -> Unit,
     onSavePermissions: (Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit,
     onPromote: (String) -> Unit, onRemove: (String) -> Unit,
     onBlock: (String, Boolean) -> Unit, onClear: () -> Unit, onLeave: () -> Unit
@@ -30092,6 +30154,11 @@ private fun PrivateGroupProfilePage(
     var query by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf("") }
     var showAdminSettings by remember { mutableStateOf(false) }
+    var showGroupMenu by remember { mutableStateOf(false) }
+    var showAddMembers by remember { mutableStateOf(false) }
+    var renameDialog by remember { mutableStateOf(false) }
+    var renameValue by remember(name) { mutableStateOf(name) }
+    var selectedCandidateIds by remember { mutableStateOf(setOf<String>()) }
     var confirm by remember { mutableStateOf("") }
     var photoAllowed by remember(settings) { mutableStateOf(settings?.optBoolean("members_can_change_photo", true) ?: true) }
     var nameAllowed by remember(settings) { mutableStateOf(settings?.optBoolean("members_can_change_name", true) ?: true) }
@@ -30105,7 +30172,18 @@ private fun PrivateGroupProfilePage(
             TextButton(onClick = onBack) { Text("←", color = green, fontSize = 24.sp) }
             Text("INFOS DU GROUPE", color = green, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            if (isAdmin) TextButton(onClick = { showAdminSettings = !showAdminSettings }) { Text("⋮", color = green, fontSize = 24.sp) }
+            if (isAdmin) {
+                Box {
+                    TextButton(onClick = { showGroupMenu = true }) { Text("⋮", color = green, fontSize = 24.sp) }
+                    DropdownMenu(expanded = showGroupMenu, onDismissRequest = { showGroupMenu = false }) {
+                        DropdownMenuItem(text = { Text("Modifier la photo du groupe") }, onClick = { showGroupMenu = false; onEditPhoto() })
+                        DropdownMenuItem(text = { Text("Modifier le nom du groupe") }, onClick = { showGroupMenu = false; renameValue = name; renameDialog = true })
+                        DropdownMenuItem(text = { Text("Paramètres des autorisations") }, onClick = { showGroupMenu = false; showAdminSettings = !showAdminSettings })
+                    }
+                }
+            } else if (settings?.optBoolean("members_can_see_permissions", true) == true) {
+                TextButton(onClick = { showAdminSettings = !showAdminSettings }) { Text("Autorisations", color = green) }
+            }
         }
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(116.dp).clip(RoundedCornerShape(58.dp)).background(Color(0xFFE8F5E9)), contentAlignment = Alignment.Center) {
@@ -30137,6 +30215,9 @@ private fun PrivateGroupProfilePage(
             Divider()
             when (tab) {
                 "Membres" -> {
+                    if (isAdmin || settings?.optBoolean("members_can_add_members", true) == true) {
+                        Button(onClick = { selectedCandidateIds = emptySet(); showAddMembers = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = green)) { Text("＋ Ajouter des membres") }
+                    }
                     OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Rechercher un membre") })
                     shown.forEach { member ->
                         val id = member.optString("user_id")
@@ -30176,6 +30257,36 @@ private fun PrivateGroupProfilePage(
                 }
             }
         }
+    }
+    if (renameDialog) {
+        AlertDialog(onDismissRequest = { renameDialog = false },
+            title = { Text("Modifier le nom du groupe") },
+            text = { OutlinedTextField(value = renameValue, onValueChange = { renameValue = it }, label = { Text("Nom du groupe") }, singleLine = true) },
+            confirmButton = { TextButton(onClick = { val value = renameValue.trim(); if (value.isNotBlank()) { onRename(value); renameDialog = false } }) { Text("ENREGISTRER") } },
+            dismissButton = { TextButton(onClick = { renameDialog = false }) { Text("ANNULER") } })
+    }
+    if (showAddMembers) {
+        val currentIds = members.map { it.optString("user_id") }.toSet()
+        val available = candidates.filter { it.optString("user_id").isNotBlank() && it.optString("user_id") !in currentIds }
+        AlertDialog(onDismissRequest = { showAddMembers = false },
+            title = { Text("Ajouter des membres") },
+            text = {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    if (available.isEmpty()) Text("Aucun contact disponible à ajouter.")
+                    available.forEach { candidate ->
+                        val id = candidate.optString("user_id")
+                        Row(Modifier.fillMaxWidth().clickable { selectedCandidateIds = if (id in selectedCandidateIds) selectedCandidateIds - id else selectedCandidateIds + id }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = id in selectedCandidateIds, onCheckedChange = { checked -> selectedCandidateIds = if (checked) selectedCandidateIds + id else selectedCandidateIds - id })
+                            Column {
+                                Text(candidate.optString("full_name").ifBlank { "Compte TECHNONKJJEAN" })
+                                Text(candidate.optString("phone"), color = Color.Gray, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(enabled = selectedCandidateIds.isNotEmpty(), onClick = { onAddMembers(selectedCandidateIds.toList()); showAddMembers = false }) { Text("AJOUTER") } },
+            dismissButton = { TextButton(onClick = { showAddMembers = false }) { Text("ANNULER") } })
     }
     if (confirm.isNotBlank()) {
         val leaving = confirm == "leave"
