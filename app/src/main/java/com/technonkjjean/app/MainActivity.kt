@@ -29950,100 +29950,48 @@ private fun PrivateGroupProfilePage(
     green: Color,
     onBack: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.White)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TextButton(onClick = onBack) {
-                Text("←", color = green, fontSize = 24.sp)
-            }
-            Text(
-                "FICHE DU GROUPE",
-                color = green,
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp
-            )
+    var tab by remember { mutableStateOf("Membres") }
+    BackHandler { onBack() }
+    Column(Modifier.fillMaxSize().background(Color.White)) {
+        Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("←", color = green, fontSize = 24.sp) }
+            Text("INFOS DU GROUPE", color = green, fontWeight = FontWeight.Bold, fontSize = 18.sp)
         }
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(148.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(Color(0xFFE8F5E9)),
-                contentAlignment = Alignment.Center
-            ) {
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(120.dp).clip(RoundedCornerShape(60.dp)).background(Color(0xFFE8F5E9)),
+                contentAlignment = Alignment.Center) {
                 if (photo != null && !photo.isRecycled) {
-                    Image(
-                        bitmap = photo.asImageBitmap(),
-                        contentDescription = "Photo du groupe",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Text("👥", fontSize = 64.sp)
+                    Image(photo.asImageBitmap(), "Photo du groupe", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                } else Text("👥", fontSize = 54.sp)
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(name.ifBlank { "Groupe" }, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(memberCount.toString() + " membre(s)", color = Color.Gray)
+            if (description.isNotBlank()) Text(description, modifier = Modifier.padding(12.dp), textAlign = TextAlign.Center)
+            if (loading) CircularProgressIndicator(color = green)
+            if (error.isNotBlank()) Text(error, color = Color(0xFFB3261E))
+            Spacer(Modifier.height(16.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                listOf("Membres", "Médias", "Paramètres").forEach { item ->
+                    TextButton(onClick = { tab = item }) {
+                        Text(item, color = if (tab == item) green else Color.Gray,
+                            fontWeight = if (tab == item) FontWeight.Bold else FontWeight.Normal)
+                    }
                 }
             }
-
-            Spacer(Modifier.height(18.dp))
-            Text(
-                name.ifBlank { "Groupe" },
-                color = Color(0xFF202124),
-                fontSize = 23.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "$memberCount membre(s)",
-                color = Color(0xFF5F6368),
-                fontSize = 14.sp
-            )
-
-            Spacer(Modifier.height(22.dp))
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFFF5F7F5))
-                    .padding(16.dp)
-            ) {
-                Text(
-                    "Description du groupe",
-                    color = green,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    description.ifBlank { "Aucune description pour le moment." },
-                    color = Color(0xFF303030),
-                    fontSize = 14.sp
-                )
-            }
-
-            if (loading) {
-                Spacer(Modifier.height(16.dp))
-                CircularProgressIndicator(color = green)
-                Text("Chargement des informations…", color = Color.Gray)
-            }
-            if (error.isNotBlank()) {
-                Spacer(Modifier.height(12.dp))
-                Text(error, color = Color(0xFFB3261E), fontSize = 13.sp)
+            Divider()
+            when (tab) {
+                "Membres" -> Text("La liste complète des membres est chargée avec les informations du groupe.", modifier = Modifier.padding(16.dp))
+                "Médias" -> Text("Les photos, vidéos et documents partagés du groupe seront affichés ici.", modifier = Modifier.padding(16.dp))
+                else -> Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    Text("Effacer la discussion", color = Color(0xFFD32F2F), fontWeight = FontWeight.Bold)
+                    Text("Cette action doit effacer uniquement l'historique local de cet appareil.")
+                    Spacer(Modifier.height(12.dp))
+                    Text("Quitter le groupe", color = Color(0xFFD32F2F), fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(16.dp))
+                    Text("Les autorisations du groupe sont gérées par ses administrateurs.", color = Color.Gray)
+                }
             }
         }
     }
