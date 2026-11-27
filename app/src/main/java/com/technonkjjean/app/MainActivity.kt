@@ -29224,7 +29224,7 @@ if (pendingAccessLoading) {
                         }
 
                         Box(Modifier.fillMaxSize().background(Color.White)) {
-                            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp)) {
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     TextButton(onClick = { activeTab = "Discussions"; statusSearchVisible = false; statusSearchQuery = "" }) {
                                         Text("‹", color = privateGreen, fontSize = 30.sp)
@@ -29314,7 +29314,11 @@ if (pendingAccessLoading) {
                                             Spacer(Modifier.width(12.dp))
                                             Column(Modifier.weight(1f)) {
                                                 Text(item.optString("author_name", "Contact"), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                                                val created = runCatching { java.time.Instant.parse(item.optString("created_at")).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")) }.getOrDefault("Récent")
+                                                val created = runCatching {
+                                                    val localTime = java.time.Instant.parse(item.optString("created_at")).atZone(java.time.ZoneId.systemDefault())
+                                                    val today = java.time.ZonedDateTime.now().toLocalDate()
+                                                    localTime.format(java.time.format.DateTimeFormatter.ofPattern(if (localTime.toLocalDate() == today) "HH:mm" else "dd/MM"))
+                                                }.getOrDefault("Récent")
                                                 Text(created, color = Color.Gray, fontSize = 12.sp)
                                             }
                                             if (item.optString("status_kind") == "photo") Text("▶", color = privateGreen, fontSize = 18.sp)
@@ -29322,17 +29326,17 @@ if (pendingAccessLoading) {
                                         HorizontalDivider(color = Color(0xFFF0F0F0))
                                     }
                                 }
-                                Spacer(Modifier.weight(1f))
+                                Spacer(Modifier.height(16.dp))
                                 Text("Les statuts disparaissent automatiquement après 24 heures.", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(bottom = 8.dp))
                             }
                             Column(Modifier.align(Alignment.BottomEnd).padding(16.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 FloatingActionButton(onClick = { statusComposerVisible = true }, containerColor = Color(0xFF424242), contentColor = Color.White) {
                                     Text("✎", fontSize = 25.sp)
                                 }
-                                FloatingActionButton(onClick = { statusGalleryPicker.launch("image/*") }, containerColor = privateGreen, contentColor = Color.White) {
+                                FloatingActionButton(onClick = { statusCameraPicker.launch(null) }, containerColor = privateGreen, contentColor = Color.White) {
                                     Text("📷+", fontSize = 19.sp)
                                 }
-                                TextButton(onClick = { statusCameraPicker.launch(null) }) { Text("Prendre une photo", color = privateGreen, fontSize = 11.sp) }
+                                TextButton(onClick = { statusGalleryPicker.launch("image/*") }) { Text("Choisir dans la galerie", color = privateGreen, fontSize = 11.sp) }
                             }
                         }
 
@@ -29391,7 +29395,14 @@ if (pendingAccessLoading) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         if (item.optString("status_kind") == "text") {
                                             Box(Modifier.fillMaxWidth().height(190.dp).background(runCatching { Color(android.graphics.Color.parseColor(item.optString("background_color", "#128C4A"))) }.getOrDefault(privateGreen), RoundedCornerShape(12.dp)).padding(16.dp), contentAlignment = Alignment.Center) {
-                                                Text(item.optString("text_content"), color = Color.White, textAlign = TextAlign.Center, fontSize = 20.sp)
+                                                Text(
+                                                    item.optString("text_content"),
+                                                    color = Color.White,
+                                                    textAlign = TextAlign.Center,
+                                                    fontSize = 20.sp,
+                                                    fontWeight = if (item.optString("font_style") == "bold") FontWeight.Bold else FontWeight.Normal,
+                                                    fontStyle = if (item.optString("font_style") == "italic") androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal
+                                                )
                                             }
                                         } else if (statusViewerBitmap != null) {
                                             Image(bitmap = statusViewerBitmap!!.asImageBitmap(), contentDescription = "Photo du statut", modifier = Modifier.fillMaxWidth().height(260.dp), contentScale = ContentScale.Fit)
