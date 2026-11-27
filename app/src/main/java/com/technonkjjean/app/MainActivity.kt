@@ -29202,113 +29202,42 @@ if (pendingAccessLoading) {
                     }
 
                     activeTab == "Appels" -> {
-                        val orderedCalls = callHistoryItems.filter { item ->
-                            callHistorySearch.isBlank() || item.optString("contact_name").contains(callHistorySearch, true)
-                        }.sortedByDescending { it.optLong("created_at") }
-                        val groupedCalls = orderedCalls.fold(mutableListOf<MutableList<JSONObject>>()) { groups, item ->
-                            val previous = groups.lastOrNull()?.lastOrNull()
-                            val sameContact = previous != null &&
-                                previous.optString("contact_user_id") == item.optString("contact_user_id") &&
-                                previous.optString("conversation_id") == item.optString("conversation_id") &&
-                                previous.optString("direction") == item.optString("direction") &&
-                                previous.optLong("created_at") - item.optLong("created_at") in 0..(30L * 60L * 1000L)
-                            if (sameContact) groups.last().add(item) else groups.add(mutableListOf(item))
-                            groups
-                        }
-                        Column(Modifier.fillMaxSize()) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text("Appels", color = privateGreen, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("⌕", color = privateGreen, fontSize = 28.sp, modifier = Modifier.padding(end = 8.dp))
-                                    TextButton(onClick = {
-                                        callHistoryItems=emptyList()
-                                        prefs.edit().remove("private_call_history_v1").apply()
-                                        Toast.makeText(privateContext,"Journal des appels vidé.",Toast.LENGTH_SHORT).show()
-                                    }) {
-                                        Text("VIDER LE JOURNAL DES APPELS", color = Color(0xFFB3261E), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                    }
+                        PrivateCallHistoryPage(
+                            callHistoryItems = callHistoryItems,
+                            callHistorySearch = callHistorySearch,
+                            privateGreen = privateGreen,
+                            privateContext = privateContext,
+                            privateProfilePhotos = privateProfilePhotos,
+                            onSearchChange = { callHistorySearch = it },
+                            onClearHistory = {
+                                callHistoryItems = emptyList()
+                                prefs.edit().remove("private_call_history_v1").apply()
+                                Toast.makeText(privateContext, "Journal des appels vidé.", Toast.LENGTH_SHORT).show()
+                            },
+                            onCall = { item, conversationId, contactId, isGroup ->
+                                val discussion = discussions.firstOrNull {
+                                    it.optString("conversation_id") == conversationId ||
+                                        it.optString("other_user_id") == contactId
                                 }
+                                if (discussion != null) {
+                                    activeConversationId = discussion.optString("conversation_id")
+                                    activeConversationType = discussion.optString("conversation_type", "direct")
+                                    activeConversationCalleeUserId = if (isGroup) "" else contactId
+                                    activeConversationTitle = item.optString("contact_name").ifBlank { "Contact privé" }
+                                    activeTab = "Discussions"
+                                    contactsOpen = false
+                                    if (isGroup) requestGroupAudioCall()
+                                    else requestPrivateCall(if (item.optString("call_type") == "video") "video" else "audio")
+                                } else {
+                                    Toast.makeText(privateContext, "Cette conversation n’est plus disponible.", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            onNewCall = {
+                                activeTab = "Discussions"
+                                contactsOpen = true
+                                ajScreen = "list"
                             }
-                            OutlinedTextField(
-                                value = callHistorySearch,
-                                onValueChange = { callHistorySearch = it },
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                                singleLine = true,
-                                placeholder = { Text("Rechercher un contact") },
-                                leadingIcon = { Text("⌕", fontSize = 20.sp) }
-                            )
-                            Text("Récents", modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 6.dp), color = Color.DarkGray, fontWeight = FontWeight.SemiBold)
-                            if (groupedCalls.isEmpty()) {
-                                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                    Text(if (callHistorySearch.isBlank()) "Aucun appel récent." else "Aucun résultat.", color = Color.Gray)
-                                }
-                            } else {
-                                LazyColumn(
-                                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                                    contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 92.dp)
-                                ) {
-                                    items(groupedCalls.size) { index ->
-                                        val batch = groupedCalls[index]
-                                        val item = batch.first()
-                                        val contactId = item.optString("contact_user_id")
-                                        val conversationId = item.optString("conversation_id")
-                                        val isGroup = item.optString("call_type") == "group_audio" || contactId.isBlank()
-                                        val contactName = item.optString("contact_name").ifBlank { "Contact privé" }
-                                        val time = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(item.optLong("created_at")))
-                                        val day = java.text.SimpleDateFormat("dd/MM", java.util.Locale.getDefault()).format(java.util.Date(item.optLong("created_at")))
-                                        val today = java.text.SimpleDateFormat("dd/MM", java.util.Locale.getDefault()).format(java.util.Date())
-                                        val yesterday = java.text.SimpleDateFormat("dd/MM", java.util.Locale.getDefault()).format(java.util.Date(System.currentTimeMillis()-86400000L))
-                                        val dayLabel = when(day) { today -> "Aujourd'hui"; yesterday -> "Hier"; else -> day }
-                                        Row(
-                                            Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            val avatar = privateProfilePhotos[contactId]
-                                            if (avatar != null) {
-                                                Image(bitmap=avatar.asImageBitmap(), contentDescription=null, modifier=Modifier.size(48.dp).clip(CircleShape), contentScale=ContentScale.Crop)
-                                            } else {
-                                                Box(Modifier.size(48.dp).background(Color(0xFFE7F2EA), CircleShape), contentAlignment=Alignment.Center) {
-                                                    Text(contactName.take(1).uppercase(), color=privateGreen, fontWeight=FontWeight.Bold)
-                                                }
-                                            }
-                                            Column(Modifier.weight(1f).padding(start=12.dp)) {
-                                                Text(contactName + if(batch.size>1) " (${batch.size})" else "", color=Color(0xFF202124), fontWeight=FontWeight.SemiBold, maxLines=1)
-                                                Row(verticalAlignment=Alignment.CenterVertically) {
-                                                    Text(if(item.optString("direction")=="incoming") "↙" else "↗", color=privateGreen, fontSize=17.sp, fontWeight=FontWeight.Bold)
-                                                    Text("  ${dayLabel}, ${time}" + if(item.optString("call_type")=="video") " · Vidéo" else if(isGroup) " · Groupe" else " · Vocal", color=Color.Gray, fontSize=12.sp)
-                                                }
-                                            }
-                                            IconButton(onClick = {
-                                                val discussion=discussions.firstOrNull { it.optString("conversation_id")==conversationId || it.optString("other_user_id")==contactId }
-                                                if(discussion!=null) {
-                                                    activeConversationId=discussion.optString("conversation_id")
-                                                    activeConversationType=discussion.optString("conversation_type","direct")
-                                                    activeConversationCalleeUserId=if(isGroup) "" else contactId
-                                                    activeConversationTitle=contactName
-                                                    activeTab="Discussions"
-                                                    contactsOpen=false
-                                                    if(isGroup) requestGroupAudioCall() else requestPrivateCall(if(item.optString("call_type")=="video") "video" else "audio")
-                                                } else {
-                                                    Toast.makeText(privateContext,"Cette conversation n'est plus disponible.",Toast.LENGTH_SHORT).show()
-                                                }
-                                            }) { Text("☎", color=privateGreen, fontSize=23.sp) }
-                                        }
-                                        Divider(color=Color(0xFFECECEC))
-                                    }
-                                }
-                            }
-                        }
-                        FloatingActionButton(
-                            onClick = { activeTab="Discussions"; contactsOpen=true; ajScreen="list" },
-                            modifier=Modifier.align(Alignment.BottomEnd).padding(16.dp),
-                            containerColor=privateGreen,
-                            contentColor=Color.White
-                        ) { Text("☎+", fontSize=19.sp, fontWeight=FontWeight.Bold) }
-
+                        )
                     }
 
                     activeTab == "Statut" -> {
@@ -29678,6 +29607,119 @@ if (pendingAccessLoading) {
 
 }
 
+}
+
+
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.PrivateCallHistoryPage(
+    callHistoryItems: List<JSONObject>,
+    callHistorySearch: String,
+    privateGreen: Color,
+    privateContext: Context,
+    privateProfilePhotos: Map<String, android.graphics.Bitmap>,
+    onSearchChange: (String) -> Unit,
+    onClearHistory: () -> Unit,
+    onCall: (JSONObject, String, String, Boolean) -> Unit,
+    onNewCall: () -> Unit
+) {
+    val orderedCalls = callHistoryItems.filter { item ->
+        callHistorySearch.isBlank() ||
+            item.optString("contact_name").contains(callHistorySearch, true)
+    }.sortedByDescending { it.optLong("created_at") }
+
+    val groupedCalls = orderedCalls.fold(mutableListOf<MutableList<JSONObject>>()) { groups, item ->
+        val previous = groups.lastOrNull()?.lastOrNull()
+        val sameContact = previous != null &&
+            previous.optString("contact_user_id") == item.optString("contact_user_id") &&
+            previous.optString("conversation_id") == item.optString("conversation_id") &&
+            previous.optString("direction") == item.optString("direction") &&
+            previous.optLong("created_at") - item.optLong("created_at") in 0..(30L * 60L * 1000L)
+        if (sameContact) groups.last().add(item) else groups.add(mutableListOf(item))
+        groups
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("Appels", color = privateGreen, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("⌕", color = privateGreen, fontSize = 28.sp, modifier = Modifier.padding(end = 8.dp))
+                TextButton(onClick = onClearHistory) {
+                    Text("VIDER LE JOURNAL DES APPELS", color = Color(0xFFB3261E), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        OutlinedTextField(
+            value = callHistorySearch,
+            onValueChange = onSearchChange,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            singleLine = true,
+            placeholder = { Text("Rechercher un contact") },
+            leadingIcon = { Text("⌕", fontSize = 20.sp) }
+        )
+        Text("Récents", modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 6.dp), color = Color.DarkGray, fontWeight = FontWeight.SemiBold)
+        if (groupedCalls.isEmpty()) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text(if (callHistorySearch.isBlank()) "Aucun appel récent." else "Aucun résultat.", color = Color.Gray)
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 92.dp)
+            ) {
+                items(groupedCalls.size) { index ->
+                    val batch = groupedCalls[index]
+                    val item = batch.first()
+                    val contactId = item.optString("contact_user_id")
+                    val conversationId = item.optString("conversation_id")
+                    val isGroup = item.optString("call_type") == "group_audio" || contactId.isBlank()
+                    val contactName = item.optString("contact_name").ifBlank { "Contact privé" }
+                    val time = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(item.optLong("created_at")))
+                    val day = java.text.SimpleDateFormat("dd/MM", java.util.Locale.getDefault()).format(java.util.Date(item.optLong("created_at")))
+                    val today = java.text.SimpleDateFormat("dd/MM", java.util.Locale.getDefault()).format(java.util.Date())
+                    val yesterday = java.text.SimpleDateFormat("dd/MM", java.util.Locale.getDefault()).format(java.util.Date(System.currentTimeMillis() - 86400000L))
+                    val dayLabel = when (day) {
+                        today -> "Aujourd'hui"
+                        yesterday -> "Hier"
+                        else -> day
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val avatar = privateProfilePhotos[contactId]
+                        if (avatar != null) {
+                            Image(bitmap = avatar.asImageBitmap(), contentDescription = null, modifier = Modifier.size(48.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                        } else {
+                            Box(Modifier.size(48.dp).background(Color(0xFFE7F2EA), CircleShape), contentAlignment = Alignment.Center) {
+                                Text(contactName.take(1).uppercase(), color = privateGreen, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            Text(contactName + if (batch.size > 1) " (${batch.size})" else "", color = Color(0xFF202124), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(if (item.optString("direction") == "incoming") "↙" else "↗", color = privateGreen, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text("  ${dayLabel}, ${time}" + if (item.optString("call_type") == "video") " · Vidéo" else if (isGroup) " · Groupe" else " · Vocal", color = Color.Gray, fontSize = 12.sp)
+                            }
+                        }
+                        IconButton(onClick = { onCall(item, conversationId, contactId, isGroup) }) {
+                            Text("☎", color = privateGreen, fontSize = 23.sp)
+                        }
+                    }
+                    Divider(color = Color(0xFFECECEC))
+                }
+            }
+        }
+    }
+    FloatingActionButton(
+        onClick = onNewCall,
+        modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        containerColor = privateGreen,
+        contentColor = Color.White
+    ) { Text("☎+", fontSize = 19.sp, fontWeight = FontWeight.Bold) }
 }
 
 @Composable
