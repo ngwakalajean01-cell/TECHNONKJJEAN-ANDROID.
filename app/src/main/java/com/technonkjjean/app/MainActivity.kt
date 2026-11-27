@@ -21091,6 +21091,47 @@ private fun PrivateGroupEphemeralDialog(
     }
 }
 
+
+@Composable
+private fun PrivateGroupEphemeralPage(
+    selectedSeconds: Int,
+    saving: Boolean,
+    feedback: String,
+    green: Color,
+    onBack: () -> Unit,
+    onSecondsSelected: (Int) -> Unit,
+    onSave: () -> Unit
+) {
+    BackHandler { onBack() }
+    val choices = listOf(
+        0 to "Désactivés",
+        86400 to "24 heures",
+        604800 to "7 jours",
+        2592000 to "30 jours",
+        7776000 to "90 jours"
+    )
+    Column(Modifier.fillMaxSize().background(Color.White).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("←", color = green, fontSize = 24.sp) }
+            Text("MESSAGES ÉPHÉMÈRES", color = green, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(18.dp))
+        Text("Choisissez après combien de temps les messages du groupe doivent disparaître.")
+        Spacer(Modifier.height(12.dp))
+        choices.forEach { (seconds, label) ->
+            Row(Modifier.fillMaxWidth().clickable(enabled = !saving) { onSecondsSelected(seconds) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(selected = selectedSeconds == seconds, onClick = { onSecondsSelected(seconds) }, enabled = !saving)
+                Text(label)
+            }
+        }
+        if (feedback.isNotBlank()) Text(feedback, color = Color(0xFFB3261E), modifier = Modifier.padding(vertical = 8.dp))
+        Spacer(Modifier.weight(1f))
+        Button(onClick = onSave, enabled = !saving, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = green)) {
+            Text(if (saving) "ENREGISTREMENT…" else "ENREGISTRER")
+        }
+    }
+}
+
 @Composable
 private fun PrivateGroupLeaveDialog(
     visible: Boolean,
@@ -26490,6 +26531,9 @@ privateCallStatus = "ringing"
                 privateContactConfirmAction = ""
                 activePage = "PrivateContactProfile"
             }
+            activePage == "PrivateGroupEphemeral" -> {
+                activePage = "Conversation"
+            }
             activePage == "PrivateContactProfile" ||
                 activePage == "PrivateGroupProfile" -> {
                 activePage = "Conversation"
@@ -26548,10 +26592,16 @@ privateCallStatus = "ringing"
                         onCall = { type -> requestPrivateCall(type) },
                         onGroupMenuExpandedChange = { activeGroupMenuExpanded = it },
                         onGroupMenuAction = {
-                            if (it == "info") {
-                                activePage = "PrivateGroupProfile"
-                                activeGroupMenuAction = ""
-                            } else activeGroupMenuAction = it
+                            when (it) {
+                                "info" -> { activePage = "PrivateGroupProfile"; activeGroupMenuAction = "" }
+                                "ephemeral" -> {
+                                    activeGroupEphemeralSeconds = activeGroupSettings?.optInt("disappearing_seconds", 0) ?: 0
+                                    activeGroupEphemeralFeedback = ""
+                                    activePage = "PrivateGroupEphemeral"
+                                    activeGroupMenuAction = ""
+                                }
+                                else -> activeGroupMenuAction = it
+                            }
                         }
                     )
         
@@ -26949,7 +26999,50 @@ if (activePage == "Conversation") {
                 onClear = { activePage = "Conversation"; activeGroupMenuAction = "clear" },
                 onLeave = { activePage = "Conversation"; activeGroupMenuAction = "leave" }
             )
-} else if (activePage == "PrivateContactProfile") {
+} else if (activePage == "PrivateGroupEphemeral") {
+            PrivateGroupEphemeralPage(
+                selectedSeconds = activeGroupEphemeralSeconds,
+                saving = activeGroupEphemeralSaving,
+                feedback = activeGroupEphemeralFeedback,
+                green = privateGreen,
+                onBack = { activePage = "Conversation" },
+                onSecondsSelected = {
+                    if (!activeGroupEphemeralSaving) {
+                        activeGroupEphemeralSeconds = it
+                        activeGroupEphemeralFeedback = ""
+                    }
+                },
+                onSave = {
+                    val group = activeGroupSettings
+                    val conversationId = activeConversationId.orEmpty()
+                    if (group == null || conversationId.isBlank() || sessionToken.isBlank()) {
+                        activeGroupEphemeralFeedback = "Les paramètres du groupe ne sont pas disponibles."
+                    } else {
+                        activeGroupEphemeralSaving = true
+                        activeGroupEphemeralFeedback = ""
+                        privateScope.launch {
+                            try {
+                                val res = privateRpc("private_update_group_settings", JSONObject()
+                                    .put("p_session_token", sessionToken)
+                                    .put("p_conversation_id", conversationId)
+                                    .put("p_group_name", group.optString("title").ifBlank { activeConversationTitle })
+                                    .put("p_description", group.optString("description"))
+                                    .put("p_disappearing_seconds", activeGroupEphemeralSeconds)
+                                    .put("p_members_can_edit_settings", group.optBoolean("members_can_edit_settings", true))
+                                    .put("p_members_can_add_members", group.optBoolean("members_can_add_members", true))
+                                    .put("p_members_can_invite_external", group.optBoolean("members_can_invite_external", true))
+                                    .put("p_admin_approval_required", group.optBoolean("admin_approval_required", false)))
+                                if (!res.optBoolean("success", false)) throw IllegalStateException(res.optString("message", "Enregistrement impossible."))
+                                activeGroupSettings = JSONObject(group.toString()).put("disappearing_seconds", activeGroupEphemeralSeconds)
+                                activeGroupEphemeralFeedback = "Paramètres enregistrés."
+                            } catch (e: Exception) {
+                                activeGroupEphemeralFeedback = e.message ?: "Enregistrement impossible."
+                            } finally { activeGroupEphemeralSaving = false }
+                        }
+                    }
+                }
+            )
+        } else if (activePage == "PrivateContactProfile") {
             val contactProfile = (ajContacts + ajAllAccounts).firstOrNull {
                 it.optString("user_id") == activeConversationCalleeUserId
             }
