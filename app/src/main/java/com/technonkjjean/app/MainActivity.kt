@@ -9005,7 +9005,7 @@ private fun VoirPublicationsAccueil(
                                 }
 
                                 val videoItems = buildList<Pair<String, JSONObject>> {
-                                    communityAdmVideos.forEach { external ->
+                                    communityAdmVideos.forEach { admVideo ->
                                         add("adm" to admVideo)
                                     }
                                     videoPosts.forEach { memberPost ->
