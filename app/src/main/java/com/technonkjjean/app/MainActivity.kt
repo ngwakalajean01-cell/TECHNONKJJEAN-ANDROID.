@@ -11716,6 +11716,7 @@ private fun saveLetterPdf(
             pdf.writeTo(output)
         } ?: throw IllegalStateException("Impossible d'écrire le PDF.")
 
+        completeCompatibleDownload(context, uri!!)
         return fileName
 
     } catch (e: Exception) {
