@@ -369,7 +369,7 @@ internal fun PrivateStatusesPage(
 
     if (viewerAuthorId.isNotBlank()) {
         val viewerStatuses = statuses.filter { it.optString("user_id") == viewerAuthorId }
-            .sortedBy { it.optString("created_at") }
+            .sortedByDescending { it.optString("created_at") }
         if (viewerStatuses.isEmpty()) {
             viewerAuthorId = ""
         } else {
