@@ -89,13 +89,13 @@ class PrivateIncomingCallRingtoneService : Service() {
         val type = intent.getStringExtra("call_type").orEmpty()
         val name = intent.getStringExtra("caller_name").orEmpty().ifBlank { "Votre contact" }
 
-        val open = Intent(this, MainActivity::class.java).apply {
+        val callActivityIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("private_call_open_incoming", true)
             putExtra("private_call_id", callId)
             putExtra("private_call_type", type)
         }
-        val pending = PendingIntent.getActivity(this, callId.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val pending = PendingIntent.getActivity(this, callId.hashCode(), callActivityIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CHANNEL_ID) else {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
