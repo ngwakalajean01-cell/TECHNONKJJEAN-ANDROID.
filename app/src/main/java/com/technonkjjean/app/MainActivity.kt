@@ -11047,6 +11047,70 @@ private fun buildProfessionalLetter(
     }
 }
 
+private fun createCompatibleDownloadUri(
+    context: android.content.Context,
+    fileName: String,
+    mimeType: String
+): android.net.Uri? {
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+            put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mimeType)
+            put(
+                android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
+                android.os.Environment.DIRECTORY_DOWNLOADS
+            )
+            put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        return context.contentResolver.insert(
+            android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+            values
+        )
+    }
+
+    val directory = context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)
+        ?: java.io.File(context.filesDir, "Downloads")
+    if (!directory.exists() && !directory.mkdirs()) return null
+    return android.net.Uri.fromFile(java.io.File(directory, fileName))
+}
+
+private fun openCompatibleDownloadOutputStream(
+    context: android.content.Context,
+    uri: android.net.Uri
+): java.io.OutputStream? {
+    return if (uri.scheme == "file") {
+        uri.path?.let { java.io.FileOutputStream(java.io.File(it)) }
+    } else {
+        context.contentResolver.openOutputStream(uri)
+    }
+}
+
+private fun completeCompatibleDownload(
+    context: android.content.Context,
+    uri: android.net.Uri
+) {
+    if (
+        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q &&
+        uri.scheme != "file"
+    ) {
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0)
+        }
+        context.contentResolver.update(uri, values, null, null)
+    }
+}
+
+private fun deleteCompatibleDownload(
+    context: android.content.Context,
+    uri: android.net.Uri
+) {
+    if (uri.scheme == "file") {
+        uri.path?.let { java.io.File(it).delete() }
+    } else {
+        context.contentResolver.delete(uri, null, null)
+    }
+}
+
 private fun saveLetterPdf(
     context: android.content.Context,
     title: String,
@@ -11065,18 +11129,10 @@ private fun saveLetterPdf(
     val pdf = android.graphics.pdf.PdfDocument()
 
     try {
-        val values = android.content.ContentValues().apply {
-            put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName)
-            put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/pdf")
-            put(
-                android.provider.MediaStore.Downloads.RELATIVE_PATH,
-                android.os.Environment.DIRECTORY_DOWNLOADS
-            )
-        }
-
-        uri = resolver.insert(
-            android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-            values
+        uri = createCompatibleDownloadUri(
+            context,
+            fileName,
+            "application/pdf"
         ) ?: throw IllegalStateException("Impossible de créer le PDF.")
 
         val pageWidth = 595
@@ -11656,7 +11712,7 @@ private fun saveLetterPdf(
 
         finishPage()
 
-        resolver.openOutputStream(uri!!)?.use { output ->
+        openCompatibleDownloadOutputStream(context, uri!!)?.use { output ->
             pdf.writeTo(output)
         } ?: throw IllegalStateException("Impossible d'écrire le PDF.")
 
@@ -11665,7 +11721,7 @@ private fun saveLetterPdf(
     } catch (e: Exception) {
         if (uri != null) {
             try {
-                resolver.delete(uri!!, null, null)
+                deleteCompatibleDownload(context, uri!!)
             } catch (_: Exception) {
             }
         }
@@ -15534,39 +15590,21 @@ private fun savePosterPng(
             .take(50)
             .ifBlank { "Affiche_TECHNONKJJEAN" }
 
-        val values = android.content.ContentValues().apply {
-            put(
-                android.provider.MediaStore.Downloads.DISPLAY_NAME,
-                "${safeTitle}_${System.currentTimeMillis()}.png"
-            )
-            put(android.provider.MediaStore.Downloads.MIME_TYPE, "image/png")
-            put(
-                android.provider.MediaStore.Downloads.RELATIVE_PATH,
-                android.os.Environment.DIRECTORY_DOWNLOADS
-            )
-            put(android.provider.MediaStore.Downloads.IS_PENDING, 1)
-        }
+        val fileName = "${safeTitle}_${System.currentTimeMillis()}.png"
+        uri = createCompatibleDownloadUri(context, fileName, "image/png")
+            ?: return false
 
-        val resolver = context.contentResolver
-        uri = resolver.insert(
-            android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-            values
-        ) ?: return false
-
-        resolver.openOutputStream(uri!!)?.use { output ->
+        openCompatibleDownloadOutputStream(context, uri!!)?.use { output ->
             if (!image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output)) {
                 throw java.io.IOException("Échec de la conversion PNG")
             }
         } ?: throw java.io.IOException("Impossible d'ouvrir le fichier")
 
-        val completedValues = android.content.ContentValues().apply {
-            put(android.provider.MediaStore.Downloads.IS_PENDING, 0)
-        }
-        resolver.update(uri!!, completedValues, null, null)
+        completeCompatibleDownload(context, uri!!)
         true
     } catch (_: Exception) {
         try {
-            uri?.let { context.contentResolver.delete(it, null, null) }
+            uri?.let { deleteCompatibleDownload(context, it) }
         } catch (_: Exception) {
         }
         false
@@ -15597,31 +15635,13 @@ private fun savePracticalPdf(
         val fileName =
             "${safeTitle}_${System.currentTimeMillis()}.pdf"
 
-        val values =
-            android.content.ContentValues().apply {
-                put(
-                    android.provider.MediaStore.Downloads.DISPLAY_NAME,
-                    fileName
-                )
-                put(
-                    android.provider.MediaStore.Downloads.MIME_TYPE,
-                    "application/pdf"
-                )
-                put(
-                    android.provider.MediaStore.Downloads.RELATIVE_PATH,
-                    android.os.Environment.DIRECTORY_DOWNLOADS
-                )
-            }
+        val uri = createCompatibleDownloadUri(
+            context,
+            fileName,
+            "application/pdf"
+        ) ?: return false
 
-        val resolver = context.contentResolver
-
-        val uri =
-            resolver.insert(
-                android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                values
-            ) ?: return false
-
-        resolver.openOutputStream(uri)?.use { output ->
+        openCompatibleDownloadOutputStream(context, uri)?.use { output ->
 
             val pdf = android.graphics.pdf.PdfDocument()
 
@@ -16356,6 +16376,7 @@ $explanation
             pdf.close()
         } ?: return false
 
+        completeCompatibleDownload(context, uri)
         true
 
     } catch (_: Exception) {
