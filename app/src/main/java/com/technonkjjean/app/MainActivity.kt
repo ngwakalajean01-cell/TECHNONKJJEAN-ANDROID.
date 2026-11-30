@@ -24165,6 +24165,7 @@ private fun NavigationPriveeAccueil(
                         response.optString("message", "Impossible d'accepter l'appel.")
                     )
                 }
+                PrivateIncomingCallRingtoneService.stop(privateContext, callId)
                 privateCallId = callId
                 privateCallType = privateIncomingCallType
                 privateCallIsCaller = false
@@ -26098,6 +26099,12 @@ privateCallStatus = "ringing"
         }
     }
 
+    LaunchedEffect(privateIncomingCallId) {
+        if (privateIncomingCallId.isNotBlank() && activePage != "Appel privé") {
+            PrivateIncomingCallRingtoneService.start(privateContext, privateIncomingCallId, privateIncomingCallType, privateIncomingCallerId)
+        }
+    }
+
     if (privateIncomingCallId.isNotBlank() && activePage != "Appel privé") {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = {},
@@ -26134,6 +26141,7 @@ privateCallStatus = "ringing"
                                 )
                             } catch (_: Exception) {
                             }
+                            PrivateIncomingCallRingtoneService.stop(privateContext, callId)
                             privateIncomingCallId = ""
                             privateIncomingCallerId = ""
                         }

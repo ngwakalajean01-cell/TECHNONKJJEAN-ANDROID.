@@ -243,53 +243,7 @@ class PrivateCallFirebaseMessagingService : FirebaseMessagingService() {
         val callerName = data["caller_name"]?.takeIf { it.isNotBlank() }
             ?: "Votre contact"
 
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "private_incoming_calls"
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                channelId,
-                "Appels privés entrants",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Notifications des appels audio et vidéo privés"
-                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-                setShowBadge(true)
-            }
-            manager.createNotificationChannel(channel)
-        }
-
-        val intent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra("private_call_open_incoming", true)
-            putExtra("private_call_id", callId)
-            putExtra("private_call_type", callType)
-            putExtra("private_call_caller_id", callerId)
-            putExtra("private_call_caller_name", callerName)
-        }
-
-        val pendingIntent = PendingIntent.getActivity(
-            this,
-            callId.hashCode(),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(this, channelId)
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(this)
-        }.setSmallIcon(applicationInfo.icon)
-            .setContentTitle(if (callType == "video") "Appel vidéo entrant" else "Appel audio entrant")
-            .setContentText("$callerName vous appelle")
-            .setCategory(Notification.CATEGORY_CALL)
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setPriority(Notification.PRIORITY_MAX)
-            .setAutoCancel(true)
-            .setContentIntent(pendingIntent)
-            .build()
-
-        manager.notify(callId.hashCode(), notification)
+        PrivateIncomingCallRingtoneService.start(this, callId, callType, callerId, callerName)
+        return
     }
 }
