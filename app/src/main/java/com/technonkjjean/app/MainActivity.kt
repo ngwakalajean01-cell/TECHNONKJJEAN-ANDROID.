@@ -694,6 +694,9 @@ private fun TECHNONKJJEANFlowContent(
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME &&
                 prefs.getBoolean(CONNECTED, false) &&
+                // Hors connexion, le compte local reste ouvert : aucune validation distante
+                // ne doit provoquer une demande de reconnexion.
+                isInternetAvailable(activity) &&
                 sessionCheckInProgress.compareAndSet(false, true)
             ) {
                 activity.lifecycleScope.launch {
