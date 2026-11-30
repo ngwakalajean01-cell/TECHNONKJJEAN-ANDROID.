@@ -1,0 +1,42 @@
+name: Publier APK de la compilation Run 116 dans la Release V8.3.4
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Télécharger l'artefact exact du Run 116
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh run download 46462427891 \
+            --repo "$GITHUB_REPOSITORY" \
+            --name "TECHNONKJJEAN-debug-apk" \
+            --dir extracted
+          mapfile -t apks < <(find extracted -type f -name '*.apk' -print)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "::error::Un seul APK était attendu dans l'artefact du Run 116."
+            exit 1
+          fi
+          APK="${apks[0]}"
+          unzip -t "$APK"
+          sha256sum "$APK"
+          mkdir -p publish
+          cp "$APK" publish/app-debug.apk
+
+      - name: Vérifier et joindre l'APK à la Release V8.3.4
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release view V8.3.4 --repo "$GITHUB_REPOSITORY"
+          gh release upload V8.3.4 publish/app-debug.apk \
+            --repo "$GITHUB_REPOSITORY" --clobber
+          echo "Lien direct : https://github.com/$GITHUB_REPOSITORY/releases/download/V8.3.4/app-debug.apk"
