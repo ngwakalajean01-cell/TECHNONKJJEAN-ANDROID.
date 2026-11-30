@@ -90,7 +90,7 @@ class PrivateIncomingCallRingtoneService : Service() {
         val name = intent.getStringExtra("caller_name").orEmpty().ifBlank { "Votre contact" }
 
         val callActivityIntent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             putExtra("private_call_open_incoming", true)
             putExtra("private_call_id", callId)
             putExtra("private_call_type", type)
