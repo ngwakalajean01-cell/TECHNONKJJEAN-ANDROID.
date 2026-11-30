@@ -22573,7 +22573,7 @@ private suspend fun uploadPrivateConversationAttachment(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer $sessionToken")
+                append("x-client-session", sessionToken)
             }
             contentType(ContentType.Application.Json)
             setBody(
@@ -22624,7 +22624,7 @@ private suspend fun uploadPrivateConversationAttachment(
                 .appendQueryParameter("token", uploadToken)
                 .build()
         }
-        val uploadResponse = httpClient.put(signedUploadUri.toString()) {
+        val uploadResponse = httpClient.post(signedUploadUri.toString()) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
                 append("x-upsert", "false")
@@ -22699,7 +22699,7 @@ private suspend fun uploadPrivateConversationAudio(
     ) {
         headers {
             append("apikey", BuildConfig.SUPABASE_KEY)
-            append("Authorization", "Bearer $sessionToken")
+            append("x-client-session", sessionToken)
         }
         contentType(ContentType.Application.Json)
         setBody(
@@ -22754,7 +22754,7 @@ private suspend fun uploadPrivateConversationAudio(
             .build()
     }
 
-    val uploadResponse = httpClient.put(signedUploadUri.toString()) {
+    val uploadResponse = httpClient.post(signedUploadUri.toString()) {
         headers {
             append("apikey", BuildConfig.SUPABASE_KEY)
             append("x-upsert", "false")
@@ -22819,7 +22819,7 @@ private suspend fun openPrivateConversationAttachment(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer $sessionToken")
+                append("x-client-session", sessionToken)
             }
             contentType(ContentType.Application.Json)
             setBody(
@@ -24076,7 +24076,7 @@ private fun NavigationPriveeAccueil(
                     ) {
                         headers {
                             append("apikey", BuildConfig.SUPABASE_KEY)
-                            append("Authorization", "Bearer $sessionToken")
+                            append("x-client-session", sessionToken)
                         }
                         contentType(ContentType.Application.Json)
                         setBody(
@@ -24122,6 +24122,9 @@ private fun NavigationPriveeAccueil(
                             }
                             if (bitmap != null) {
                                 privateProfilePhotos[userId] = bitmap
+                                if (userId == activeConversationCalleeUserId) {
+                                    activeConversationPhotoBitmap = bitmap
+                                }
                             }
                         } catch (_: Exception) {
                             // L'avatar de remplacement reste affiché.
@@ -25546,7 +25549,7 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                     ) {
                         headers {
                             append("apikey", BuildConfig.SUPABASE_KEY)
-                            append("Authorization", "Bearer $sessionToken")
+                            append("x-client-session", sessionToken)
                         }
                         contentType(ContentType.Application.Json)
                         setBody(
@@ -25586,11 +25589,15 @@ val privateAudioPermission = rememberLauncherForActivityResult(
 
     LaunchedEffect(activePage, activeConversationCalleeUserId) {
         if (
-            activePage == "Appel privé" &&
-            activeConversationCalleeUserId.isNotBlank() &&
-            privateProfilePhotos[activeConversationCalleeUserId] == null
+            activePage in listOf("Appel privé", "PrivateContactProfile") &&
+            activeConversationCalleeUserId.isNotBlank()
         ) {
-            loadPrivateProfilePhotos(listOf(activeConversationCalleeUserId))
+            val cachedPhoto = privateProfilePhotos[activeConversationCalleeUserId]
+            if (cachedPhoto != null) {
+                activeConversationPhotoBitmap = cachedPhoto
+            } else {
+                loadPrivateProfilePhotos(listOf(activeConversationCalleeUserId))
+            }
         }
     }
 
@@ -26865,7 +26872,7 @@ privateCallStatus = "ringing"
                                                     ) {
                                                         headers {
                                                             append("apikey", BuildConfig.SUPABASE_KEY)
-                                                            append("Authorization", "Bearer $sessionToken")
+                                                            append("x-client-session", sessionToken)
                                                         }
                                                         contentType(ContentType.Application.Json)
                                                         setBody(
@@ -29024,9 +29031,27 @@ private fun PrivateCallScreen(
     }
 
     if (privateCallType == "video") {
+        var remoteVideoFrameReceived by remember(privateCallEngine) {
+            mutableStateOf(false)
+        }
         val remoteVideoRenderer = remember(privateCallEngine) {
             livekit.org.webrtc.TextureViewRenderer(privateContext).apply {
-                privateCallEngine?.eglContext?.let { init(it, null) }
+                privateCallEngine?.eglContext?.let { eglContext ->
+                    init(
+                        eglContext,
+                        object : livekit.org.webrtc.RendererCommon.RendererEvents {
+                            override fun onFirstFrameRendered() {
+                                remoteVideoFrameReceived = true
+                            }
+
+                            override fun onFrameResolutionChanged(
+                                videoWidth: Int,
+                                videoHeight: Int,
+                                rotation: Int
+                            ) = Unit
+                        }
+                    )
+                }
                 setEnableHardwareScaler(true)
                 setMirror(false)
             }
@@ -29067,7 +29092,7 @@ private fun PrivateCallScreen(
                 modifier = Modifier.fillMaxSize()
             )
 
-            if (privateCallRemoteVideoTrack == null) {
+            if (!remoteVideoFrameReceived) {
                 Column(
                     modifier = Modifier
                         .align(Alignment.Center)

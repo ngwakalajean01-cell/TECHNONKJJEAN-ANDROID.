@@ -352,6 +352,17 @@ internal class PrivateCallWebRtcEngine(
                     val track = receiver.track()
 
                     if (track is VideoTrack) {
+                        track.setEnabled(true)
+                        onRemoteVideo(track)
+                    }
+                }
+
+                override fun onTrack(
+                    transceiver: livekit.org.webrtc.RtpTransceiver
+                ) {
+                    val track = transceiver.receiver.track()
+                    if (track is VideoTrack) {
+                        track.setEnabled(true)
                         onRemoteVideo(track)
                     }
                 }
