@@ -4161,14 +4161,35 @@ private fun VoirPublicationsAccueil(
             }
         }
     }
-    val communityExternalVideos = remember {
+    // Ne conserver que les vidéos ADM réellement hébergées dans le stockage Supabase.
+    // Les liens/lecteurs vidéo de sites externes sont volontairement exclus.
+    fun isSupabaseHostedVideoUrl(url: String): Boolean {
+        if (url.isBlank()) return false
+        return runCatching {
+            val videoUri = Uri.parse(url.trim())
+            val supabaseUri = Uri.parse(BuildConfig.SUPABASE_URL)
+            videoUri.scheme.equals("https", ignoreCase = true) &&
+                videoUri.host.equals(supabaseUri.host, ignoreCase = true) &&
+                videoUri.path.orEmpty().startsWith("/storage/v1/")
+        }.getOrDefault(false)
+    }
+
+    fun isAdmSupabaseVideo(item: JSONObject): Boolean {
+        val videoUrl = item.optString("media_url", "")
+            .ifBlank { item.optString("video_url", "") }
+        return isSupabaseHostedVideoUrl(videoUrl)
+    }
+
+    val communityAdmVideos = remember {
         mutableStateListOf<JSONObject>().apply {
             runCatching {
                 val cacheFile = File(context.filesDir, "community_feed_cache.json")
                 if (cacheFile.isFile) {
                     val cachedRows = JSONObject(cacheFile.readText()).optJSONArray("external_videos") ?: JSONArray()
                     for (index in 0 until cachedRows.length()) {
-                        cachedRows.optJSONObject(index)?.let { add(JSONObject(it.toString())) }
+                        cachedRows.optJSONObject(index)?.let {
+                            if (isAdmSupabaseVideo(it)) add(JSONObject(it.toString()))
+                        }
                     }
                 }
             }
@@ -4573,7 +4594,7 @@ private fun VoirPublicationsAccueil(
             }
 
             val rows = result.optJSONArray("posts") ?: JSONArray()
-            val externalRows = result.optJSONArray("external_videos") ?: JSONArray()
+            val admVideoRows = result.optJSONArray("external_videos") ?: JSONArray()
 
             val loadedProfilePhotoIds = mutableSetOf<String>()
 
@@ -4613,11 +4634,11 @@ private fun VoirPublicationsAccueil(
             // Remplacer les listes après une réponse serveur valide.
             // Conserver les médias déjà chargés si un téléchargement échoue.
             communityPosts.clear()
-            communityExternalVideos.clear()
+            communityAdmVideos.clear()
 
-            for (i in 0 until externalRows.length()) {
-                externalRows.optJSONObject(i)?.let {
-                    communityExternalVideos.add(it)
+            for (i in 0 until admVideoRows.length()) {
+                admVideoRows.optJSONObject(i)?.let {
+                    if (isAdmSupabaseVideo(it)) communityAdmVideos.add(it)
                 }
             }
 
@@ -4681,7 +4702,7 @@ private fun VoirPublicationsAccueil(
                 val cachedPosts = JSONArray()
                 communityPosts.forEach { cachedPosts.put(JSONObject(it.toString())) }
                 val cachedExternalVideos = JSONArray()
-                communityExternalVideos.forEach { cachedExternalVideos.put(JSONObject(it.toString())) }
+                communityAdmVideos.forEach { cachedExternalVideos.put(JSONObject(it.toString())) }
                 File(context.filesDir, "community_feed_cache.json").writeText(
                     JSONObject()
                         .put("posts", cachedPosts)
@@ -8975,21 +8996,17 @@ private fun VoirPublicationsAccueil(
                                     Text("Chargement des vidéos…", color = blue)
                                 }
 
-                                val tiktokPattern = Regex(
-                                    """https?://(?:www\.)?(?:vm\.)?tiktok\.com/[^\s]+""",
-                                    RegexOption.IGNORE_CASE
-                                )
-
                                 val videoPosts = communityPosts.filter { post ->
                                     val postId = post.optString("id", "")
+                                    val videoUrl = communityVideos[postId]
+                                        ?: post.optString("media_url", "")
                                     post.optString("media_type", "").startsWith("video/") &&
-                                        (communityVideos[postId].orEmpty().isNotBlank() ||
-                                            post.optString("media_url", "").isNotBlank())
+                                        isSupabaseHostedVideoUrl(videoUrl)
                                 }
 
                                 val videoItems = buildList<Pair<String, JSONObject>> {
-                                    communityExternalVideos.forEach { external ->
-                                        add("external" to external)
+                                    communityAdmVideos.forEach { external ->
+                                        add("adm" to admVideo)
                                     }
                                     videoPosts.forEach { memberPost ->
                                         add("member" to memberPost)
@@ -9002,14 +9019,14 @@ private fun VoirPublicationsAccueil(
 
 
                                 
-fun recordWebVideoView(videoId: String, external: Boolean, stopPlayback: () -> Unit) {
+fun recordCommunityVideoView(videoId: String, isAdmVideo: Boolean, stopPlayback: () -> Unit) {
     scope.launch {
         try {
             val requestBody = JSONObject()
                 .put("action", "record_video_view")
                 .put("session_token", sessionToken)
                 .put("view_id", java.util.UUID.randomUUID().toString())
-            if (external) {
+            if (isAdmVideo) {
                 requestBody.put("external_video_id", videoId)
             } else {
                 requestBody.put("post_id", videoId)
@@ -9081,7 +9098,7 @@ if (videoItems.isEmpty()) {
                                     ) { page ->
                                         val (videoKind, item) = videoItems[page]
                                         val actionVideoId = item.optString("id", "")
-                                        val actionVideoUrl = if (videoKind == "external") {
+                                        val actionVideoUrl = if (videoKind == "adm") {
                                             item.optString("media_url", "")
                                                 .ifBlank { item.optString("video_url", "") }
                                         } else {
@@ -9140,11 +9157,10 @@ Column(
                                                              mutableStateOf(false)
                                                          }
 
-                                                         if (videoKind == "external") {
+                                                         if (videoKind == "adm") {
                                                         val source = item.optString("source", "Vidéo ADM")
                                                         val title = item.optString("title", "Vidéo publiée par ADM")
                                                         val description = item.optString("description", "")
-                                                        val embedUrl = item.optString("embed_url", "").trim()
 
                                                         Text(
                                                             "ADM • ${source.uppercase()}",
@@ -9180,7 +9196,7 @@ Column(
                                                                              onRenderingStart = {
                                                                                  if (!playbackRecorded) {
                                                                                      playbackRecorded = true
-                                                                                     recordWebVideoView(
+                                                                                     recordCommunityVideoView(
                                                                                          item.optString("id", ""),
                                                                                          true
                                                                                      ) {
@@ -9199,7 +9215,7 @@ Column(
                                                                              onRenderingStart = {
                                                                                  if (!playbackRecorded) {
                                                                                      playbackRecorded = true
-                                                                                     recordWebVideoView(
+                                                                                     recordCommunityVideoView(
                                                                                          item.optString("id", ""),
                                                                                          true
                                                                                      ) {
@@ -9276,7 +9292,7 @@ Column(
                                                                              onRenderingStart = {
                                                                                  if (!playbackRecorded) {
                                                                                      playbackRecorded = true
-                                                                                     recordWebVideoView(
+                                                                                     recordCommunityVideoView(
                                                                                          videoId,
                                                                                          false
                                                                                      ) {
@@ -9295,7 +9311,7 @@ Column(
                                                                              onRenderingStart = {
                                                                                  if (!playbackRecorded) {
                                                                                      playbackRecorded = true
-                                                                                     recordWebVideoView(
+                                                                                     recordCommunityVideoView(
                                                                                          videoId,
                                                                                          false
                                                                                      ) {
