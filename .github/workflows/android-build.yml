@@ -7,6 +7,7 @@ on:
       - optimisation/performance-cache-io
       - backup/avant-appels-3-participants-2026-11-26
       - backup/avant-appel-audio-android-20261127
+      - feature/fiche-contact-pieces-jointes-2026-11-27
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -66,16 +67,29 @@ jobs:
       - name: Compiler l'APK Debug
         run: gradle --no-daemon assembleDebug --stacktrace --console=plain
 
+      - name: Vérifier alignement, signature et métadonnées APK
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/37.0.0"
+          test -s "$APK"
+          "$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | tee apk-badging.txt
+          grep -q "package: name='com.technonkjjean.app' versionCode='5' versionName='8.3.5'" apk-badging.txt
+          grep -q "sdkVersion:'24'" apk-badging.txt
+          sha256sum "$APK"
+
       - name: Publier l'APK compilé comme artefact
         uses: actions/upload-artifact@v4
         with:
-          name: TECHNONKJJEAN-debug-apk
+          name: TECHNONKJJEAN-debug-apk-v8.3.5
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
 
       - name: Publier automatiquement une Release GitHub avec l'APK
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v8.3.3
