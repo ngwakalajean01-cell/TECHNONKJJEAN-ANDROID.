@@ -78,6 +78,14 @@ internal fun PrivateCallHistoryPage(
                 row.optString("other_user_id").takeIf { it.isNotBlank() }?.let(photoIds::add)
             }
             calls = loaded
+                .groupBy { row ->
+                    row.optString("call_kind") + "|" +
+                        row.optString("conversation_id").ifBlank { row.optString("other_user_id") } + "|" +
+                        row.optString("call_type") + "|" + row.optString("direction")
+                }
+                .values
+                .mapNotNull { group -> group.maxByOrNull { it.optString("created_at") } }
+                .sortedByDescending { it.optString("created_at") }
             if (photoIds.isNotEmpty()) onRequestPhotos(photoIds.toList())
         } catch (e: Exception) {
             error = e.message ?: "Erreur lors du chargement du journal."
@@ -166,7 +174,7 @@ internal fun PrivateCallHistoryPage(
                                             val conversationId = call.optString("conversation_id")
                                             if (conversationId.isNotBlank()) onOpenGroup(conversationId, name)
                                         } else if (userId.isNotBlank()) {
-                                            onStartCall(userId, name, "audio")
+                                            onStartCall(userId, name, call.optString("call_type").ifBlank { "audio" })
                                         }
                                     }
                                     .padding(vertical = 11.dp),
@@ -207,7 +215,7 @@ internal fun PrivateCallHistoryPage(
                                     Text(formatPrivateCallDate(call.optString("created_at")), color = Color.Gray, fontSize = 11.sp)
                                 }
                                 if (!isGroup) {
-                                    IconButton(onClick = { onStartCall(userId, name, "audio") }) {
+                                    IconButton(onClick = { onStartCall(userId, name, call.optString("call_type").ifBlank { "audio" }) }) {
                                         Text("☎", color = privateGreen, fontSize = 22.sp)
                                     }
                                 } else {
