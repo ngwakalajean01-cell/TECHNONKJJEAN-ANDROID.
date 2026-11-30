@@ -540,7 +540,7 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
                             .putString(FULL_NAME, result.fullName)
                             .putString(PHONE, result.phone)
                             .putString("SESSION_TOKEN", result.sessionToken)
-                            .apply()
+                            .commit()
 
                         // Enregistrer le jeton FCM après la connexion.
                         PrivateCallPushRegistration.register(this@MainActivity)
@@ -26694,6 +26694,8 @@ privateCallStatus = "ringing"
         }
     }
 
+    @Composable
+    fun RenderPrivateNavigationContent() {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -29051,6 +29053,9 @@ if (pendingAccessLoading) {
 }
 
 }
+    }
+
+    RenderPrivateNavigationContent()
 
 }
 
