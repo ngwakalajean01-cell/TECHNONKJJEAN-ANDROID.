@@ -134,6 +134,17 @@ private const val LAST_SYNC_CONTENT_ID = "last_sync_content_id"
 
 private val httpClient = HttpClient(Android)
 
+private fun currentIsoTimestamp(): String {
+    val formatter = SimpleDateFormat(
+        "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+        Locale.US
+    ).apply {
+        timeZone = TimeZone.getTimeZone("UTC")
+    }
+    return formatter.format(Date())
+}
+
+
 
 private fun readPending(
     prefs: android.content.SharedPreferences,
@@ -30219,7 +30230,7 @@ private fun PrivateConversationComposer(
                                     .put("sender_name", clientName)
                                     .put("message_type", "text")
                                     .put("body", textToSend)
-                                    .put("created_at", java.time.Instant.now().toString())
+                                    .put("created_at", currentIsoTimestamp())
                                     .put("pending", true)
 
                                 try {
