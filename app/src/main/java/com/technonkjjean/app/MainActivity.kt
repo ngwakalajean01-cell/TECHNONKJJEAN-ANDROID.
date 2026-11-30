@@ -28831,6 +28831,67 @@ if (pendingAccessLoading) {
                         }
                     }
 
+                    activeTab == "Statut" -> {
+                        PrivateStatusesPage(
+                            sessionToken = sessionToken,
+                            privateGreen = privateGreen,
+                            profilePhoto = privateProfilePhotos[prefs.getString(USER_ID, "").orEmpty()],
+                            onBack = { activeTab = "Discussions" }
+                        )
+                    }
+
+                    activeTab == "Appels" -> {
+                        PrivateCallHistoryPage(
+                            sessionToken = sessionToken,
+                            privateGreen = privateGreen,
+                            contacts = ajContacts,
+                            profilePhotos = privateProfilePhotos,
+                            onRpc = { functionName, payload -> privateRpc(functionName, payload) },
+                            onRequestPhotos = { userIds -> loadPrivateProfilePhotos(userIds) },
+                            onStartCall = { userId, name, callType ->
+                                privateScope.launch {
+                                    try {
+                                        val opened = privateRpc(
+                                            "private_create_direct_conversation",
+                                            JSONObject()
+                                                .put("p_session_token", sessionToken)
+                                                .put("p_contact_user_id", userId)
+                                        )
+                                        if (!opened.optBoolean("success", false)) {
+                                            throw IllegalStateException(
+                                                opened.optString("message", "Impossible d'ouvrir ce contact.")
+                                            )
+                                        }
+                                        val conversationId = opened.optString("conversation_id")
+                                        if (conversationId.isBlank()) {
+                                            throw IllegalStateException("Identifiant de conversation manquant.")
+                                        }
+                                        activeConversationId = conversationId
+                                        activeConversationType = "direct"
+                                        activeConversationCalleeUserId = userId
+                                        activeConversationTitle = name
+                                        activeConversationPhotoBitmap = privateProfilePhotos[userId]
+                                        requestPrivateCall(callType)
+                                    } catch (error: Exception) {
+                                        discussionsError = error.message ?: "Impossible de lancer cet appel."
+                                    }
+                                }
+                            },
+                            onOpenGroup = { conversationId, groupTitle ->
+                                activeConversationId = conversationId
+                                activeConversationType = "group"
+                                activeConversationCalleeUserId = ""
+                                activeConversationTitle = groupTitle
+                                activeTab = "Discussions"
+                                activePage = "Conversation"
+                                conversationMessages = emptyList()
+                                conversationError = ""
+                                messageRefresh++
+                            },
+                            onBack = { activeTab = "Discussions" }
+                        )
+                    }
+
                     else -> {
                         Column(
                             modifier = Modifier
