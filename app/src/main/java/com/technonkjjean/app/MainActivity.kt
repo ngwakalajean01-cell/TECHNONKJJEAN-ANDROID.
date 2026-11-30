@@ -28844,7 +28844,14 @@ if (pendingAccessLoading) {
                         PrivateCallHistoryPage(
                             sessionToken = sessionToken,
                             privateGreen = privateGreen,
-                            contacts = ajContacts,
+                            contacts = (ajContacts + discussions.mapNotNull { row ->
+                                val contactId = row.optString("other_user_id")
+                                if (row.optString("conversation_type", "direct") == "direct" && contactId.isNotBlank()) {
+                                    JSONObject()
+                                        .put("user_id", contactId)
+                                        .put("full_name", row.optString("title").ifBlank { "Contact privé" })
+                                } else null
+                            }).distinctBy { it.optString("user_id") },
                             profilePhotos = privateProfilePhotos,
                             onRpc = { functionName, payload -> privateRpc(functionName, payload) },
                             onRequestPhotos = { userIds -> loadPrivateProfilePhotos(userIds) },
