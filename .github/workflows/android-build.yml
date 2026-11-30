@@ -6,6 +6,7 @@ on:
       - main
       - optimisation/performance-cache-io
       - backup/avant-appels-3-participants-2026-11-26
+      - feature/fiche-contact-pieces-jointes-2026-11-27
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -77,8 +78,8 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v8.2.${{ github.run_number }}
-          name: TECHNONKJJEAN V8.2.${{ github.run_number }} — Run #${{ github.run_number }}
+          tag_name: v8.3.4
+          name: TECHNONKJJEAN V8.3.4 — Correctifs pièces jointes, photos et appels vidéo
           target_commitish: ${{ github.sha }}
           files: app/build/outputs/apk/debug/app-debug.apk
           generate_release_notes: true
