@@ -83,6 +83,7 @@ class PrivateIncomingCallRingtoneService : Service() {
 
         val callId = intent.getStringExtra("call_id").orEmpty()
         if (callId.isBlank()) { stopSelf(); return START_NOT_STICKY }
+        if (activeCallId == callId && running.get()) return START_NOT_STICKY
         activeCallId = callId
         sessionToken = getSharedPreferences(PREFS, MODE_PRIVATE).getString(SESSION_TOKEN, "").orEmpty()
         val type = intent.getStringExtra("call_type").orEmpty()
