@@ -8,6 +8,7 @@ on:
       - backup/avant-appels-3-participants-2026-11-26
       - backup/avant-appel-audio-android-20261127
       - feature/fiche-contact-pieces-jointes-2026-11-27
+      - build/recheck-v835-20261130
   pull_request:
     branches: [main]
   workflow_dispatch:
