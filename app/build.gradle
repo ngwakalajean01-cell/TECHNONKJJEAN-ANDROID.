@@ -44,6 +44,8 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
+        // Évite que l'optimiseur ne regroupe trop de code dans la méthode Compose géante.
+        freeCompilerArgs.add("-Xno-optimize")
     }
 }
 
