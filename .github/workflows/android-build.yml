@@ -6,7 +6,7 @@ on:
       - main
       - optimisation/performance-cache-io
       - backup/avant-appels-3-participants-2026-11-26
-      - feature/fiche-contact-pieces-jointes-2026-11-27
+      - backup/avant-appel-audio-android-20261127
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -39,7 +39,7 @@ jobs:
 
       - name: Installer Android API 37.0
         run: |
-          sdkmanager --channel=3 "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
+          sdkmanager --channel=3 "platforms;android-36" "build-tools;36.0.0" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
           test -d "$ANDROID_HOME/platforms/android-37.0"
           if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
             ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
@@ -78,8 +78,8 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v8.3.4
-          name: TECHNONKJJEAN V8.3.4 — Correctifs pièces jointes, photos et appels vidéo
+          tag_name: v8.3.3
+          name: TECHNONKJJEAN V8.3.3
           target_commitish: ${{ github.sha }}
           files: app/build/outputs/apk/debug/app-debug.apk
           generate_release_notes: true

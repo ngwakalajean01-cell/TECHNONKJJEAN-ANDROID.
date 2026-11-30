@@ -22624,7 +22624,7 @@ private suspend fun uploadPrivateConversationAttachment(
                 .appendQueryParameter("token", uploadToken)
                 .build()
         }
-        val uploadResponse = httpClient.post(signedUploadUri.toString()) {
+        val uploadResponse = httpClient.put(signedUploadUri.toString()) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
                 append("x-upsert", "false")
@@ -22754,7 +22754,7 @@ private suspend fun uploadPrivateConversationAudio(
             .build()
     }
 
-    val uploadResponse = httpClient.post(signedUploadUri.toString()) {
+    val uploadResponse = httpClient.put(signedUploadUri.toString()) {
         headers {
             append("apikey", BuildConfig.SUPABASE_KEY)
             append("x-upsert", "false")
