@@ -3963,7 +3963,6 @@ private fun VoirPublicationsAccueil(
     var navigationMode by remember {
         mutableStateOf(prefs.getString("COMMUNITY_NAVIGATION_MODE", "Standard") ?: "Standard")
     }
-    var showModeChangeDialog by remember { mutableStateOf(false) }
 
     val blue = Color(0xFF1565C0)
     val green = Color(0xFF2E7D32)
@@ -4557,6 +4556,11 @@ private fun VoirPublicationsAccueil(
     }
 
     suspend fun loadCommunityFeed() {
+        val canLoadCurrentFeed =
+            (navigationMode == "Basique" && selectedTab == "Accueil") ||
+                (navigationMode == "Standard" && selectedTab == "Vidéos")
+        if (!canLoadCurrentFeed) return
+
         if (sessionToken.isBlank()) {
             communityMessage = "Session absente. Reconnectez-vous à TECHNONKJJEAN."
             communityMessageColor = red
@@ -4646,7 +4650,7 @@ private fun VoirPublicationsAccueil(
                 val item = rows.optJSONObject(i) ?: continue
                 communityPosts.add(item)
 
-                if (selectedTab != "Vidéos") {
+                if (navigationMode == "Basique" && selectedTab == "Accueil") {
                     cacheCommunityProfilePhoto(
                         item.optString("user_id", ""),
                         item.optString("author_photo_url", "")
@@ -4670,7 +4674,7 @@ private fun VoirPublicationsAccueil(
                 if (mediaUrl.isNotBlank() && postId.isNotBlank()) {
                     if (mediaType.startsWith("video/")) {
                         communityVideos[postId] = mediaUrl
-                    } else if (selectedTab != "Vidéos") {
+                    } else if (navigationMode == "Basique" && selectedTab == "Accueil") {
                         try {
                             val photoResponse = httpClient.get(mediaUrl)
                             if (photoResponse.status.value in 200..299) {
@@ -5931,7 +5935,7 @@ private fun VoirPublicationsAccueil(
         }
     }
 
-    LaunchedEffect(sessionToken, publicOpen, selectedTab) {
+    LaunchedEffect(sessionToken, publicOpen, selectedTab, navigationMode) {
         if (publicOpen) {
             syncCommunityActivityNotifications(
                 context = context,
@@ -5941,7 +5945,10 @@ private fun VoirPublicationsAccueil(
             )
         }
 
-        if (publicOpen && selectedTab in setOf("Accueil", "Vidéos")) {
+        val shouldLoadCommunityFeed =
+            (navigationMode == "Basique" && selectedTab == "Accueil") ||
+                (navigationMode == "Standard" && selectedTab == "Vidéos")
+        if (publicOpen && shouldLoadCommunityFeed) {
             loadCommunityFeed()
         }
 
@@ -6236,55 +6243,30 @@ private fun VoirPublicationsAccueil(
             ) {
                 Button(
                     onClick = {
-                        if (navigationMode != "Basique") showModeChangeDialog = true
+                        navigationMode = "Standard"
+                        prefs.edit().putString("COMMUNITY_NAVIGATION_MODE", "Standard").apply()
+                        selectedTab = "Vidéos"
                     },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (navigationMode == "Basique") green else blue
+                        containerColor = if (navigationMode == "Standard") blue else Color.LightGray
+                    )
+                ) {
+                    Text("MODE MÉGA")
+                }
+                Button(
+                    onClick = {
+                        navigationMode = "Basique"
+                        prefs.edit().putString("COMMUNITY_NAVIGATION_MODE", "Basique").apply()
+                        selectedTab = "Accueil"
+                    },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (navigationMode == "Basique") green else Color.LightGray
                     )
                 ) {
                     Text("MODE SANS MÉGA")
                 }
-                OutlinedButton(
-                    onClick = { showModeChangeDialog = true },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("CHANGER MODE")
-                }
-            }
-
-            if (showModeChangeDialog) {
-                AlertDialog(
-                    onDismissRequest = { showModeChangeDialog = false },
-                    title = {
-                        Text("TECHNONKJJEAN", color = blue, fontWeight = FontWeight.Bold)
-                    },
-                    text = {
-                        Text(
-                            "Chers utilisateurs,\n\n" +
-                            "L'application TECHNONKJJEAN vous demande ceci : " +
-                            "Voulez-vous changer de mode ?"
-                        )
-                    },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            val nextMode =
-                                if (navigationMode == "Basique") "Standard" else "Basique"
-                            navigationMode = nextMode
-                            prefs.edit()
-                                .putString("COMMUNITY_NAVIGATION_MODE", nextMode)
-                                .apply()
-                            showModeChangeDialog = false
-                        }) {
-                            Text("OUI", color = green, fontWeight = FontWeight.Bold)
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { showModeChangeDialog = false }) {
-                            Text("NON", color = red, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                )
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -6389,10 +6371,20 @@ private fun VoirPublicationsAccueil(
                     when (selectedTab) {
                         "Accueil" -> {
                             Text("ACCUEIL", color = blue, fontWeight = FontWeight.Bold)
+                            if (navigationMode == "Standard") {
+                                Text(
+                                    "Le MODE MÉGA est réservé aux vidéos. Activez MODE SANS MÉGA pour charger les photos et les messages.",
+                                    color = blue,
+                                    fontSize = 12.sp
+                                )
+                            }
                             Spacer(modifier = Modifier.height(10.dp))
 
                             val storyPosts = communityPosts
-                                .filter { it.optString("post_type") == "story" }
+                                .filter {
+                                    navigationMode == "Basique" &&
+                                        it.optString("post_type") == "story"
+                                }
                                 .sortedByDescending { post ->
                                     post.optString("published_at")
                                         .ifBlank { post.optString("created_at") }
@@ -6408,6 +6400,7 @@ private fun VoirPublicationsAccueil(
 
                             // Accueil : photos uniquement. Les vidéos restent dans communityPosts.
                             val regularPosts = communityPosts.filter { post ->
+                                if (navigationMode != "Basique") return@filter false
                                 val mediaType = post.optString("media_type")
                                 val mediaUrl = post.optString("media_url")
                                 val content = post.optString("content_text")
@@ -8847,6 +8840,7 @@ private fun VoirPublicationsAccueil(
                             }
                         }
                         "Vidéos" -> {
+                            if (navigationMode == "Standard") {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -9574,6 +9568,12 @@ Column(
                                         }
                                     }
                                 }
+                            }
+                            } else {
+                                Text(
+                                    "Les vidéos sont disponibles uniquement en MODE MÉGA. Activez ce mode pour les charger et les regarder.",
+                                    color = blue
+                                )
                             }
                         }
 
