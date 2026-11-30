@@ -168,7 +168,6 @@ private suspend fun privateRpc(
     ) {
         headers {
             append("apikey", BuildConfig.SUPABASE_KEY)
-            append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
         }
         contentType(ContentType.Application.Json)
         setBody(payload.toString())
@@ -376,7 +375,6 @@ internal suspend fun transmitClientLocation(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
             }
             contentType(ContentType.Application.Json)
             setBody(payload.toString())
@@ -542,7 +540,7 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
                             .putString(FULL_NAME, result.fullName)
                             .putString(PHONE, result.phone)
                             .putString("SESSION_TOKEN", result.sessionToken)
-                            .apply()
+                            .commit()
 
                         // Enregistrer le jeton FCM après la connexion.
                         PrivateCallPushRegistration.register(this@MainActivity)
@@ -696,6 +694,9 @@ private fun TECHNONKJJEANFlowContent(
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME &&
                 prefs.getBoolean(CONNECTED, false) &&
+                // Hors connexion, le compte local reste ouvert : aucune validation distante
+                // ne doit provoquer une demande de reconnexion.
+                isInternetAvailable(activity) &&
                 sessionCheckInProgress.compareAndSet(false, true)
             ) {
                 activity.lifecycleScope.launch {
@@ -2834,7 +2835,6 @@ private fun TrouvezIciToutAccueil(
             ) {
                 headers {
                     append("apikey", BuildConfig.SUPABASE_KEY)
-                    append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 }
                 parameter(
                     "select",
@@ -3009,7 +3009,6 @@ private fun TrouvezIciToutAccueil(
             ) {
                 headers {
                     append("apikey", BuildConfig.SUPABASE_KEY)
-                    append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                     append("Content-Type", "application/json")
                 }
                 setBody(
@@ -3082,7 +3081,6 @@ private fun TrouvezIciToutAccueil(
                         ) {
                             headers {
                                 append("apikey", BuildConfig.SUPABASE_KEY)
-                                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                                 append("Content-Type", "application/json")
                             }
                             setBody(
@@ -3968,7 +3966,6 @@ private fun VoirPublicationsAccueil(
     var navigationMode by remember {
         mutableStateOf(prefs.getString("COMMUNITY_NAVIGATION_MODE", "Standard") ?: "Standard")
     }
-    var showModeChangeDialog by remember { mutableStateOf(false) }
 
     val blue = Color(0xFF1565C0)
     val green = Color(0xFF2E7D32)
@@ -4166,14 +4163,35 @@ private fun VoirPublicationsAccueil(
             }
         }
     }
-    val communityExternalVideos = remember {
+    // Ne conserver que les vidéos ADM réellement hébergées dans le stockage Supabase.
+    // Les liens/lecteurs vidéo de sites externes sont volontairement exclus.
+    fun isSupabaseHostedVideoUrl(url: String): Boolean {
+        if (url.isBlank()) return false
+        return runCatching {
+            val videoUri = Uri.parse(url.trim())
+            val supabaseUri = Uri.parse(BuildConfig.SUPABASE_URL)
+            videoUri.scheme.equals("https", ignoreCase = true) &&
+                videoUri.host.equals(supabaseUri.host, ignoreCase = true) &&
+                videoUri.path.orEmpty().startsWith("/storage/v1/")
+        }.getOrDefault(false)
+    }
+
+    fun isAdmSupabaseVideo(item: JSONObject): Boolean {
+        val videoUrl = item.optString("media_url", "")
+            .ifBlank { item.optString("video_url", "") }
+        return isSupabaseHostedVideoUrl(videoUrl)
+    }
+
+    val communityAdmVideos = remember {
         mutableStateListOf<JSONObject>().apply {
             runCatching {
                 val cacheFile = File(context.filesDir, "community_feed_cache.json")
                 if (cacheFile.isFile) {
                     val cachedRows = JSONObject(cacheFile.readText()).optJSONArray("external_videos") ?: JSONArray()
                     for (index in 0 until cachedRows.length()) {
-                        cachedRows.optJSONObject(index)?.let { add(JSONObject(it.toString())) }
+                        cachedRows.optJSONObject(index)?.let {
+                            if (isAdmSupabaseVideo(it)) add(JSONObject(it.toString()))
+                        }
                     }
                 }
             }
@@ -4541,6 +4559,11 @@ private fun VoirPublicationsAccueil(
     }
 
     suspend fun loadCommunityFeed() {
+        val canLoadCurrentFeed =
+            (navigationMode == "Basique" && selectedTab == "Accueil") ||
+                (navigationMode == "Standard" && selectedTab == "Vidéos")
+        if (!canLoadCurrentFeed) return
+
         if (sessionToken.isBlank()) {
             communityMessage = "Session absente. Reconnectez-vous à TECHNONKJJEAN."
             communityMessageColor = red
@@ -4578,7 +4601,7 @@ private fun VoirPublicationsAccueil(
             }
 
             val rows = result.optJSONArray("posts") ?: JSONArray()
-            val externalRows = result.optJSONArray("external_videos") ?: JSONArray()
+            val admVideoRows = result.optJSONArray("external_videos") ?: JSONArray()
 
             val loadedProfilePhotoIds = mutableSetOf<String>()
 
@@ -4618,11 +4641,11 @@ private fun VoirPublicationsAccueil(
             // Remplacer les listes après une réponse serveur valide.
             // Conserver les médias déjà chargés si un téléchargement échoue.
             communityPosts.clear()
-            communityExternalVideos.clear()
+            communityAdmVideos.clear()
 
-            for (i in 0 until externalRows.length()) {
-                externalRows.optJSONObject(i)?.let {
-                    communityExternalVideos.add(it)
+            for (i in 0 until admVideoRows.length()) {
+                admVideoRows.optJSONObject(i)?.let {
+                    if (isAdmSupabaseVideo(it)) communityAdmVideos.add(it)
                 }
             }
 
@@ -4630,7 +4653,7 @@ private fun VoirPublicationsAccueil(
                 val item = rows.optJSONObject(i) ?: continue
                 communityPosts.add(item)
 
-                if (selectedTab != "Vidéos") {
+                if (navigationMode == "Basique" && selectedTab == "Accueil") {
                     cacheCommunityProfilePhoto(
                         item.optString("user_id", ""),
                         item.optString("author_photo_url", "")
@@ -4654,7 +4677,7 @@ private fun VoirPublicationsAccueil(
                 if (mediaUrl.isNotBlank() && postId.isNotBlank()) {
                     if (mediaType.startsWith("video/")) {
                         communityVideos[postId] = mediaUrl
-                    } else if (selectedTab != "Vidéos") {
+                    } else if (navigationMode == "Basique" && selectedTab == "Accueil") {
                         try {
                             val photoResponse = httpClient.get(mediaUrl)
                             if (photoResponse.status.value in 200..299) {
@@ -4686,7 +4709,7 @@ private fun VoirPublicationsAccueil(
                 val cachedPosts = JSONArray()
                 communityPosts.forEach { cachedPosts.put(JSONObject(it.toString())) }
                 val cachedExternalVideos = JSONArray()
-                communityExternalVideos.forEach { cachedExternalVideos.put(JSONObject(it.toString())) }
+                communityAdmVideos.forEach { cachedExternalVideos.put(JSONObject(it.toString())) }
                 File(context.filesDir, "community_feed_cache.json").writeText(
                     JSONObject()
                         .put("posts", cachedPosts)
@@ -5380,7 +5403,6 @@ private fun VoirPublicationsAccueil(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
             }
             contentType(ContentType.Application.Json)
             setBody(arguments.toString())
@@ -5916,7 +5938,7 @@ private fun VoirPublicationsAccueil(
         }
     }
 
-    LaunchedEffect(sessionToken, publicOpen, selectedTab) {
+    LaunchedEffect(sessionToken, publicOpen, selectedTab, navigationMode) {
         if (publicOpen) {
             syncCommunityActivityNotifications(
                 context = context,
@@ -5926,7 +5948,10 @@ private fun VoirPublicationsAccueil(
             )
         }
 
-        if (publicOpen && selectedTab in setOf("Accueil", "Vidéos")) {
+        val shouldLoadCommunityFeed =
+            (navigationMode == "Basique" && selectedTab == "Accueil") ||
+                (navigationMode == "Standard" && selectedTab == "Vidéos")
+        if (publicOpen && shouldLoadCommunityFeed) {
             loadCommunityFeed()
         }
 
@@ -6221,55 +6246,30 @@ private fun VoirPublicationsAccueil(
             ) {
                 Button(
                     onClick = {
-                        if (navigationMode != "Basique") showModeChangeDialog = true
+                        navigationMode = "Standard"
+                        prefs.edit().putString("COMMUNITY_NAVIGATION_MODE", "Standard").apply()
+                        selectedTab = "Vidéos"
                     },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (navigationMode == "Basique") green else blue
+                        containerColor = if (navigationMode == "Standard") blue else Color.LightGray
+                    )
+                ) {
+                    Text("MODE MÉGA")
+                }
+                Button(
+                    onClick = {
+                        navigationMode = "Basique"
+                        prefs.edit().putString("COMMUNITY_NAVIGATION_MODE", "Basique").apply()
+                        selectedTab = "Accueil"
+                    },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (navigationMode == "Basique") green else Color.LightGray
                     )
                 ) {
                     Text("MODE SANS MÉGA")
                 }
-                OutlinedButton(
-                    onClick = { showModeChangeDialog = true },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("CHANGER MODE")
-                }
-            }
-
-            if (showModeChangeDialog) {
-                AlertDialog(
-                    onDismissRequest = { showModeChangeDialog = false },
-                    title = {
-                        Text("TECHNONKJJEAN", color = blue, fontWeight = FontWeight.Bold)
-                    },
-                    text = {
-                        Text(
-                            "Chers utilisateurs,\n\n" +
-                            "L'application TECHNONKJJEAN vous demande ceci : " +
-                            "Voulez-vous changer de mode ?"
-                        )
-                    },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            val nextMode =
-                                if (navigationMode == "Basique") "Standard" else "Basique"
-                            navigationMode = nextMode
-                            prefs.edit()
-                                .putString("COMMUNITY_NAVIGATION_MODE", nextMode)
-                                .apply()
-                            showModeChangeDialog = false
-                        }) {
-                            Text("OUI", color = green, fontWeight = FontWeight.Bold)
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { showModeChangeDialog = false }) {
-                            Text("NON", color = red, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                )
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -6374,10 +6374,20 @@ private fun VoirPublicationsAccueil(
                     when (selectedTab) {
                         "Accueil" -> {
                             Text("ACCUEIL", color = blue, fontWeight = FontWeight.Bold)
+                            if (navigationMode == "Standard") {
+                                Text(
+                                    "Le MODE MÉGA est réservé aux vidéos. Activez MODE SANS MÉGA pour charger les photos et les messages.",
+                                    color = blue,
+                                    fontSize = 12.sp
+                                )
+                            }
                             Spacer(modifier = Modifier.height(10.dp))
 
                             val storyPosts = communityPosts
-                                .filter { it.optString("post_type") == "story" }
+                                .filter {
+                                    navigationMode == "Basique" &&
+                                        it.optString("post_type") == "story"
+                                }
                                 .sortedByDescending { post ->
                                     post.optString("published_at")
                                         .ifBlank { post.optString("created_at") }
@@ -6393,6 +6403,7 @@ private fun VoirPublicationsAccueil(
 
                             // Accueil : photos uniquement. Les vidéos restent dans communityPosts.
                             val regularPosts = communityPosts.filter { post ->
+                                if (navigationMode != "Basique") return@filter false
                                 val mediaType = post.optString("media_type")
                                 val mediaUrl = post.optString("media_url")
                                 val content = post.optString("content_text")
@@ -7560,6 +7571,7 @@ private fun VoirPublicationsAccueil(
         var showMessageActions by remember { mutableStateOf(false) }
         var editingMessageId by remember { mutableStateOf("") }
         var showAttachmentOptions by remember { mutableStateOf(false) }
+        var messagingAttachmentPage by remember { mutableStateOf("") }
         val messagingContext = LocalContext.current
 
         fun uploadMessagingFile(uri: Uri) {
@@ -7668,7 +7680,74 @@ private fun VoirPublicationsAccueil(
             Spacer(modifier = Modifier.height(8.dp))
         }
 
-        if (messagingSection == "conversation") {
+        if (messagingAttachmentPage.isNotBlank()) {
+            BackHandler(enabled = true) { messagingAttachmentPage = "" }
+            PrivateAttachmentToolPage(
+                tool = messagingAttachmentPage,
+                friends = messagingFriends.map { friend ->
+                    val name = friend.optString("full_name", "Contact")
+                    val phone = friend.optString("phone", "")
+                    friend.optString("id") to if (phone.isBlank()) name else name + " — " + phone
+                },
+                onBack = { messagingAttachmentPage = "" },
+                onSendText = { attachmentText ->
+                    messagingAttachmentPage = ""
+                    scope.launch {
+                        try {
+                            val result = communityMessagingRequest(
+                                "send_message",
+                                JSONObject().put("conversation_id", messagingSelectedId).put("message_text", attachmentText)
+                            )
+                            messagingNotice = result.optString("message", "Élément partagé dans la conversation.")
+                            messagingNoticeColor = if (result.optString("moderation_status", "published") == "published") green else orange
+                            loadMessagingMessages()
+                            loadMessagingConversations()
+                        } catch (e: Exception) {
+                            messagingNotice = e.message ?: "Partage impossible."
+                            messagingNoticeColor = red
+                        }
+                    }
+                },
+                onSendSticker = { sticker ->
+                    messagingAttachmentPage = ""
+                    scope.launch {
+                        try {
+                            val bitmap = android.graphics.Bitmap.createBitmap(512, 512, android.graphics.Bitmap.Config.ARGB_8888)
+                            val canvas = android.graphics.Canvas(bitmap)
+                            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+                            paint.color = android.graphics.Color.WHITE
+                            canvas.drawRoundRect(24f, 24f, 488f, 488f, 72f, 72f, paint)
+                            paint.color = android.graphics.Color.rgb(21, 101, 192)
+                            paint.textSize = 250f
+                            paint.textAlign = android.graphics.Paint.Align.CENTER
+                            canvas.drawText(sticker, 256f, 345f, paint)
+                            val output = java.io.ByteArrayOutputStream()
+                            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output)
+                            bitmap.recycle()
+                            val result = communityMessagingRequest(
+                                "upload_attachment",
+                                JSONObject()
+                                    .put("conversation_id", messagingSelectedId)
+                                    .put("file_name", "sticker.png")
+                                    .put("mime_type", "image/png")
+                                    .put("file_base64", android.util.Base64.encodeToString(output.toByteArray(), android.util.Base64.NO_WRAP))
+                            )
+                            messagingNotice = result.optString("message", "Autocollant envoyé.")
+                            messagingNoticeColor = green
+                            loadMessagingMessages()
+                            loadMessagingConversations()
+                        } catch (e: Exception) {
+                            messagingNotice = e.message ?: "Envoi de l’autocollant impossible."
+                            messagingNoticeColor = red
+                        }
+                    }
+                },
+                onChooseGif = {
+                    messagingAttachmentPage = ""
+                    photoFilePicker.launch(arrayOf("image/gif"))
+                }
+            )
+        } else if (messagingSection == "conversation") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -7854,6 +7933,12 @@ private fun VoirPublicationsAccueil(
                                     )
                                 )
                             }) { Text("📄 DOCUMENTS") }
+                            TextButton(onClick = { showAttachmentOptions = false; messagingAttachmentPage = "gif" }) { Text("GIF") }
+                            TextButton(onClick = { showAttachmentOptions = false; messagingAttachmentPage = "stickers" }) { Text("AUTOCOLLANTS") }
+                            TextButton(onClick = { showAttachmentOptions = false; messagingAttachmentPage = "contacts" }) { Text("CONTACTS") }
+                            TextButton(onClick = { showAttachmentOptions = false; messagingAttachmentPage = "polls" }) { Text("SONDAGES") }
+                            TextButton(onClick = { showAttachmentOptions = false; messagingAttachmentPage = "events" }) { Text("ÉVÉNEMENTS") }
+                            TextButton(onClick = { showAttachmentOptions = false; messagingAttachmentPage = "location" }) { Text("POSITION") }
                         }
                     },
                     confirmButton = {
@@ -8758,6 +8843,7 @@ private fun VoirPublicationsAccueil(
                             }
                         }
                         "Vidéos" -> {
+                            if (navigationMode == "Standard") {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -8907,21 +8993,17 @@ private fun VoirPublicationsAccueil(
                                     Text("Chargement des vidéos…", color = blue)
                                 }
 
-                                val tiktokPattern = Regex(
-                                    """https?://(?:www\.)?(?:vm\.)?tiktok\.com/[^\s]+""",
-                                    RegexOption.IGNORE_CASE
-                                )
-
                                 val videoPosts = communityPosts.filter { post ->
                                     val postId = post.optString("id", "")
+                                    val videoUrl = communityVideos[postId]
+                                        ?: post.optString("media_url", "")
                                     post.optString("media_type", "").startsWith("video/") &&
-                                        (communityVideos[postId].orEmpty().isNotBlank() ||
-                                            post.optString("media_url", "").isNotBlank())
+                                        isSupabaseHostedVideoUrl(videoUrl)
                                 }
 
                                 val videoItems = buildList<Pair<String, JSONObject>> {
-                                    communityExternalVideos.forEach { external ->
-                                        add("external" to external)
+                                    communityAdmVideos.forEach { admVideo ->
+                                        add("adm" to admVideo)
                                     }
                                     videoPosts.forEach { memberPost ->
                                         add("member" to memberPost)
@@ -8934,14 +9016,14 @@ private fun VoirPublicationsAccueil(
 
 
                                 
-fun recordWebVideoView(videoId: String, external: Boolean, stopPlayback: () -> Unit) {
+fun recordCommunityVideoView(videoId: String, isAdmVideo: Boolean, stopPlayback: () -> Unit) {
     scope.launch {
         try {
             val requestBody = JSONObject()
                 .put("action", "record_video_view")
                 .put("session_token", sessionToken)
                 .put("view_id", java.util.UUID.randomUUID().toString())
-            if (external) {
+            if (isAdmVideo) {
                 requestBody.put("external_video_id", videoId)
             } else {
                 requestBody.put("post_id", videoId)
@@ -8995,7 +9077,15 @@ if (videoItems.isEmpty()) {
                                         state = pagerState,
                                         reverseLayout = true,
                                         key = { page ->
-                                            "${videoItems[page].first}:${videoItems[page].second.optString("id")}"
+                                            val (videoKind, videoItem) = videoItems[page]
+                                            val videoId = videoItem.optString("id").ifBlank {
+                                                videoItem.optString("media_url").ifBlank {
+                                                    videoItem.optString("video_url")
+                                                }
+                                            }
+                                            // Le suffixe de page garantit une clé distincte,
+                                            // même si le serveur renvoie un identifiant vide ou dupliqué.
+                                            "$videoKind:$videoId:$page"
                                         },
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -9005,7 +9095,7 @@ if (videoItems.isEmpty()) {
                                     ) { page ->
                                         val (videoKind, item) = videoItems[page]
                                         val actionVideoId = item.optString("id", "")
-                                        val actionVideoUrl = if (videoKind == "external") {
+                                        val actionVideoUrl = if (videoKind == "adm") {
                                             item.optString("media_url", "")
                                                 .ifBlank { item.optString("video_url", "") }
                                         } else {
@@ -9064,11 +9154,10 @@ Column(
                                                              mutableStateOf(false)
                                                          }
 
-                                                         if (videoKind == "external") {
+                                                         if (videoKind == "adm") {
                                                         val source = item.optString("source", "Vidéo ADM")
                                                         val title = item.optString("title", "Vidéo publiée par ADM")
                                                         val description = item.optString("description", "")
-                                                        val embedUrl = item.optString("embed_url", "").trim()
 
                                                         Text(
                                                             "ADM • ${source.uppercase()}",
@@ -9104,7 +9193,7 @@ Column(
                                                                              onRenderingStart = {
                                                                                  if (!playbackRecorded) {
                                                                                      playbackRecorded = true
-                                                                                     recordWebVideoView(
+                                                                                     recordCommunityVideoView(
                                                                                          item.optString("id", ""),
                                                                                          true
                                                                                      ) {
@@ -9123,7 +9212,7 @@ Column(
                                                                              onRenderingStart = {
                                                                                  if (!playbackRecorded) {
                                                                                      playbackRecorded = true
-                                                                                     recordWebVideoView(
+                                                                                     recordCommunityVideoView(
                                                                                          item.optString("id", ""),
                                                                                          true
                                                                                      ) {
@@ -9200,7 +9289,7 @@ Column(
                                                                              onRenderingStart = {
                                                                                  if (!playbackRecorded) {
                                                                                      playbackRecorded = true
-                                                                                     recordWebVideoView(
+                                                                                     recordCommunityVideoView(
                                                                                          videoId,
                                                                                          false
                                                                                      ) {
@@ -9219,7 +9308,7 @@ Column(
                                                                              onRenderingStart = {
                                                                                  if (!playbackRecorded) {
                                                                                      playbackRecorded = true
-                                                                                     recordWebVideoView(
+                                                                                     recordCommunityVideoView(
                                                                                          videoId,
                                                                                          false
                                                                                      ) {
@@ -9482,6 +9571,12 @@ Column(
                                         }
                                     }
                                 }
+                            }
+                            } else {
+                                Text(
+                                    "Les vidéos sont disponibles uniquement en MODE MÉGA. Activez ce mode pour les charger et les regarder.",
+                                    color = blue
+                                )
                             }
                         }
 
@@ -16963,7 +17058,7 @@ private suspend fun registerUser(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
+                // Clé publishable : uniquement dans l'en-tête apikey, jamais comme Bearer JWT.
                 append("Content-Type", "application/json")
             }
             setBody(
@@ -16997,7 +17092,7 @@ private suspend fun loginUser(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
+                // Clé publishable : uniquement dans l'en-tête apikey, jamais comme Bearer JWT.
                 append("Content-Type", "application/json")
             }
             setBody(
@@ -18974,7 +19069,6 @@ private suspend fun validateClientSessionForApp(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
             setBody(JSONObject().put("p_session_token", sessionToken).toString())
@@ -19022,7 +19116,6 @@ private suspend fun createContentPaymentRequest(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
 
@@ -19076,7 +19169,6 @@ private suspend fun createOtherContentPaymentRequest(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
 
@@ -19135,7 +19227,6 @@ private suspend fun checkOtherContentPaymentAccess(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
             setBody(
@@ -19168,7 +19259,6 @@ private suspend fun checkDownloadAuthorization(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
 
@@ -19206,7 +19296,6 @@ private suspend fun consumeDownloadAuthorization(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
 
@@ -19327,7 +19416,6 @@ private suspend fun reserveDownloadAuthorization(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
             setBody(
@@ -19362,7 +19450,6 @@ private suspend fun finalizeDownloadAuthorization(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
             setBody(
@@ -19397,7 +19484,6 @@ private suspend fun releaseDownloadAuthorization(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
             setBody(
@@ -20852,7 +20938,6 @@ private suspend fun loadLatestPublishedContentId(): Long {
     ) {
         headers {
             append("apikey", BuildConfig.SUPABASE_KEY)
-            append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
         }
 
         parameter("select", "id")
@@ -21025,58 +21110,105 @@ private fun PrivateGroupEphemeralDialog(
     }
 }
 
+
+@Composable
+private fun PrivateGroupEphemeralPage(
+    selectedSeconds: Int,
+    saving: Boolean,
+    feedback: String,
+    green: Color,
+    onBack: () -> Unit,
+    onSecondsSelected: (Int) -> Unit,
+    onSave: () -> Unit
+) {
+    BackHandler { onBack() }
+    val choices = listOf(
+        0 to "Désactivés",
+        86400 to "24 heures",
+        604800 to "7 jours",
+        2592000 to "30 jours",
+        7776000 to "90 jours"
+    )
+    Column(Modifier.fillMaxSize().background(Color.White).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("←", color = green, fontSize = 24.sp) }
+            Text("MESSAGES ÉPHÉMÈRES", color = green, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(18.dp))
+        Text("Choisissez après combien de temps les messages du groupe doivent disparaître.")
+        Spacer(Modifier.height(12.dp))
+        choices.forEach { (seconds, label) ->
+            Row(Modifier.fillMaxWidth().clickable(enabled = !saving) { onSecondsSelected(seconds) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(selected = selectedSeconds == seconds, onClick = { onSecondsSelected(seconds) }, enabled = !saving)
+                Text(label)
+            }
+        }
+        if (feedback.isNotBlank()) Text(feedback, color = Color(0xFFB3261E), modifier = Modifier.padding(vertical = 8.dp))
+        Spacer(Modifier.weight(1f))
+        Button(onClick = onSave, enabled = !saving, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = green)) {
+            Text(if (saving) "ENREGISTREMENT…" else "ENREGISTRER")
+        }
+    }
+}
+
 @Composable
 private fun PrivateGroupLeaveDialog(
     visible: Boolean,
     saving: Boolean,
     feedback: String,
     conversationTitle: String,
+    members: List<JSONObject>,
+    isAdmin: Boolean,
     onDismiss: () -> Unit,
-    onConfirm: () -> Unit
+    onConfirm: (String) -> Unit
 ) {
+    var successorId by remember(visible) { mutableStateOf("") }
     if (visible) {
+        val adminCount = members.count { it.optString("member_role") == "admin" }
+        val mustTransfer = isAdmin && adminCount <= 1
+        val ownId = members.firstOrNull { it.optString("member_role") == "admin" }?.optString("user_id").orEmpty()
+        val candidates = members.filter { it.optString("member_role") != "admin" && it.optString("user_id").isNotBlank() && it.optString("user_id") != ownId }
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = onDismiss,
-            title = {
-                androidx.compose.material3.Text("QUITTER LE GROUPE ?")
-            },
+            onDismissRequest = { if (!saving) onDismiss() },
+            title = { androidx.compose.material3.Text("QUITTER LE GROUPE ?") },
             text = {
-                Column {
-                    androidx.compose.material3.Text(
-                        "Voulez-vous vraiment quitter le groupe " +
-                            conversationTitle +
-                            " ? Vous ne pourrez plus participer à ses discussions."
-                    )
-
-                    if (saving) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        androidx.compose.material3.Text(
-                            "Départ du groupe en cours…"
-                        )
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    androidx.compose.material3.Text("Voulez-vous quitter le groupe $conversationTitle ?")
+                    if (mustTransfer) {
+                        Spacer(Modifier.height(10.dp))
+                        androidx.compose.material3.Text("Vous êtes le seul administrateur. Choisissez un membre à promouvoir avant de quitter le groupe.", fontWeight = FontWeight.SemiBold)
+                        if (candidates.isEmpty()) {
+                            androidx.compose.material3.Text("Ajoutez d'abord un autre membre pour pouvoir transférer l'administration.", color = Color(0xFFB3261E))
+                        }
+                        candidates.forEach { member ->
+                            val id = member.optString("user_id")
+                            Row(Modifier.fillMaxWidth().clickable { successorId = id }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected = successorId == id, onClick = { successorId = id }, enabled = !saving)
+                                Column {
+                                    Text(member.optString("full_name").ifBlank { "Membre" })
+                                    Text(member.optString("phone"), color = Color.Gray, fontSize = 12.sp)
+                                }
+                            }
+                        }
                     }
-
+                    if (saving) {
+                        Spacer(Modifier.height(8.dp))
+                        androidx.compose.material3.Text("Transfert et départ en cours…")
+                    }
                     if (feedback.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        androidx.compose.material3.Text(
-                            feedback,
-                            color = Color(0xFFB3261E)
-                        )
+                        Spacer(Modifier.height(8.dp))
+                        androidx.compose.material3.Text(feedback, color = Color(0xFFB3261E))
                     }
                 }
             },
             confirmButton = {
                 androidx.compose.material3.TextButton(
-                    enabled = !saving,
-                    onClick = onConfirm
-                ) {
-                    androidx.compose.material3.Text("QUITTER LE GROUPE")
-                }
+                    enabled = !saving && (!mustTransfer || successorId.isNotBlank()),
+                    onClick = { onConfirm(if (mustTransfer) successorId else "") }
+                ) { androidx.compose.material3.Text(if (mustTransfer) "PROMOUVOIR ET QUITTER" else "QUITTER LE GROUPE") }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(
-                    enabled = !saving,
-                    onClick = onDismiss
-                ) {
+                androidx.compose.material3.TextButton(enabled = !saving, onClick = onDismiss) {
                     androidx.compose.material3.Text("ANNULER")
                 }
             }
@@ -21489,12 +21621,31 @@ private fun PrivateConversationMessagesList(
                         )
                     }
 
-                    Text(
-                        message.optString("created_at").replace("T", " ").take(16),
-                        color = Color.Gray,
-                        fontSize = 10.sp,
-                        modifier = Modifier.align(Alignment.End)
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            message.optString("created_at").replace("T", " ").take(16),
+                            color = Color.Gray,
+                            fontSize = 10.sp
+                        )
+                        if (isMine && !message.optBoolean("pending", false)) {
+                            val recipientCount = message.optInt("recipient_count", 0)
+                            val deliveredCount = message.optInt("delivered_count", 0)
+                            val readCount = message.optInt("read_count", 0)
+                            val isRead = recipientCount > 0 && readCount >= recipientCount
+                            val isDelivered = recipientCount > 0 && deliveredCount >= recipientCount
+                            Text(
+                                text = if (isRead) "✔✔" else if (isDelivered) "✔✔" else "✔",
+                                color = if (isRead) Color(0xFF159447) else Color.Gray,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(start = 5.dp)
+                            )
+                        }
+                    }
                 }
 
                 DropdownMenu(
@@ -21974,7 +22125,7 @@ private fun PrivateSecondaryPages(
                                 if (privatePhotoBitmap != null) {
                                     onPhotoDialogChange(true)
                                 } else {
-                                    privatePhotoPicker.launch("image/*")
+                                    onPickPhoto()
                                 }
                             },
                         contentAlignment = Alignment.Center
@@ -22048,7 +22199,7 @@ private fun PrivateSecondaryPages(
 
                     Button(
                         onClick = {
-                            privatePhotoPicker.launch("image/*")
+                            onPickPhoto()
                         },
                         enabled = !privatePhotoSending,
                         modifier = Modifier.fillMaxWidth(),
@@ -22269,13 +22420,11 @@ private fun PrivateSecondaryPages(
                                                             }
                                                             onTicketFeedbackChange(
                                                                 "Votre demande pour le ticket $ticketNumber a été transmise à ADM. Elle reste en attente de validation. Aucun ticket n'est activé pour le moment."
-                                                                "Votre demande pour le ticket $ticketNumber a été transmise à ADM. Elle reste en attente de validation. Aucun ticket n'est activé pour le moment."
-)
+                                                            )
                                                         } catch (e: Exception) {
                                                             onTicketFeedbackChange(
                                                                 e.message ?: "Erreur lors de l'envoi."
-                                                                e.message ?: "Erreur lors de l'envoi."
-)
+                                                            )
                                                         } finally {
                                                             onTicketSendingChange(null)
                                                         }
@@ -22367,7 +22516,7 @@ private fun PrivateSecondaryPages(
             playerState = privatePlayerState,
             onBack = { onNavigatePage("Discussions") },
             onRequestAudioPermission = {
-                privateAudioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                onRequestAudioPermission()
             }
         )
 
@@ -22443,7 +22592,7 @@ private suspend fun uploadPrivateConversationAttachment(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer $sessionToken")
+                append("x-client-session", sessionToken)
             }
             contentType(ContentType.Application.Json)
             setBody(
@@ -22569,7 +22718,7 @@ private suspend fun uploadPrivateConversationAudio(
     ) {
         headers {
             append("apikey", BuildConfig.SUPABASE_KEY)
-            append("Authorization", "Bearer $sessionToken")
+            append("x-client-session", sessionToken)
         }
         contentType(ContentType.Application.Json)
         setBody(
@@ -22689,7 +22838,7 @@ private suspend fun openPrivateConversationAttachment(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer $sessionToken")
+                append("x-client-session", sessionToken)
             }
             contentType(ContentType.Application.Json)
             setBody(
@@ -22838,9 +22987,6 @@ private suspend fun openPrivateConversationAttachment(
             emptyList()
         }
     }
-
-@Composable
-
 
 @Composable
 private fun PrivateGroupFinalizeScreen(
@@ -23223,6 +23369,7 @@ private fun PrivateGroupFinalizeScreen(
                                 }
 }
 
+@Composable
 private fun NavigationPriveeAccueil(
     prefs: android.content.SharedPreferences,
     sessionToken: String,
@@ -23264,6 +23411,7 @@ private fun NavigationPriveeAccueil(
     var ajAllAccounts by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var ajSearchResults by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var ajPhoneContacts by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var ajRawPhoneContacts by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var ajContactsRefresh by remember { mutableStateOf(0) }
 
     // États du parcours de création des groupes privés
@@ -23328,6 +23476,14 @@ private fun NavigationPriveeAccueil(
     var groupInvitationsFeedback by remember { mutableStateOf("") }
     var groupInvitationsRefresh by remember { mutableStateOf(0) }
     var respondingGroupInvitationId by remember { mutableStateOf("") }
+    var selectedGroupForListAction by remember { mutableStateOf<JSONObject?>(null) }
+    var groupListActionDialog by remember { mutableStateOf(false) }
+    var groupListActionSaving by remember { mutableStateOf(false) }
+    var groupListActionFeedback by remember { mutableStateOf("") }
+    var selectedDiscussionForAction by remember { mutableStateOf<JSONObject?>(null) }
+    var discussionActionDialog by remember { mutableStateOf(false) }
+    var discussionActionSaving by remember { mutableStateOf(false) }
+    var discussionActionFeedback by remember { mutableStateOf("") }
     val activeConversationIdState = remember { mutableStateOf<String?>(null) }
     var activeConversationId by activeConversationIdState
     val activeConversationTitleState = remember { mutableStateOf("") }
@@ -23337,6 +23493,11 @@ private fun NavigationPriveeAccueil(
     var activeConversationType by activeConversationTypeState
     val activeConversationCalleeUserIdState = remember { mutableStateOf("") }
     var activeConversationCalleeUserId by activeConversationCalleeUserIdState
+
+    var privateContactFeedback by remember { mutableStateOf("") }
+    var privateContactSaving by remember { mutableStateOf(false) }
+    var privateContactConfirmAction by remember { mutableStateOf("") }
+    var privateDirectEphemeralSeconds by remember { mutableIntStateOf(0) }
 
     // États indépendants des paramètres du groupe actuellement ouvert.
     var activeGroupSettings by remember { mutableStateOf<JSONObject?>(null) }
@@ -23359,6 +23520,15 @@ private fun NavigationPriveeAccueil(
     var activeGroupEphemeralFeedback by remember { mutableStateOf("") }
     var activeGroupLeaveSaving by remember { mutableStateOf(false) }
     var activeGroupLeaveFeedback by remember { mutableStateOf("") }
+    var activeGroupCandidates by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var activeGroupCandidatesError by remember { mutableStateOf("") }
+    var activeGroupCandidatesLoading by remember { mutableStateOf(false) }
+    var activeGroupOwnLabel by remember(activeConversationId) {
+        mutableStateOf(prefs.getString("private_group_label_${activeConversationId.orEmpty()}", "").orEmpty())
+    }
+    var activeGroupMediaVisible by remember(activeConversationId) {
+        mutableStateOf(prefs.getBoolean("private_group_media_visible_${activeConversationId.orEmpty()}", true))
+    }
 
     val conversationMessagesState = remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var conversationMessages by conversationMessagesState
@@ -23453,6 +23623,144 @@ private fun NavigationPriveeAccueil(
     val clientName = prefs.getString(FULL_NAME, "")?.ifBlank { "Mon profil" } ?: "Mon profil"
 
     val privateContext = LocalContext.current
+    val groupPhotoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            privateScope.launch {
+                try {
+                    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    privateContext.contentResolver.openInputStream(uri)?.use {
+                        android.graphics.BitmapFactory.decodeStream(it, null, bounds)
+                    }
+                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IllegalStateException("Image illisible.")
+                    var sample = 1
+                    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1600) sample *= 2
+                    val options = android.graphics.BitmapFactory.Options().apply {
+                        inSampleSize = sample
+                        inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
+                    }
+                    val bitmap = privateContext.contentResolver.openInputStream(uri)?.use {
+                        android.graphics.BitmapFactory.decodeStream(it, null, options)
+                    } ?: throw IllegalStateException("Impossible de lire cette photo.")
+                    val output = java.io.ByteArrayOutputStream()
+                    bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, output)
+                    val bytes = output.toByteArray()
+                    if (bytes.size > 3 * 1024 * 1024) throw IllegalStateException("La photo dépasse la limite de 3 Mo.")
+                    val conversationId = activeConversationId.orEmpty()
+                    if (conversationId.isBlank() || sessionToken.isBlank()) throw IllegalStateException("Session ou groupe indisponible.")
+                    val response = httpClient.post("${BuildConfig.SUPABASE_URL.trimEnd('/')}/functions/v1/private-group-media") {
+                        headers {
+                            append("apikey", BuildConfig.SUPABASE_KEY)
+                            append("Authorization", "Bearer $sessionToken")
+                        }
+                        contentType(ContentType.Application.Json)
+                        setBody(JSONObject()
+                            .put("action", "upload")
+                            .put("conversation_id", conversationId)
+                            .put("image_base64", android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP))
+                            .toString())
+                    }
+                    val result = JSONObject(response.body<String>())
+                    if (response.status.value !in 200..299 || !result.optBoolean("success", false)) {
+                        throw IllegalStateException(result.optString("error", "Enregistrement de la photo impossible."))
+                    }
+                    val cache = java.io.File(privateContext.filesDir, "private_group_photo_$conversationId.jpg")
+                    cache.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) }
+                    activeConversationPhotoBitmap = bitmap
+                    activeGroupSettings = JSONObject(activeGroupSettings?.toString() ?: "{}")
+                        .put("group_image_path", result.optString("group_image_path"))
+                    activeGroupSettingsError = ""
+                } catch (e: Exception) {
+                    activeGroupSettingsError = e.message ?: "Impossible de modifier la photo du groupe."
+                }
+            }
+        }
+    }
+    val ajCacheOwner = prefs.getString(USER_ID, "").orEmpty().ifBlank { "local" }
+
+    fun loadAjJsonCache(cacheName: String): List<JSONObject> {
+        return runCatching {
+            val rows = JSONArray(
+                prefs.getString("private_aj_${cacheName}_$ajCacheOwner", "[]") ?: "[]"
+            )
+            buildList {
+                for (index in 0 until rows.length()) {
+                    rows.optJSONObject(index)?.let { add(JSONObject(it.toString())) }
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveAjJsonCache(cacheName: String, rows: List<JSONObject>) {
+        val array = JSONArray()
+        rows.forEach { array.put(JSONObject(it.toString())) }
+        prefs.edit()
+            .putString("private_aj_${cacheName}_$ajCacheOwner", array.toString())
+            .apply()
+    }
+
+    fun loadAjPhoneCache(): List<Pair<String, String>> {
+        return runCatching {
+            val rows = JSONArray(
+                prefs.getString("private_aj_phone_$ajCacheOwner", "[]") ?: "[]"
+            )
+            buildList {
+                for (index in 0 until rows.length()) {
+                    val item = rows.optJSONObject(index) ?: continue
+                    val name = item.optString("name")
+                    val phone = item.optString("phone")
+                    if (name.isNotBlank() && phone.isNotBlank()) add(name to phone)
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveAjPhoneCache(rows: List<Pair<String, String>>) {
+        val array = JSONArray()
+        rows.forEach { (name, phone) ->
+            array.put(JSONObject().put("name", name).put("phone", phone))
+        }
+        prefs.edit().putString("private_aj_phone_$ajCacheOwner", array.toString()).apply()
+    }
+
+    fun refreshAjVisiblePhoneContacts() {
+        val registeredPhones = (ajAllAccounts + ajContacts)
+            .map { ajNormalizePhone(it.optString("phone")) }
+            .filter { it.length >= 9 }
+            .toSet()
+        ajPhoneContacts = ajRawPhoneContacts
+            .distinctBy { ajNormalizePhone(it.second) }
+            .filter { (_, number) ->
+                val normalized = ajNormalizePhone(number)
+                normalized.length < 9 || normalized !in registeredPhones
+            }
+    }
+
+    fun readAjDevicePhoneContacts(): List<Pair<String, String>> {
+        val result = mutableListOf<Pair<String, String>>()
+        val cursor = privateContext.contentResolver.query(
+            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            arrayOf(
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                ContactsContract.CommonDataKinds.Phone.NUMBER
+            ),
+            null,
+            null,
+            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE NOCASE ASC"
+        )
+        cursor?.use {
+            val nameIndex = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+            val numberIndex = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+            while (it.moveToNext()) {
+                val name = if (nameIndex >= 0) it.getString(nameIndex).orEmpty() else ""
+                val number = if (numberIndex >= 0) it.getString(numberIndex).orEmpty() else ""
+                if (name.isNotBlank() && number.isNotBlank()) result.add(name to number)
+            }
+        }
+        return result.distinctBy { ajNormalizePhone(it.second) }
+    }
+
     val privateProfilePhotos = remember {
         androidx.compose.runtime.mutableStateMapOf<String, android.graphics.Bitmap>()
     }
@@ -23469,15 +23777,47 @@ private fun NavigationPriveeAccueil(
             return
         }
 
-        val alreadyAccepted = ajContacts.any {
-            it.optString("user_id") == contactId
+        // Une conversation déjà créée prouve que l'accès a été accepté.
+        val existingConversation = discussions.firstOrNull {
+            it.optString("conversation_type", "direct") == "direct" &&
+                it.optString("other_user_id") == contactId
         }
 
-        if (alreadyAccepted) {
-            privateScope.launch {
-                ajLoading = true
-                ajFeedback = ""
-                try {
+        privateScope.launch {
+            ajLoading = true
+            ajFeedback = ""
+            try {
+                // Toujours actualiser l'état du contact avant de décider
+                // entre le premier message et l'ouverture de la conversation.
+                val contactsResult = privateRpc(
+                    "private_get_contacts",
+                    JSONObject().put("p_session_token", sessionToken)
+                )
+                if (!contactsResult.optBoolean("success", false)) {
+                    throw IllegalStateException(
+                        contactsResult.optString(
+                            "message",
+                            "Impossible de vérifier l'acceptation de cette invitation."
+                        )
+                    )
+                }
+
+                val rows = contactsResult.optJSONArray("contacts") ?: JSONArray()
+                val refreshedContacts = mutableListOf<JSONObject>()
+                for (index in 0 until rows.length()) {
+                    rows.optJSONObject(index)?.let {
+                        refreshedContacts.add(JSONObject(it.toString()))
+                    }
+                }
+                ajContacts = refreshedContacts
+                saveAjJsonCache("contacts", refreshedContacts)
+                refreshAjVisiblePhoneContacts()
+
+                val alreadyAccepted = refreshedContacts.any {
+                    it.optString("user_id") == contactId
+                }
+
+                if (alreadyAccepted || existingConversation != null) {
                     val result = privateRpc(
                         "private_create_direct_conversation",
                         JSONObject()
@@ -23492,6 +23832,7 @@ private fun NavigationPriveeAccueil(
                     }
 
                     val conversationId = result.optString("conversation_id")
+                        .ifBlank { existingConversation?.optString("conversation_id").orEmpty() }
                     if (conversationId.isBlank()) {
                         throw IllegalStateException("Identifiant de conversation manquant.")
                     }
@@ -23506,18 +23847,19 @@ private fun NavigationPriveeAccueil(
                     contactsOpen = false
                     ajScreen = "list"
                     discussionsRefresh++
-                } catch (e: Exception) {
-                    ajFeedback = e.message ?: "Impossible d'ouvrir cette conversation."
-                } finally {
-                    ajLoading = false
+                } else {
+                    // La demande n'a pas encore été acceptée : afficher le premier message.
+                    ajFirstMessageContact = contact
+                    ajFirstMessageDraft = ""
+                    ajFirstMessageSending = false
+                    ajFeedback = ""
+                    ajScreen = "first_message"
                 }
+            } catch (e: Exception) {
+                ajFeedback = e.message ?: "Impossible d'ouvrir cette discussion."
+            } finally {
+                ajLoading = false
             }
-        } else {
-            ajFirstMessageContact = contact
-            ajFirstMessageDraft = ""
-            ajFirstMessageSending = false
-            ajFeedback = ""
-            ajScreen = "first_message"
         }
     }
 
@@ -23611,6 +23953,28 @@ private fun NavigationPriveeAccueil(
             if (activeConversationId == conversationId) {
                 activeGroupSettingsLoading = false
             }
+        }
+    }
+
+    LaunchedEffect(activePage, activeConversationId, sessionToken) {
+        if (activePage == "PrivateGroupProfile" && activeConversationId != null && sessionToken.isNotBlank()) {
+            activeGroupCandidatesLoading = true
+            activeGroupCandidatesError = ""
+            try {
+                val loaded = mutableListOf<JSONObject>()
+                var offset = 0
+                while (true) {
+                    val response = privateRpc("private_get_group_candidates", JSONObject()
+                        .put("p_session_token", sessionToken).put("p_query", "").put("p_limit", 500).put("p_offset", offset))
+                    if (!response.optBoolean("success", false)) throw IllegalStateException(response.optString("message", "Chargement des contacts impossible."))
+                    val rows = response.optJSONArray("candidates") ?: JSONArray()
+                    for (i in 0 until rows.length()) rows.optJSONObject(i)?.let { loaded.add(JSONObject(it.toString())) }
+                    if (rows.length() < 500) break
+                    offset += rows.length()
+                }
+                activeGroupCandidates = loaded
+            } catch (e: Exception) { activeGroupCandidatesError = e.message ?: "Chargement des contacts impossible." }
+            finally { activeGroupCandidatesLoading = false }
         }
     }
 
@@ -23731,7 +24095,7 @@ private fun NavigationPriveeAccueil(
                     ) {
                         headers {
                             append("apikey", BuildConfig.SUPABASE_KEY)
-                            append("Authorization", "Bearer $sessionToken")
+                            append("x-client-session", sessionToken)
                         }
                         contentType(ContentType.Application.Json)
                         setBody(
@@ -23777,6 +24141,9 @@ private fun NavigationPriveeAccueil(
                             }
                             if (bitmap != null) {
                                 privateProfilePhotos[userId] = bitmap
+                                if (userId == activeConversationCalleeUserId) {
+                                    activeConversationPhotoBitmap = bitmap
+                                }
                             }
                         } catch (_: Exception) {
                             // L'avatar de remplacement reste affiché.
@@ -23817,6 +24184,7 @@ private fun NavigationPriveeAccueil(
                         response.optString("message", "Impossible d'accepter l'appel.")
                     )
                 }
+                PrivateIncomingCallRingtoneService.stop(privateContext, callId)
                 privateCallId = callId
                 privateCallType = privateIncomingCallType
                 privateCallIsCaller = false
@@ -23935,6 +24303,12 @@ private fun NavigationPriveeAccueil(
                 }
             }
 
+        runCatching {
+            resolver.takePersistableUriPermission(
+                uri,
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        }
         privateAttachmentUri = uri
         privateAttachmentType = type
         privateAttachmentName = name
@@ -23944,13 +24318,13 @@ private fun NavigationPriveeAccueil(
     }
 
     val privateImagePicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
+        ActivityResultContracts.OpenDocument()
     ) { uri ->
         acceptPrivateAttachment(uri, "image")
     }
 
     val privateVideoPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
+        ActivityResultContracts.OpenDocument()
     ) { uri ->
         acceptPrivateAttachment(uri, "video")
     }
@@ -23959,6 +24333,38 @@ private fun NavigationPriveeAccueil(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         acceptPrivateAttachment(uri, "file")
+    }
+
+    val privateGifPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        acceptPrivateAttachment(uri, "image")
+    }
+    val privateStickerPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        acceptPrivateAttachment(uri, "image")
+    }
+    val privateContactPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickContact()) { uri ->
+        if (uri != null) {
+            runCatching {
+                var contactName = "Contact"
+                privateContext.contentResolver.query(uri, arrayOf(android.provider.ContactsContract.Contacts.DISPLAY_NAME), null, null, null)?.use {
+                    if (it.moveToFirst()) contactName = it.getString(0) ?: contactName
+                }
+                var contactId = ""
+                privateContext.contentResolver.query(uri, arrayOf(android.provider.ContactsContract.Contacts._ID), null, null, null)?.use {
+                    if (it.moveToFirst()) contactId = it.getString(0).orEmpty()
+                }
+                var phone = ""
+                if (contactId.isNotBlank()) {
+                    privateContext.contentResolver.query(
+                        android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                        arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER),
+                        "${android.provider.ContactsContract.CommonDataKinds.Phone.CONTACT_ID} = ?",
+                        arrayOf(contactId), null
+                    )?.use { if (it.moveToFirst()) phone = it.getString(0).orEmpty() }
+                }
+                messageDraftState.value = "👤 Contact partagé\nNom : $contactName\nTéléphone : $phone"
+                conversationErrorState.value = "Contact prêt à être envoyé. Appuyez sur Envoyer."
+            }.onFailure { conversationErrorState.value = it.message ?: "Impossible de lire ce contact." }
+        }
     }
 
     var privateNetworkRefresh by remember { mutableIntStateOf(0) }
@@ -24306,7 +24712,7 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         }
     }
 
-    LaunchedEffect(contactsOpen, ajContactsRefresh) {
+    LaunchedEffect(contactsOpen, ajContactsRefresh, sessionToken) {
         if (contactsOpen) {
             val permissionGranted =
                 privateContext.checkSelfPermission(
@@ -24320,181 +24726,194 @@ val privateAudioPermission = rememberLauncherForActivityResult(
             } else {
                 ajLoading = true
                 ajFeedback = ""
+
+                // Afficher immédiatement les dernières données locales, même sans réseau.
+                ajContacts = loadAjJsonCache("contacts")
+                ajAllAccounts = loadAjJsonCache("accounts")
+                ajRawPhoneContacts = loadAjPhoneCache()
+                refreshAjVisiblePhoneContacts()
+
                 try {
-                    val result = privateRpc(
-                        "private_get_contacts",
-                        JSONObject().put("p_session_token", sessionToken)
-                    )
-                    if (!result.optBoolean("success", false)) {
-                        throw IllegalStateException(
-                            result.optString("message", "Chargement des contacts impossible.")
-                        )
-                    }
-
-                    val rows = result.optJSONArray("contacts") ?: JSONArray()
-                    val loaded = mutableListOf<JSONObject>()
-                    for (i in 0 until rows.length()) {
-                        rows.optJSONObject(i)?.let { loaded.add(it) }
-                    }
-                    ajContacts = loaded
-
-                    val phoneRows = mutableListOf<Pair<String, String>>()
-                    val cursor = privateContext.contentResolver.query(
-                        ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                        arrayOf(
-                            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
-                            ContactsContract.CommonDataKinds.Phone.NUMBER
-                        ),
-                        null,
-                        null,
-                        ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE NOCASE ASC"
-                    )
-
-                    cursor?.use {
-                        val nameIndex = it.getColumnIndex(
-                            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME
-                        )
-                        val numberIndex = it.getColumnIndex(
-                            ContactsContract.CommonDataKinds.Phone.NUMBER
-                        )
-                        while (it.moveToNext()) {
-                            val name = if (nameIndex >= 0) it.getString(nameIndex).orEmpty() else ""
-                            val number = if (numberIndex >= 0) it.getString(numberIndex).orEmpty() else ""
-                            if (name.isNotBlank() && number.isNotBlank()) {
-                                phoneRows.add(name to number)
-                            }
-                        }
-                    }
-
-                    val acceptedPhones = ajContacts
-                        .map { ajNormalizePhone(it.optString("phone")) }
-                        .filter { it.length >= 9 }
-                        .toSet()
-
-                    ajPhoneContacts = phoneRows
-                        .distinctBy { ajNormalizePhone(it.second) }
-                        .filter { (name, number) ->
-                            ajNormalizePhone(number).let { normalized ->
-                                normalized.length < 9 || normalized !in acceptedPhones
-                            }
-                        }
+                    val phoneRows = readAjDevicePhoneContacts()
+                    ajRawPhoneContacts = phoneRows
+                    saveAjPhoneCache(phoneRows)
+                    refreshAjVisiblePhoneContacts()
                 } catch (e: Exception) {
-                    ajFeedback = e.message ?: "Impossible de charger les contacts."
-                } finally {
-                    ajLoading = false
+                    if (ajRawPhoneContacts.isEmpty()) {
+                        ajFeedback = "Carnet téléphonique indisponible : ${e.message ?: "erreur de lecture"}"
+                    }
                 }
+
+                // Le carnet du téléphone est indépendant de Supabase.
+                if (sessionToken.isNotBlank() && isInternetAvailable(privateContext)) {
+                    try {
+                        val result = privateRpc(
+                            "private_get_contacts",
+                            JSONObject().put("p_session_token", sessionToken)
+                        )
+                        if (!result.optBoolean("success", false)) {
+                            throw IllegalStateException(
+                                result.optString("message", "Chargement des contacts TECHNONKJJEAN impossible.")
+                            )
+                        }
+                        val rows = result.optJSONArray("contacts") ?: JSONArray()
+                        val loaded = mutableListOf<JSONObject>()
+                        for (i in 0 until rows.length()) {
+                            rows.optJSONObject(i)?.let { loaded.add(JSONObject(it.toString())) }
+                        }
+                        ajContacts = loaded
+                        saveAjJsonCache("contacts", loaded)
+                        refreshAjVisiblePhoneContacts()
+                    } catch (e: Exception) {
+                        if (ajContacts.isEmpty()) {
+                            ajFeedback = "Comptes locaux conservés. Synchronisation impossible : ${e.message ?: "erreur serveur"}"
+                        }
+                    }
+                }
+                ajLoading = false
             }
         }
     }
 
     LaunchedEffect(contactsOpen, ajScreen, sessionToken) {
-        if (contactsOpen && ajScreen == "list" && sessionToken.isNotBlank()) {
-            try {
-                val loaded = mutableListOf<JSONObject>()
-                var offset = 0
+        if (contactsOpen && ajScreen == "list") {
+            // Les comptes déjà synchronisés restent visibles hors connexion.
+            val cachedAccounts = loadAjJsonCache("accounts")
+            if (ajAllAccounts.isEmpty() && cachedAccounts.isNotEmpty()) {
+                ajAllAccounts = cachedAccounts
+                loadPrivateProfilePhotos(cachedAccounts.map { it.optString("user_id") })
+                refreshAjVisiblePhoneContacts()
+            }
 
-                while (true) {
-                    val result = privateRpc(
-                        "private_get_group_candidates",
-                        JSONObject()
-                            .put("p_session_token", sessionToken)
-                            .put("p_query", "")
-                            .put("p_limit", 1000)
-                            .put("p_offset", offset)
-                    )
-
-                    if (!result.optBoolean("success", false)) {
-                        throw IllegalStateException(
-                            result.optString(
-                                "message",
-                                "Impossible de charger les comptes inscrits."
-                            )
+            if (sessionToken.isNotBlank() && isInternetAvailable(privateContext)) {
+                try {
+                    val loaded = mutableListOf<JSONObject>()
+                    var offset = 0
+                    while (true) {
+                        val result = privateRpc(
+                            "private_get_group_candidates",
+                            JSONObject()
+                                .put("p_session_token", sessionToken)
+                                .put("p_query", "")
+                                .put("p_limit", 1000)
+                                .put("p_offset", offset)
                         )
+                        if (!result.optBoolean("success", false)) {
+                            throw IllegalStateException(
+                                result.optString("message", "Impossible de charger les comptes inscrits.")
+                            )
+                        }
+                        val rows = result.optJSONArray("candidates") ?: JSONArray()
+                        for (index in 0 until rows.length()) {
+                            rows.optJSONObject(index)?.let { loaded.add(JSONObject(it.toString())) }
+                        }
+                        if (rows.length() < 1000) break
+                        offset += rows.length()
                     }
-
-                    val rows = result.optJSONArray("candidates") ?: JSONArray()
-                    for (index in 0 until rows.length()) {
-                        rows.optJSONObject(index)?.let { loaded.add(it) }
+                    ajAllAccounts = loaded
+                    saveAjJsonCache("accounts", loaded)
+                    loadPrivateProfilePhotos(loaded.map { it.optString("user_id") })
+                    refreshAjVisiblePhoneContacts()
+                } catch (e: Exception) {
+                    if (ajAllAccounts.isEmpty()) {
+                        ajFeedback = e.message ?: "Impossible de charger les comptes inscrits."
                     }
-
-                    if (rows.length() < 1000) break
-                    offset += rows.length()
                 }
-
-                ajAllAccounts = loaded
-                loadPrivateProfilePhotos(
-                    loaded.map { it.optString("user_id") }
-                )
-            } catch (e: Exception) {
-                ajFeedback = e.message
-                    ?: "Impossible de charger tous les comptes inscrits."
             }
         }
     }
 
-    LaunchedEffect(contactsOpen, ajScreen, ajSearchQuery) {
+    LaunchedEffect(contactsOpen, ajScreen, ajSearchQuery, sessionToken) {
         if (contactsOpen && ajScreen == "list" && ajSearchQuery.trim().length >= 2) {
-            delay(350)
-            try {
-                val result = privateRpc(
-                    "private_search_contacts",
-                    JSONObject()
-                        .put("p_session_token", sessionToken)
-                        .put("p_query", ajSearchQuery.trim())
-                )
-                if (result.optBoolean("success", false)) {
-                    val rows = result.optJSONArray("contacts") ?: JSONArray()
-                    val loaded = mutableListOf<JSONObject>()
-                    for (i in 0 until rows.length()) {
-                        rows.optJSONObject(i)?.let { loaded.add(it) }
-                    }
-                    ajSearchResults = loaded
-                    loadPrivateProfilePhotos(loaded.map { it.optString("user_id") })
+            delay(250)
+            val query = ajSearchQuery.trim()
+            if (sessionToken.isBlank() || !isInternetAvailable(privateContext)) {
+                ajSearchResults = ajAllAccounts.filter {
+                    it.optString("full_name").contains(query, ignoreCase = true) ||
+                        it.optString("phone").contains(query, ignoreCase = true)
                 }
-            } catch (e: Exception) {
-                ajFeedback = e.message ?: "Recherche impossible."
+            } else {
+                try {
+                    val result = privateRpc(
+                        "private_search_contacts",
+                        JSONObject()
+                            .put("p_session_token", sessionToken)
+                            .put("p_query", query)
+                    )
+                    if (result.optBoolean("success", false)) {
+                        val rows = result.optJSONArray("contacts") ?: JSONArray()
+                        val loaded = mutableListOf<JSONObject>()
+                        for (i in 0 until rows.length()) {
+                            rows.optJSONObject(i)?.let { loaded.add(JSONObject(it.toString())) }
+                        }
+                        ajSearchResults = loaded
+                        loadPrivateProfilePhotos(loaded.map { it.optString("user_id") })
+                    } else {
+                        throw IllegalStateException(result.optString("message", "Recherche impossible."))
+                    }
+                } catch (e: Exception) {
+                    ajSearchResults = ajAllAccounts.filter {
+                        it.optString("full_name").contains(query, ignoreCase = true) ||
+                            it.optString("phone").contains(query, ignoreCase = true)
+                    }
+                    ajFeedback = "Résultats locaux affichés. ${e.message ?: "Synchronisation impossible."}"
+                }
             }
         } else {
             ajSearchResults = emptyList()
         }
     }
 
-    LaunchedEffect(contactsOpen, ajScreen, ajGroupSearchQuery) {
+    LaunchedEffect(contactsOpen, ajScreen, ajGroupSearchQuery, sessionToken) {
         if (contactsOpen && ajScreen == "group_select") {
-            delay(350)
+            delay(250)
             ajGroupLoading = true
             ajGroupFeedback = ""
-            try {
-                val result = privateRpc(
-                    "private_get_group_candidates",
-                    JSONObject()
-                        .put("p_session_token", sessionToken)
-                        .put("p_query", ajGroupSearchQuery.trim())
-                        .put("p_limit", 100)
-                        .put("p_offset", 0)
-                )
-                if (!result.optBoolean("success", false)) {
-                    throw IllegalStateException(
-                        result.optString(
-                            "message",
-                            "Impossible de charger les membres disponibles."
-                        )
-                    )
+            val query = ajGroupSearchQuery.trim()
+            if (sessionToken.isBlank() || !isInternetAvailable(privateContext)) {
+                ajGroupCandidates = ajAllAccounts.filter {
+                    query.isBlank() ||
+                        it.optString("full_name").contains(query, ignoreCase = true) ||
+                        it.optString("phone").contains(query, ignoreCase = true)
                 }
-
-                val rows = result.optJSONArray("candidates") ?: JSONArray()
-                val loaded = mutableListOf<JSONObject>()
-                for (i in 0 until rows.length()) {
-                    rows.optJSONObject(i)?.let { loaded.add(it) }
+                ajGroupFeedback = if (ajGroupCandidates.isEmpty()) {
+                    "Aucun compte enregistré localement. Reconnectez-vous pour actualiser la liste."
+                } else {
+                    "Mode hors connexion : sélection locale disponible. La création du groupe nécessite Internet."
                 }
-                ajGroupCandidates = loaded
-                loadPrivateProfilePhotos(loaded.map { it.optString("user_id") })
-            } catch (e: Exception) {
-                ajGroupFeedback = e.message
-                    ?: "Erreur pendant le chargement des membres."
-                ajGroupCandidates = emptyList()
-            } finally {
                 ajGroupLoading = false
+            } else {
+                try {
+                    val result = privateRpc(
+                        "private_get_group_candidates",
+                        JSONObject()
+                            .put("p_session_token", sessionToken)
+                            .put("p_query", query)
+                            .put("p_limit", 100)
+                            .put("p_offset", 0)
+                    )
+                    if (!result.optBoolean("success", false)) {
+                        throw IllegalStateException(
+                            result.optString("message", "Impossible de charger les membres disponibles.")
+                        )
+                    }
+                    val rows = result.optJSONArray("candidates") ?: JSONArray()
+                    val loaded = mutableListOf<JSONObject>()
+                    for (i in 0 until rows.length()) {
+                        rows.optJSONObject(i)?.let { loaded.add(JSONObject(it.toString())) }
+                    }
+                    ajGroupCandidates = loaded
+                    loadPrivateProfilePhotos(loaded.map { it.optString("user_id") })
+                } catch (e: Exception) {
+                    ajGroupCandidates = ajAllAccounts.filter {
+                        query.isBlank() ||
+                            it.optString("full_name").contains(query, ignoreCase = true) ||
+                            it.optString("phone").contains(query, ignoreCase = true)
+                    }
+                    ajGroupFeedback = "Comptes enregistrés affichés. ${e.message ?: "Synchronisation impossible."}"
+                } finally {
+                    ajGroupLoading = false
+                }
             }
         }
     }
@@ -24547,11 +24966,49 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         }
     }
 
-    LaunchedEffect(sessionToken, discussionsRefresh) {
+    LaunchedEffect(sessionToken, discussionsRefresh, privateNetworkRefresh) {
+        val cacheKey = "private_cached_discussions_${sessionToken.hashCode()}"
+        val hiddenDirectIds = try {
+            val hidden = JSONArray(prefs.getString("private_hidden_direct_conversations", "[]") ?: "[]")
+            (0 until hidden.length()).mapNotNull { hidden.optString(it).takeIf(String::isNotBlank) }.toSet()
+        } catch (_: Exception) { emptySet() }
+
+        // Afficher immédiatement la dernière liste connue, même sans réseau.
+        if (sessionToken.isNotBlank()) {
+            runCatching {
+                val cached = JSONArray(prefs.getString(cacheKey, "[]") ?: "[]")
+                val cachedRows = mutableListOf<JSONObject>()
+                for (index in 0 until cached.length()) {
+                    cached.optJSONObject(index)?.let { cachedRows.add(it) }
+                }
+                discussions = cachedRows.filterNot { discussion ->
+                    discussion.optString("conversation_type", "direct") == "direct" &&
+                        discussion.optString("conversation_id") in hiddenDirectIds
+                }
+                if (discussions.isNotEmpty()) {
+                    discussionsLoaded = true
+                    loadPrivateProfilePhotos(discussions.map { it.optString("other_user_id") })
+                }
+            }
+        }
+
         if (sessionToken.isBlank()) {
-            discussionsError = "Reconnectez-vous pour accéder à vos discussions privées."
+            discussionsError = if (discussions.isNotEmpty()) {
+                "Mode hors connexion : affichage des discussions enregistrées. Reconnectez-vous pour synchroniser."
+            } else {
+                "Connectez-vous une première fois pour enregistrer vos discussions sur cet appareil."
+            }
+            discussionsLoading = false
+            discussionsLoaded = true
+        } else if (!isInternetAvailable(privateContext)) {
+            discussionsError = if (discussions.isNotEmpty()) {
+                "Mode hors connexion : vos discussions enregistrées restent consultables. Les nouveaux échanges seront synchronisés au retour d’Internet."
+            } else {
+                "Aucune connexion Internet. Les discussions apparaîtront ici après une première synchronisation."
+            }
+            discussionsLoading = false
+            discussionsLoaded = true
         } else {
-            discussionsLoaded = false
             discussionsLoading = true
             discussionsError = ""
 
@@ -24561,7 +25018,6 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                 ) {
                     headers {
                         append("apikey", BuildConfig.SUPABASE_KEY)
-                        append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                     }
                     contentType(ContentType.Application.Json)
                     setBody(
@@ -24594,11 +25050,19 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                     rows.optJSONObject(index)?.let { loaded.add(it) }
                 }
 
-                discussions = loaded
-                loadPrivateProfilePhotos(loaded.map { it.optString("other_user_id") })
+                discussions = loaded.filterNot { discussion ->
+                    discussion.optString("conversation_type", "direct") == "direct" &&
+                        discussion.optString("conversation_id") in hiddenDirectIds
+                }
+                // Conserver la réponse complète pour restaurer les données locales au prochain démarrage.
+                prefs.edit().putString(cacheKey, rows.toString()).apply()
+                loadPrivateProfilePhotos(discussions.map { it.optString("other_user_id") })
             } catch (e: Exception) {
-                discussionsError = e.message
-                    ?: "Une erreur est survenue pendant le chargement."
+                discussionsError = if (discussions.isNotEmpty()) {
+                    "Synchronisation impossible. Affichage des discussions enregistrées hors connexion."
+                } else {
+                    e.message ?: "Une erreur est survenue pendant le chargement."
+                }
             } finally {
                 discussionsLoading = false
                 discussionsLoaded = true
@@ -24839,6 +25303,50 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         }
     }
 
+    // Actualise les accusés de réception pendant que la conversation reste ouverte.
+    LaunchedEffect(activeConversationId, sessionToken) {
+        val receiptConversationId = activeConversationId ?: return@LaunchedEffect
+        if (sessionToken.isBlank()) return@LaunchedEffect
+        while (true) {
+            kotlinx.coroutines.delay(5000)
+            if (activeConversationId != receiptConversationId) break
+            if (!isInternetAvailable(privateContext)) continue
+            try {
+                privateRpc(
+                    "private_mark_conversation_read",
+                    JSONObject()
+                        .put("p_session_token", sessionToken)
+                        .put("p_conversation_id", receiptConversationId)
+                )
+                val receiptResult = privateRpc(
+                    "private_get_messages",
+                    JSONObject()
+                        .put("p_session_token", sessionToken)
+                        .put("p_conversation_id", receiptConversationId)
+                        .put("p_limit", 100)
+                )
+                if (receiptResult.optBoolean("success", false) &&
+                    activeConversationId == receiptConversationId
+                ) {
+                    val mergedReceipts = LinkedHashMap<String, JSONObject>()
+                    conversationMessages.forEach { current ->
+                        val id = current.optString("id")
+                        if (id.isNotBlank()) mergedReceipts[id] = current
+                    }
+                    val serverMessages = receiptResult.optJSONArray("messages") ?: JSONArray()
+                    for (index in 0 until serverMessages.length()) {
+                        val serverMessage = serverMessages.optJSONObject(index) ?: continue
+                        val id = serverMessage.optString("id")
+                        if (id.isNotBlank()) mergedReceipts[id] = JSONObject(serverMessage.toString())
+                    }
+                    conversationMessages = mergedReceipts.values.toList()
+                }
+            } catch (_: Exception) {
+                // Les accusés seront actualisés au prochain cycle réseau.
+            }
+        }
+    }
+
     LaunchedEffect(
         activeConversationId,
         sessionToken,
@@ -24978,6 +25486,67 @@ val privateAudioPermission = rememberLauncherForActivityResult(
 
         if (
             conversationId != null &&
+            activeConversationType == "group"
+        ) {
+            // Charger d'abord la copie locale pour garder la photo visible hors connexion.
+            val groupPhotoCacheFile = java.io.File(
+                privateContext.filesDir,
+                "private_group_photo_$conversationId.jpg"
+            )
+            if (groupPhotoCacheFile.exists()) {
+                activeConversationPhotoBitmap = runCatching {
+                    android.graphics.BitmapFactory.decodeFile(groupPhotoCacheFile.absolutePath)
+                }.getOrNull()
+            }
+
+            if (sessionToken.isNotBlank()) {
+                try {
+                    val response = httpClient.post(
+                        "${BuildConfig.SUPABASE_URL.trimEnd('/')}/functions/v1/private-group-media"
+                    ) {
+                        headers {
+                            append("apikey", BuildConfig.SUPABASE_KEY)
+                            append("Authorization", "Bearer $sessionToken")
+                        }
+                        contentType(ContentType.Application.Json)
+                        setBody(
+                            JSONObject()
+                                .put("action", "get")
+                                .put("conversation_id", conversationId)
+                                .toString()
+                        )
+                    }
+
+                    if (response.status.value in 200..299) {
+                        val result = JSONObject(response.body<String>())
+                        val photoUrl = result.optString("photo_url", "")
+                        if (result.optBoolean("success", false)) {
+                            if (photoUrl.isBlank()) {
+                                runCatching { groupPhotoCacheFile.delete() }
+                                activeConversationPhotoBitmap = null
+                            } else {
+                                val photoResponse = httpClient.get(photoUrl)
+                                if (photoResponse.status.value in 200..299) {
+                                    val bytes = photoResponse.body<ByteArray>()
+                                    if (bytes.isNotEmpty()) {
+                                        withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                            groupPhotoCacheFile.writeBytes(bytes)
+                                        }
+                                        activeConversationPhotoBitmap =
+                                            android.graphics.BitmapFactory.decodeByteArray(
+                                                bytes, 0, bytes.size
+                                            )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } catch (_: Exception) {
+                    // Garder la copie locale si le réseau ou le lien temporaire échoue.
+                }
+            }
+        } else if (
+            conversationId != null &&
             activeConversationType == "direct"
         ) {
             // Charger d'abord la copie locale : la photo reste visible hors connexion.
@@ -25000,7 +25569,7 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                     ) {
                         headers {
                             append("apikey", BuildConfig.SUPABASE_KEY)
-                            append("Authorization", "Bearer $sessionToken")
+                            append("x-client-session", sessionToken)
                         }
                         contentType(ContentType.Application.Json)
                         setBody(
@@ -25034,6 +25603,20 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                 } catch (_: Exception) {
                     // En cas d'échec réseau, conserver la photo locale déjà chargée.
                 }
+            }
+        }
+    }
+
+    LaunchedEffect(activePage, activeConversationCalleeUserId) {
+        if (
+            activePage in listOf("Appel privé", "PrivateContactProfile") &&
+            activeConversationCalleeUserId.isNotBlank()
+        ) {
+            val cachedPhoto = privateProfilePhotos[activeConversationCalleeUserId]
+            if (cachedPhoto != null) {
+                activeConversationPhotoBitmap = cachedPhoto
+            } else {
+                loadPrivateProfilePhotos(listOf(activeConversationCalleeUserId))
             }
         }
     }
@@ -25459,6 +26042,54 @@ privateCallStatus = "ringing"
         }
     }
 
+    // SURVEILLER LA FIN D'APPEL DEPUIS LES DEUX TELEPHONES.
+    // Quand un interlocuteur raccroche, l'autre ferme aussi automatiquement l'écran.
+    LaunchedEffect(activePage, privateCallId, sessionToken) {
+        val monitoredCallId = privateCallId
+        if (
+            activePage == "Appel privé" &&
+            privateCallType == "audio" &&
+            monitoredCallId.isNotBlank() &&
+            sessionToken.isNotBlank()
+        ) {
+            while (
+                activePage == "Appel privé" &&
+                privateCallId == monitoredCallId
+            ) {
+                try {
+                    val statusResult = privateRpc(
+                        "get_private_call_status",
+                        JSONObject()
+                            .put("p_session_token", sessionToken)
+                            .put("p_call_id", monitoredCallId)
+                    )
+                    val serverStatus = statusResult.optString("status").lowercase()
+                    if (serverStatus in setOf(
+                            "ended", "cancelled", "rejected",
+                            "declined", "missed", "failed", "expired"
+                        )
+                    ) {
+                        privateCallEngine?.release()
+                        privateCallEngine = null
+                        privateCallRemoteVideoTrack = null
+                        privateCallId = ""
+                        privateCallStatus = "idle"
+                        privateCallConnected = false
+                        privateCallIsCaller = false
+                        privateCallMicEnabled = true
+                        privateCallCameraEnabled = true
+                        privateCallMessage = "Votre correspondant a terminé l'appel."
+                        activePage = "Conversation"
+                        break
+                    }
+                } catch (_: Exception) {
+                    // Une erreur réseau temporaire ne doit pas couper l'appel.
+                }
+                kotlinx.coroutines.delay(1000)
+            }
+        }
+    }
+
     // RECEPTION DES APPELS PRIVES ENTRANTS
     LaunchedEffect(sessionToken, activePage) {
         if (sessionToken.isNotBlank()) {
@@ -25484,6 +26115,12 @@ privateCallStatus = "ringing"
                 }
                 kotlinx.coroutines.delay(1800)
             }
+        }
+    }
+
+    LaunchedEffect(privateIncomingCallId) {
+        if (privateIncomingCallId.isNotBlank() && activePage != "Appel privé") {
+            PrivateIncomingCallRingtoneService.start(privateContext, privateIncomingCallId, privateIncomingCallType, privateIncomingCallerId)
         }
     }
 
@@ -25523,6 +26160,7 @@ privateCallStatus = "ringing"
                                 )
                             } catch (_: Exception) {
                             }
+                            PrivateIncomingCallRingtoneService.stop(privateContext, callId)
                             privateIncomingCallId = ""
                             privateIncomingCallerId = ""
                         }
@@ -25534,16 +26172,7 @@ privateCallStatus = "ringing"
         )
     }
 
-      PrivateGroupInfoDialog(
-          visible = activeConversationType == "group" &&
-              activeGroupMenuAction == "info",
-          activeGroupSettings = activeGroupSettings,
-          activeGroupSettingsLoading = activeGroupSettingsLoading,
-          activeGroupSettingsError = activeGroupSettingsError,
-          activeConversationTitle = activeConversationTitle,
-          activeGroupMembers = activeGroupMembers,
-          onDismiss = { activeGroupMenuAction = "" }
-      )
+
 
           PrivateGroupClearDialog(
           visible = activeConversationType == "group" &&
@@ -25571,13 +26200,15 @@ privateCallStatus = "ringing"
         saving = activeGroupLeaveSaving,
         feedback = activeGroupLeaveFeedback,
         conversationTitle = activeConversationTitle,
+        members = activeGroupMembers,
+        isAdmin = activeGroupIsAdmin,
         onDismiss = {
             if (!activeGroupLeaveSaving) {
                 activeGroupLeaveFeedback = ""
                 activeGroupMenuAction = ""
             }
         },
-        onConfirm = {
+        onConfirm = { successorId ->
             val conversationId = activeConversationId.orEmpty()
             val ownId = prefs.getString(USER_ID, "").orEmpty()
 
@@ -25593,6 +26224,19 @@ privateCallStatus = "ringing"
 
                 privateScope.launch {
                     try {
+                        if (successorId.isNotBlank()) {
+                            val promoted = privateRpc(
+                                "private_promote_group_admin",
+                                JSONObject()
+                                    .put("p_session_token", sessionToken)
+                                    .put("p_conversation_id", conversationId)
+                                    .put("p_target_user_id", successorId)
+                            )
+                            if (!promoted.optBoolean("success", false)) {
+                                throw IllegalStateException(promoted.optString("message", "Transfert de l'administration impossible."))
+                            }
+                        }
+
                         val result = privateRpc(
                             "private_remove_group_member",
                             JSONObject()
@@ -25736,6 +26380,262 @@ privateCallStatus = "ringing"
     )
 
 
+    if (discussionActionDialog && selectedDiscussionForAction != null) {
+        val selected = selectedDiscussionForAction!!
+        val conversationId = selected.optString("conversation_id")
+        val personName = selected.optString("other_user_name").ifBlank { "cette personne" }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { if (!discussionActionSaving) { discussionActionDialog = false; selectedDiscussionForAction = null; discussionActionFeedback = "" } },
+            title = { Text("DISCUSSION : $personName") },
+            text = {
+                Column {
+                    Text("Choisissez une action.")
+                    if (discussionActionFeedback.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(discussionActionFeedback, color = Color(0xFFB3261E))
+                    }
+                    if (discussionActionSaving) {
+                        Spacer(Modifier.height(8.dp))
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                }
+            },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(enabled = !discussionActionSaving, onClick = {
+                        if (sessionToken.isBlank() || conversationId.isBlank()) {
+                            discussionActionFeedback = "Session ou discussion introuvable. Reconnectez-vous."
+                        } else {
+                            discussionActionSaving = true
+                            discussionActionFeedback = ""
+                            privateScope.launch {
+                                try {
+                                    val result = privateRpc(
+                                        "private_manage_direct_contact",
+                                        JSONObject().put("p_session_token", sessionToken)
+                                            .put("p_conversation_id", conversationId)
+                                            .put("p_action", "remove_contact")
+                                    )
+                                    if (!result.optBoolean("success", false)) {
+                                        throw IllegalStateException(result.optString("message", "Impossible de supprimer cette personne."))
+                                    }
+                                    discussions = discussions.filterNot { it.optString("conversation_id") == conversationId }
+                                    discussionsRefresh++
+                                    discussionActionDialog = false
+                                    selectedDiscussionForAction = null
+                                } catch (e: Exception) {
+                                    discussionActionFeedback = e.message ?: "Impossible de supprimer cette personne."
+                                } finally { discussionActionSaving = false }
+                            }
+                        }
+                    }) { Text("Supprimer cette personne", color = Color(0xFFB3261E)) }
+                    TextButton(enabled = !discussionActionSaving, onClick = {
+                        if (conversationId.isBlank()) {
+                            discussionActionFeedback = "Aucune discussion sélectionnée."
+                        } else {
+                            discussionActionSaving = true
+                            discussionActionFeedback = ""
+                            privateScope.launch {
+                                try {
+                                    val hidden = JSONArray(prefs.getString("private_hidden_direct_conversations", "[]") ?: "[]")
+                                    val ids = (0 until hidden.length()).mapNotNull { hidden.optString(it).takeIf(String::isNotBlank) }.toMutableSet()
+                                    ids.add(conversationId)
+                                    val updated = JSONArray()
+                                    ids.forEach { updated.put(it) }
+                                    if (!prefs.edit()
+                                            .putString("private_hidden_direct_conversations", updated.toString())
+                                            .putString("private_messages_cache_$conversationId", "[]")
+                                            .putString("private_hidden_messages_$conversationId", "[]")
+                                            .commit()) {
+                                        throw IllegalStateException("Impossible d'enregistrer la suppression de cette discussion sur ce téléphone.")
+                                    }
+                                    discussions = discussions.filterNot { it.optString("conversation_id") == conversationId }
+                                    if (activeConversationId == conversationId) {
+                                        activeConversationId = null
+                                        activeConversationTitle = ""
+                                        activeConversationCalleeUserId = ""
+                                        activeConversationType = "direct"
+                                        conversationMessages = emptyList()
+                                        messageDraft = ""
+                                        activePage = "Discussions"
+                                    }
+                                    discussionsRefresh++
+                                    discussionActionDialog = false
+                                    selectedDiscussionForAction = null
+                                } catch (e: Exception) {
+                                    discussionActionFeedback = e.message ?: "Impossible de supprimer cette discussion."
+                                } finally { discussionActionSaving = false }
+                            }
+                        }
+                    }) { Text("Supprimer notre discussion", color = Color(0xFFB3261E)) }
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !discussionActionSaving, onClick = { discussionActionDialog = false; selectedDiscussionForAction = null; discussionActionFeedback = "" }) { Text("ANNULER") }
+            }
+        )
+    }
+
+    if (groupListActionDialog && selectedGroupForListAction != null) {
+        val selectedGroup = selectedGroupForListAction!!
+        val selectedConversationId = selectedGroup.optString("conversation_id")
+        val selectedGroupTitle = selectedGroup.optString("title").ifBlank { "Groupe privé" }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {
+                if (!groupListActionSaving) {
+                    groupListActionDialog = false
+                    selectedGroupForListAction = null
+                    groupListActionFeedback = ""
+                }
+            },
+            title = { androidx.compose.material3.Text("GROUPE : $selectedGroupTitle") },
+            text = {
+                Column {
+                    androidx.compose.material3.Text("Choisissez une action pour ce groupe.")
+                    if (groupListActionFeedback.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        androidx.compose.material3.Text(groupListActionFeedback, color = Color(0xFFB3261E))
+                    }
+                    if (groupListActionSaving) {
+                        Spacer(Modifier.height(8.dp))
+                        androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                }
+            },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    androidx.compose.material3.TextButton(
+                        enabled = !groupListActionSaving,
+                        onClick = {
+                            if (selectedConversationId.isBlank() || sessionToken.isBlank()) {
+                                groupListActionFeedback = "Votre session ou le groupe est introuvable. Reconnectez-vous."
+                            } else {
+                                groupListActionSaving = true
+                                groupListActionFeedback = ""
+                                privateScope.launch {
+                                    try {
+                                        val result = privateRpc(
+                                            "private_remove_group_member",
+                                            JSONObject()
+                                                .put("p_session_token", sessionToken)
+                                                .put("p_conversation_id", selectedConversationId)
+                                                .put("p_member_user_id", prefs.getString(USER_ID, "").orEmpty())
+                                        )
+                                        if (!result.optBoolean("success", false)) {
+                                            throw IllegalStateException(result.optString("message", "Impossible de quitter ce groupe."))
+                                        }
+                                        discussions = discussions.filterNot {
+                                            it.optString("conversation_id") == selectedConversationId
+                                        }
+                                        discussionsRefresh++
+                                        if (activeConversationId == selectedConversationId) {
+                                            activeConversationId = null
+                                            activeConversationTitle = ""
+                                            activeConversationType = "direct"
+                                            activeConversationCalleeUserId = ""
+                                            conversationMessages = emptyList()
+                                            messageDraft = ""
+                                            activePage = "Discussions"
+                                        }
+                                        groupListActionDialog = false
+                                        selectedGroupForListAction = null
+                                    } catch (error: Exception) {
+                                        groupListActionFeedback = error.message ?: "Impossible de quitter ce groupe."
+                                    } finally {
+                                        groupListActionSaving = false
+                                    }
+                                }
+                            }
+                        }
+                    ) {
+                        androidx.compose.material3.Text("Quitter ce groupe", color = Color(0xFFB3261E))
+                    }
+                    androidx.compose.material3.TextButton(
+                        enabled = !groupListActionSaving,
+                        onClick = {
+                            if (selectedConversationId.isBlank()) {
+                                groupListActionFeedback = "Aucune conversation de groupe sélectionnée."
+                            } else {
+                                groupListActionSaving = true
+                                groupListActionFeedback = ""
+                                privateScope.launch {
+                                    try {
+                                        val cacheKey = "private_messages_cache_$selectedConversationId"
+                                        val hiddenKey = "private_hidden_messages_$selectedConversationId"
+                                        val hiddenIds = mutableSetOf<String>()
+                                        val hiddenRows = JSONArray(prefs.getString(hiddenKey, "[]") ?: "[]")
+                                        for (i in 0 until hiddenRows.length()) {
+                                            hiddenRows.optString(i).takeIf { it.isNotBlank() }?.let(hiddenIds::add)
+                                        }
+                                        val cachedRows = JSONArray(prefs.getString(cacheKey, "[]") ?: "[]")
+                                        for (i in 0 until cachedRows.length()) {
+                                            val message = cachedRows.optJSONObject(i) ?: continue
+                                            val messageId = message.optString("id")
+                                            if (messageId.isNotBlank() && !message.optBoolean("pending", false)) {
+                                                hiddenIds.add(messageId)
+                                            }
+                                        }
+                                        if (sessionToken.isNotBlank()) {
+                                            val remote = privateRpc(
+                                                "private_get_messages",
+                                                JSONObject()
+                                                    .put("p_session_token", sessionToken)
+                                                    .put("p_conversation_id", selectedConversationId)
+                                                    .put("p_limit", 100)
+                                            )
+                                            if (!remote.optBoolean("success", false)) {
+                                                throw IllegalStateException(
+                                                    remote.optString("message", "Impossible de récupérer l'historique du groupe.")
+                                                )
+                                            }
+                                            val remoteRows = remote.optJSONArray("messages") ?: JSONArray()
+                                            for (i in 0 until remoteRows.length()) {
+                                                val messageId = remoteRows.optJSONObject(i)?.optString("id").orEmpty()
+                                                if (messageId.isNotBlank()) hiddenIds.add(messageId)
+                                            }
+                                        }
+                                        val updatedHidden = JSONArray()
+                                        hiddenIds.forEach { updatedHidden.put(it) }
+                                        if (!prefs.edit().putString(hiddenKey, updatedHidden.toString())
+                                                .putString(cacheKey, "[]").commit()
+                                        ) {
+                                            throw IllegalStateException("Impossible d'enregistrer la suppression locale.")
+                                        }
+                                        if (activeConversationId == selectedConversationId) {
+                                            conversationMessages = emptyList()
+                                            conversationError = ""
+                                            messageRefresh++
+                                        }
+                                        groupListActionDialog = false
+                                        selectedGroupForListAction = null
+                                        groupListActionFeedback = ""
+                                    } catch (error: Exception) {
+                                        groupListActionFeedback = error.message ?: "Impossible de supprimer vos conversations."
+                                    } finally {
+                                        groupListActionSaving = false
+                                    }
+                                }
+                            }
+                        }
+                    ) {
+                        androidx.compose.material3.Text("Supprimer mes conversations")
+                    }
+                    androidx.compose.material3.TextButton(
+                        enabled = !groupListActionSaving,
+                        onClick = {
+                            groupListActionDialog = false
+                            selectedGroupForListAction = null
+                            groupListActionFeedback = ""
+                        }
+                    ) {
+                        androidx.compose.material3.Text("Annuler")
+                    }
+                }
+            },
+            dismissButton = {}
+        )
+    }
+
     BackHandler(
         enabled = activePage != "Discussions" ||
             activeTab != "Discussions" || contactsOpen
@@ -25764,6 +26664,20 @@ privateCallStatus = "ringing"
                 ajSearchQuery = ""
                 ajFeedback = ""
             }
+            activePage == "PrivateContactManage" ||
+                activePage == "PrivateContactEphemeral" ||
+                activePage == "PrivateContactClear" -> {
+                privateContactFeedback = ""
+                privateContactConfirmAction = ""
+                activePage = "PrivateContactProfile"
+            }
+            activePage == "PrivateGroupEphemeral" -> {
+                activePage = "Conversation"
+            }
+            activePage == "PrivateContactProfile" ||
+                activePage == "PrivateGroupProfile" -> {
+                activePage = "Conversation"
+            }
             activePage == "Conversation" -> {
                 activeConversationId = null
                 activeConversationCalleeUserId = ""
@@ -25780,6 +26694,8 @@ privateCallStatus = "ringing"
         }
     }
 
+    @Composable
+    fun RenderPrivateNavigationContent() {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -25806,9 +26722,34 @@ privateCallStatus = "ringing"
                             activePage = "Discussions"
                             discussionsRefresh++
                         },
-                        onCall = { type -> requestPrivateCall(type) },
+                        onContactClick = {
+                            if (activeConversationType == "direct") {
+                                privateContactFeedback = ""
+                                privateContactConfirmAction = ""
+                                activePage = "PrivateContactProfile"
+                            } else if (activeConversationType == "group") {
+                                activePage = "PrivateGroupProfile"
+                            }
+                        },
+                        onCall = { type ->
+                            val ownCanWrite = activeConversationType != "group" || activeGroupIsAdmin ||
+                                activeGroupMembers.firstOrNull { it.optString("user_id") == prefs.getString(USER_ID, "").orEmpty() }?.optBoolean("can_write_and_call", true) != false
+                            if (ownCanWrite) requestPrivateCall(type)
+                            else Toast.makeText(privateContext, "Les appels sont désactivés pour les membres de ce groupe.", Toast.LENGTH_SHORT).show()
+                        },
                         onGroupMenuExpandedChange = { activeGroupMenuExpanded = it },
-                        onGroupMenuAction = { activeGroupMenuAction = it }
+                        onGroupMenuAction = {
+                            when (it) {
+                                "info" -> { activePage = "PrivateGroupProfile"; activeGroupMenuAction = "" }
+                                "ephemeral" -> {
+                                    activeGroupEphemeralSeconds = activeGroupSettings?.optInt("disappearing_seconds", 0) ?: 0
+                                    activeGroupEphemeralFeedback = ""
+                                    activePage = "PrivateGroupEphemeral"
+                                    activeGroupMenuAction = ""
+                                }
+                                else -> activeGroupMenuAction = it
+                            }
+                        }
                     )
         
                     if (activeConversationType == "group" &&
@@ -25960,7 +26901,7 @@ privateCallStatus = "ringing"
                                                     ) {
                                                         headers {
                                                             append("apikey", BuildConfig.SUPABASE_KEY)
-                                                            append("Authorization", "Bearer $sessionToken")
+                                                            append("x-client-session", sessionToken)
                                                         }
                                                         contentType(ContentType.Application.Json)
                                                         setBody(
@@ -26100,8 +27041,26 @@ privateCallStatus = "ringing"
                         uploadPrivateConversationAudio(sessionToken, id, file, duration, clientId)
                     },
                     onPickDocument = { privateDocumentPicker.launch(arrayOf("*/*")) },
-                    onPickImage = { privateImagePicker.launch("image/*") },
-                    onPickVideo = { privateVideoPicker.launch("video/*") },
+                    onPickImage = { privateImagePicker.launch(arrayOf("image/*")) },
+                    onPickVideo = { privateVideoPicker.launch(arrayOf("video/*")) },
+                    onPickGif = { privateGifPicker.launch(arrayOf("image/gif")) },
+                    onPickSticker = { privateStickerPicker.launch(arrayOf("image/*")) },
+                    onPickContact = { privateContactPicker.launch(null) },
+                    onPreparePoll = {
+                        messageDraftState.value = "📊 SONDAGE\nQuestion : \nOptions : \n1. \n2. "
+                        conversationErrorState.value = "Complétez le sondage puis appuyez sur Envoyer."
+                    },
+                    onPrepareEvent = {
+                        messageDraftState.value = "📅 ÉVÉNEMENT\nTitre : \nDate : \nHeure : \nLieu : "
+                        conversationErrorState.value = "Complétez l'événement puis appuyez sur Envoyer."
+                    },
+                    onPrepareLocation = {
+                        messageDraftState.value = "📍 POSITION\nLien de partage : "
+                        conversationErrorState.value = "Collez le lien de position partagé depuis votre application de cartes, puis envoyez-le."
+                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q="))
+                        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        runCatching { privateContext.startActivity(intent) }
+                    },
                     onToggleAudioRecording = {
                         if (privateChatAudioRecording) {
                             stopPrivateChatAudioRecording()
@@ -26121,18 +27080,463 @@ privateCallStatus = "ringing"
                         }
                     },
                     onMessagesRefresh = { messageRefresh++ },
-                    onDiscussionsRefresh = { discussionsRefresh++ }
+                    onDiscussionsRefresh = { discussionsRefresh++ },
+                    canWrite = activeConversationType != "group" || activeGroupIsAdmin || activeGroupMembers.firstOrNull { it.optString("user_id") == prefs.getString(USER_ID, "").orEmpty() }?.optBoolean("can_write_and_call", true) != false
                     )
                     
     }
 
 if (activePage == "Conversation") {
             RenderPrivateConversationScreen()
+} else if (activePage == "PrivateGroupProfile") {
+            PrivateGroupProfilePage(
+                name = activeConversationTitle,
+                photo = activeConversationPhotoBitmap,
+                description = activeGroupSettings?.optString("description").orEmpty(),
+                memberCount = activeGroupSettings?.optInt("member_count", activeGroupMembers.size)
+                    ?: activeGroupMembers.size,
+                loading = activeGroupSettingsLoading,
+                error = activeGroupSettingsError,
+                green = privateGreen,
+                settings = activeGroupSettings,
+                members = activeGroupMembers,
+                candidates = activeGroupCandidates,
+                candidatesLoading = activeGroupCandidatesLoading,
+                candidatesError = activeGroupCandidatesError,
+                sharedMedia = conversationMessages.filter { it.optString("attachment_url").isNotBlank() },
+                ownUserId = prefs.getString(USER_ID, "").orEmpty(),
+                ownLabel = activeGroupOwnLabel,
+                onSaveOwnLabel = { label ->
+                    activeGroupOwnLabel = label
+                    prefs.edit().putString("private_group_label_${activeConversationId.orEmpty()}", label).apply()
+                },
+                onOpenMedia = { url ->
+                    if (url.isNotBlank()) {
+                        runCatching {
+                            privateContext.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url)))
+                        }.onFailure { activeGroupSettingsError = "Impossible d’ouvrir ce média." }
+                    }
+                },
+                onSaveContact = { name, phone ->
+                    runCatching {
+                        val intent = android.content.Intent(android.content.Intent.ACTION_INSERT).apply {
+                            type = android.provider.ContactsContract.Contacts.CONTENT_TYPE
+                            putExtra(android.provider.ContactsContract.Intents.Insert.NAME, name)
+                            putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, phone)
+                            putExtra(android.provider.ContactsContract.Intents.Insert.PHONE_TYPE, android.provider.ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE)
+                        }
+                        privateContext.startActivity(intent)
+                    }.onFailure { activeGroupSettingsError = "Impossible d’ouvrir l’ajout de contact." }
+                },
+                mediaVisible = activeGroupMediaVisible,
+                onMediaVisibleChange = { visible ->
+                    activeGroupMediaVisible = visible
+                    prefs.edit().putBoolean("private_group_media_visible_${activeConversationId.orEmpty()}", visible).apply()
+                },
+                isAdmin = activeGroupIsAdmin,
+                onRename = { newName ->
+                    privateScope.launch {
+                        try {
+                            val current = activeGroupSettings ?: throw IllegalStateException("Paramètres du groupe absents.")
+                            val res = privateRpc("private_update_group_settings", JSONObject()
+                                .put("p_session_token", sessionToken).put("p_conversation_id", activeConversationId.orEmpty())
+                                .put("p_group_name", newName).put("p_description", current.optString("description"))
+                                .put("p_disappearing_seconds", current.optInt("disappearing_seconds", 0))
+                                .put("p_members_can_edit_settings", current.optBoolean("members_can_edit_settings", true))
+                                .put("p_members_can_add_members", current.optBoolean("members_can_add_members", true))
+                                .put("p_members_can_invite_external", current.optBoolean("members_can_invite_external", true))
+                                .put("p_admin_approval_required", current.optBoolean("admin_approval_required", false)))
+                            if (!res.optBoolean("success", false)) throw IllegalStateException(res.optString("message", "Modification du nom refusée."))
+                            activeConversationTitle = newName
+                            activeGroupSettings = JSONObject(current.toString()).put("title", newName)
+                            activeGroupSettingsError = ""
+                        } catch (e: Exception) { activeGroupSettingsError = e.message ?: "Modification du nom impossible." }
+                    }
+                },
+                onAddMembers = { ids ->
+                    privateScope.launch {
+                        ids.forEach { id ->
+                            try {
+                                val res = privateRpc("private_add_group_member", JSONObject()
+                                    .put("p_session_token", sessionToken).put("p_conversation_id", activeConversationId.orEmpty())
+                                    .put("p_new_member_user_id", id))
+                                if (!res.optBoolean("success", false)) throw IllegalStateException(res.optString("message", "Ajout impossible."))
+                            } catch (e: Exception) { activeGroupSettingsError = e.message ?: "Ajout impossible."; return@forEach }
+                        }
+                        try {
+                            val refreshed = privateRpc("private_get_group_members", JSONObject().put("p_session_token", sessionToken).put("p_conversation_id", activeConversationId.orEmpty()))
+                            val rows = refreshed.optJSONArray("members") ?: JSONArray()
+                            val list = mutableListOf<JSONObject>()
+                            for (i in 0 until rows.length()) rows.optJSONObject(i)?.let { list.add(JSONObject(it.toString())) }
+                            activeGroupMembers = list
+                            activeGroupSettings = JSONObject(activeGroupSettings?.toString() ?: "{}").put("member_count", list.size)
+                        } catch (e: Exception) { activeGroupSettingsError = e.message ?: "Actualisation des membres impossible." }
+                    }
+                },
+                onEditPhoto = { groupPhotoPicker.launch("image/*") },
+                onBack = { activePage = "Conversation" },
+                onSavePermissions = { p, n, ad, v, w ->
+                    privateScope.launch {
+                        try {
+                            val res = privateRpc("private_update_group_permissions", JSONObject()
+                                .put("p_session_token", sessionToken).put("p_conversation_id", activeConversationId.orEmpty())
+                                .put("p_members_can_change_photo", p).put("p_members_can_change_name", n)
+                                .put("p_members_can_add_members", ad).put("p_members_can_see_permissions", v)
+                                .put("p_members_can_write_and_call", w))
+                            if (!res.optBoolean("success", false)) throw IllegalStateException(res.optString("message", "Enregistrement impossible."))
+                            activeGroupSettings = JSONObject(activeGroupSettings?.toString() ?: "{}")
+                                .put("members_can_change_photo", p).put("members_can_change_name", n)
+                                .put("members_can_add_members", ad).put("members_can_see_permissions", v)
+                                .put("members_can_write_and_call", w)
+                            val refreshed = privateRpc("private_get_group_members", JSONObject()
+                                .put("p_session_token", sessionToken).put("p_conversation_id", activeConversationId.orEmpty()))
+                            val rows = refreshed.optJSONArray("members") ?: JSONArray()
+                            val updatedMembers = mutableListOf<JSONObject>()
+                            for (i in 0 until rows.length()) rows.optJSONObject(i)?.let { updatedMembers.add(JSONObject(it.toString())) }
+                            activeGroupMembers = updatedMembers
+                            activeGroupSettingsError = ""
+                        } catch (e: Exception) { activeGroupSettingsError = e.message ?: "Erreur d'enregistrement." }
+                    }
+                },
+                onPromote = { id ->
+                    privateScope.launch {
+                        try {
+                            val res = privateRpc("private_promote_group_admin", JSONObject().put("p_session_token", sessionToken).put("p_conversation_id", activeConversationId.orEmpty()).put("p_target_user_id", id))
+                            if (!res.optBoolean("success", false)) throw IllegalStateException(res.optString("message", "Promotion impossible."))
+                            activeGroupMembers = activeGroupMembers.map { m -> if (m.optString("user_id") == id) JSONObject(m.toString()).put("member_role", "admin") else m }
+                        } catch (e: Exception) { activeGroupSettingsError = e.message ?: "Promotion impossible." }
+                    }
+                },
+                onRemove = { id ->
+                    privateScope.launch {
+                        try {
+                            val res = privateRpc("private_remove_group_member", JSONObject().put("p_session_token", sessionToken).put("p_conversation_id", activeConversationId.orEmpty()).put("p_member_user_id", id))
+                            if (!res.optBoolean("success", false)) throw IllegalStateException(res.optString("message", "Retrait impossible."))
+                            activeGroupMembers = activeGroupMembers.filterNot { it.optString("user_id") == id }
+                            activeGroupSettings = JSONObject(activeGroupSettings?.toString() ?: "{}").put("member_count", activeGroupMembers.size)
+                        } catch (e: Exception) { activeGroupSettingsError = e.message ?: "Retrait impossible." }
+                    }
+                },
+                onBlock = { id, allowed ->
+                    privateScope.launch {
+                        try {
+                            val res = privateRpc("private_set_group_member_permission", JSONObject().put("p_session_token", sessionToken).put("p_conversation_id", activeConversationId.orEmpty()).put("p_target_user_id", id).put("p_allowed", allowed))
+                            if (!res.optBoolean("success", false)) throw IllegalStateException(res.optString("message", "Restriction impossible."))
+                            val refreshed = privateRpc("private_get_group_members", JSONObject()
+                                .put("p_session_token", sessionToken).put("p_conversation_id", activeConversationId.orEmpty()))
+                            val rows = refreshed.optJSONArray("members") ?: JSONArray()
+                            val updatedMembers = mutableListOf<JSONObject>()
+                            for (i in 0 until rows.length()) rows.optJSONObject(i)?.let { updatedMembers.add(JSONObject(it.toString())) }
+                            activeGroupMembers = updatedMembers
+                        } catch (e: Exception) { activeGroupSettingsError = e.message ?: "Restriction impossible." }
+                    }
+                },
+                onClear = { activePage = "Conversation"; activeGroupMenuAction = "clear" },
+                onLeave = { activePage = "Conversation"; activeGroupMenuAction = "leave" },
+                onReportAbuse = { reason, details ->
+                    privateScope.launch {
+                        try {
+                            val res = privateRpc("private_report_group_abuse", JSONObject()
+                                .put("p_session_token", sessionToken)
+                                .put("p_conversation_id", activeConversationId.orEmpty())
+                                .put("p_reason", reason)
+                                .put("p_details", details))
+                            if (!res.optBoolean("success", false)) throw IllegalStateException(res.optString("message", "Signalement impossible."))
+                            Toast.makeText(privateContext, "Signalement transmis aux administrateurs de la plateforme.", Toast.LENGTH_LONG).show()
+                        } catch (e: Exception) {
+                            activeGroupSettingsError = e.message ?: "Signalement impossible."
+                        }
+                    }
+                }
+            )
+} else if (activePage == "PrivateGroupEphemeral") {
+            PrivateGroupEphemeralPage(
+                selectedSeconds = activeGroupEphemeralSeconds,
+                saving = activeGroupEphemeralSaving,
+                feedback = activeGroupEphemeralFeedback,
+                green = privateGreen,
+                onBack = { activePage = "Conversation" },
+                onSecondsSelected = {
+                    if (!activeGroupEphemeralSaving) {
+                        activeGroupEphemeralSeconds = it
+                        activeGroupEphemeralFeedback = ""
+                    }
+                },
+                onSave = {
+                    val group = activeGroupSettings
+                    val conversationId = activeConversationId.orEmpty()
+                    if (group == null || conversationId.isBlank() || sessionToken.isBlank()) {
+                        activeGroupEphemeralFeedback = "Les paramètres du groupe ne sont pas disponibles."
+                    } else {
+                        activeGroupEphemeralSaving = true
+                        activeGroupEphemeralFeedback = ""
+                        privateScope.launch {
+                            try {
+                                val res = privateRpc("private_update_group_settings", JSONObject()
+                                    .put("p_session_token", sessionToken)
+                                    .put("p_conversation_id", conversationId)
+                                    .put("p_group_name", group.optString("title").ifBlank { activeConversationTitle })
+                                    .put("p_description", group.optString("description"))
+                                    .put("p_disappearing_seconds", activeGroupEphemeralSeconds)
+                                    .put("p_members_can_edit_settings", group.optBoolean("members_can_edit_settings", true))
+                                    .put("p_members_can_add_members", group.optBoolean("members_can_add_members", true))
+                                    .put("p_members_can_invite_external", group.optBoolean("members_can_invite_external", true))
+                                    .put("p_admin_approval_required", group.optBoolean("admin_approval_required", false)))
+                                if (!res.optBoolean("success", false)) throw IllegalStateException(res.optString("message", "Enregistrement impossible."))
+                                activeGroupSettings = JSONObject(group.toString()).put("disappearing_seconds", activeGroupEphemeralSeconds)
+                                activeGroupEphemeralFeedback = "Paramètres enregistrés."
+                            } catch (e: Exception) {
+                                activeGroupEphemeralFeedback = e.message ?: "Enregistrement impossible."
+                            } finally { activeGroupEphemeralSaving = false }
+                        }
+                    }
+                }
+            )
+        } else if (activePage == "PrivateContactProfile") {
+            val contactProfile = (ajContacts + ajAllAccounts).firstOrNull {
+                it.optString("user_id") == activeConversationCalleeUserId
+            }
+            PrivateContactProfilePage(
+                name = activeConversationTitle,
+                phone = contactProfile?.optString("phone").orEmpty(),
+                photo = activeConversationPhotoBitmap,
+                green = privateGreen,
+                onBack = { activePage = "Conversation" },
+                onManage = {
+                    privateContactFeedback = ""
+                    activePage = "PrivateContactManage"
+                },
+                onEphemeral = {
+                    privateContactFeedback = ""
+                    activePage = "PrivateContactEphemeral"
+                    privateScope.launch {
+                        try {
+                            val result = privateRpc(
+                                "private_get_direct_ephemeral",
+                                JSONObject()
+                                    .put("p_session_token", sessionToken)
+                                    .put("p_conversation_id", activeConversationId.orEmpty())
+                            )
+                            if (!result.optBoolean("success", false)) {
+                                throw IllegalStateException(result.optString("message", "Lecture impossible."))
+                            }
+                            privateDirectEphemeralSeconds = result.optInt("disappearing_seconds", 0)
+                        } catch (e: Exception) {
+                            privateContactFeedback = e.message ?: "Impossible de charger la durée actuelle."
+                        }
+                    }
+                },
+                onClear = {
+                    privateContactFeedback = ""
+                    activePage = "PrivateContactClear"
+                }
+            )
+} else if (activePage == "PrivateContactManage") {
+            PrivateContactChoicePage(
+                title = "BLOQUER / SUPPRIMER",
+                subtitle = "Choisissez l'action à appliquer uniquement à cette personne.",
+                options = listOf(
+                    "remove_contact" to "Supprimer définitivement cette personne",
+                    "hide_contact" to "Supprimer uniquement son affichage dans mon COMPTE",
+                    "block" to "Bloquer tout"
+                ),
+                green = privateGreen,
+                onBack = { activePage = "PrivateContactProfile" },
+                onSelect = { privateContactConfirmAction = it }
+            )
+            if (privateContactFeedback.isNotBlank()) {
+                Text(privateContactFeedback, color = Color(0xFFB3261E), modifier = Modifier.padding(16.dp))
+            }
+            if (privateContactConfirmAction.isNotBlank()) {
+                val action = privateContactConfirmAction
+                val message = when (action) {
+                    "remove_contact" -> "Supprimer définitivement cette personne de vos contacts ?"
+                    "hide_contact" -> "Masquer cette personne uniquement dans votre compte ?"
+                    else -> "Bloquer cette personne et interrompre cette conversation ?"
+                }
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { if (!privateContactSaving) privateContactConfirmAction = "" },
+                    title = { Text("Confirmer l'action") },
+                    text = { Text(message) },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(
+                            enabled = !privateContactSaving,
+                            onClick = {
+                                privateScope.launch {
+                                    privateContactSaving = true
+                                    privateContactFeedback = ""
+                                    try {
+                                        val result = privateRpc(
+                                            "private_manage_direct_contact",
+                                            JSONObject()
+                                                .put("p_session_token", sessionToken)
+                                                .put("p_conversation_id", activeConversationId.orEmpty())
+                                                .put("p_action", action)
+                                        )
+                                        if (!result.optBoolean("success", false)) {
+                                            throw IllegalStateException(result.optString("message", "Action impossible."))
+                                        }
+                                        privateContactConfirmAction = ""
+                                        activeConversationId = null
+                                        activeConversationCalleeUserId = ""
+                                        activeConversationTitle = ""
+                                        conversationMessages = emptyList()
+                                        activePage = "Discussions"
+                                        discussionsRefresh++
+                                    } catch (e: Exception) {
+                                        privateContactFeedback = e.message ?: "Action impossible."
+                                        privateContactConfirmAction = ""
+                                    } finally {
+                                        privateContactSaving = false
+                                    }
+                                }
+                            }
+                        ) { Text(if (privateContactSaving) "En cours…" else "CONFIRMER") }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(
+                            enabled = !privateContactSaving,
+                            onClick = { privateContactConfirmAction = "" }
+                        ) { Text("ANNULER") }
+                    }
+                )
+            }
+} else if (activePage == "PrivateContactEphemeral") {
+            PrivateContactEphemeralPage(
+                selectedSeconds = privateDirectEphemeralSeconds,
+                saving = privateContactSaving,
+                feedback = privateContactFeedback,
+                green = privateGreen,
+                onBack = { activePage = "PrivateContactProfile" },
+                onSelect = { seconds ->
+                    if (!privateContactSaving) {
+                        privateScope.launch {
+                            privateContactSaving = true
+                            privateContactFeedback = ""
+                            try {
+                                val result = privateRpc(
+                                    "private_set_direct_ephemeral",
+                                    JSONObject()
+                                        .put("p_session_token", sessionToken)
+                                        .put("p_conversation_id", activeConversationId.orEmpty())
+                                        .put("p_seconds", seconds)
+                                )
+                                if (!result.optBoolean("success", false)) {
+                                    throw IllegalStateException(result.optString("message", "Enregistrement impossible."))
+                                }
+                                privateDirectEphemeralSeconds = seconds
+                                messageRefresh++
+                                activePage = "PrivateContactProfile"
+                            } catch (e: Exception) {
+                                privateContactFeedback = e.message ?: "Impossible d'enregistrer cette durée."
+                            } finally {
+                                privateContactSaving = false
+                            }
+                        }
+                    }
+                }
+            )
+} else if (activePage == "PrivateContactClear") {
+            PrivateContactChoicePage(
+                title = "SUPPRIMER NOTRE DISCUSSION",
+                subtitle = "Cette action concerne uniquement cette conversation. Les messages en attente d'envoi seront conservés.",
+                options = listOf(
+                    "all" to "Supprimer définitivement nos discussions",
+                    "mine" to "Effacer uniquement mes messages",
+                    "friend" to "Effacer uniquement les messages de mon ami",
+                    "none" to "N'effacer rien"
+                ),
+                green = privateGreen,
+                onBack = { activePage = "PrivateContactProfile" },
+                onSelect = {
+                    if (it == "none") {
+                        privateContactConfirmAction = ""
+                        activePage = "Conversation"
+                    } else {
+                        privateContactFeedback = ""
+                        privateContactConfirmAction = it
+                    }
+                }
+            )
+            if (privateContactFeedback.isNotBlank()) {
+                Text(privateContactFeedback, color = Color(0xFFB3261E), modifier = Modifier.padding(16.dp))
+            }
+            if (privateContactConfirmAction in listOf("all", "mine", "friend")) {
+                val scopeToClear = privateContactConfirmAction
+                val confirmation = when (scopeToClear) {
+                    "all" -> "Supprimer définitivement tous les messages de cette discussion pour les deux personnes ?"
+                    "mine" -> "Effacer uniquement vos messages dans cette discussion ?"
+                    else -> "Effacer uniquement les messages de votre ami dans cette discussion ?"
+                }
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { if (!privateContactSaving) privateContactConfirmAction = "" },
+                    title = { Text("Confirmer la suppression") },
+                    text = { Text(confirmation) },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(
+                            enabled = !privateContactSaving,
+                            onClick = {
+                                privateScope.launch {
+                                    privateContactSaving = true
+                                    privateContactFeedback = ""
+                                    try {
+                                        val conversationId = activeConversationId.orEmpty()
+                                        val result = privateRpc(
+                                            "private_clear_direct_messages",
+                                            JSONObject()
+                                                .put("p_session_token", sessionToken)
+                                                .put("p_conversation_id", conversationId)
+                                                .put("p_scope", scopeToClear)
+                                        )
+                                        if (!result.optBoolean("success", false)) {
+                                            throw IllegalStateException(result.optString("message", "Suppression impossible."))
+                                        }
+                                        val currentUserId = prefs.getString(USER_ID, "").orEmpty()
+                                        val keptMessages = conversationMessages.filter { item ->
+                                            if (item.optBoolean("pending", false)) true
+                                            else when (scopeToClear) {
+                                                "all" -> false
+                                                "mine" -> item.optString("sender_user_id") != currentUserId
+                                                "friend" -> item.optString("sender_user_id") == currentUserId
+                                                else -> true
+                                            }
+                                        }
+                                        conversationMessages = keptMessages
+                                        val deliveredCache = JSONArray()
+                                        keptMessages.filterNot { it.optBoolean("pending", false) }
+                                            .forEach { deliveredCache.put(JSONObject(it.toString())) }
+                                        prefs.edit().putString(
+                                            "private_messages_cache_$conversationId",
+                                            deliveredCache.toString()
+                                        ).commit()
+                                        privateContactConfirmAction = ""
+                                        activePage = "Conversation"
+                                        messageRefresh++
+                                        discussionsRefresh++
+                                    } catch (e: Exception) {
+                                        privateContactFeedback = e.message ?: "Suppression impossible."
+                                        privateContactConfirmAction = ""
+                                    } finally {
+                                        privateContactSaving = false
+                                    }
+                                }
+                            }
+                        ) { Text(if (privateContactSaving) "En cours…" else "CONFIRMER") }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(
+                            enabled = !privateContactSaving,
+                            onClick = { privateContactConfirmAction = "" }
+                        ) { Text("ANNULER") }
+                    }
+                )
+            }
 } else if (activePage == "Appel privé") {
             PrivateCallScreen(
                 privateCallType = privateCallType,
                 privateGreen = privateGreen,
                 activeConversationPhotoBitmap = activeConversationPhotoBitmap,
+                privateProfilePhotoBitmap = privateProfilePhotos[activeConversationCalleeUserId],
                 activeConversationTitle = activeConversationTitle,
                 privateCallMessageState = privateCallMessageState,
                 privateCallStatusState = privateCallStatusState,
@@ -27323,6 +28727,11 @@ if (pendingAccessLoading) {
                                     discussion = discussion,
                                     profilePhotos = privateProfilePhotos,
                                     privateGreen = privateGreen,
+                                    onLongPress = { selected ->
+                                        selectedDiscussionForAction = JSONObject(selected.toString())
+                                        discussionActionFeedback = ""
+                                        discussionActionDialog = true
+                                    },
                                     onOpen = { conversationId, conversationType, calleeUserId, title ->
                                         activeConversationId = conversationId
                                         activeConversationType = conversationType
@@ -27336,6 +28745,187 @@ if (pendingAccessLoading) {
                                 )
                             }
                         }
+                    }
+
+                    activeTab == "Groupe" -> {
+                        val joinedGroups = discussions.filter {
+                            it.optString("conversation_type", "direct") == "group"
+                        }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp, vertical = 14.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    ajGroupSelectedIds = emptySet()
+                                    ajGroupSelectedMembers = emptyList()
+                                    ajGroupSearchQuery = ""
+                                    ajGroupName = ""
+                                    ajGroupFeedback = ""
+                                    ajScreen = "group_select"
+                                    contactsOpen = true
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = privateGreen)
+                            ) {
+                                Text("＋  Créer un groupe", color = Color.White)
+                            }
+                            Spacer(Modifier.height(16.dp))
+                            Text(
+                                "GROUPES AUXQUELS VOUS APPARTENEZ",
+                                color = privateGreen,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            if (discussionsLoading) {
+                                LinearProgressIndicator(Modifier.fillMaxWidth(), color = privateGreen)
+                            }
+                            if (discussionsError.isNotBlank()) {
+                                Text(discussionsError, color = Color(0xFFB3261E))
+                            } else if (!discussionsLoading && joinedGroups.isEmpty()) {
+                                Text(
+                                    "Vous ne faites encore partie d'aucun groupe.",
+                                    color = Color.Gray,
+                                    modifier = Modifier.padding(vertical = 22.dp)
+                                )
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    items(
+                                        items = joinedGroups,
+                                        key = { it.optString("conversation_id") }
+                                    ) { group ->
+                                        val groupId = group.optString("conversation_id")
+                                        val groupTitle = group.optString("title").ifBlank { "Groupe privé" }
+                                        val preview = group.optString("last_message").ifBlank { "Aucun message" }
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .pointerInput(groupId) {
+                                                    detectTapGestures(
+                                                        onTap = {
+                                                            activeConversationId = groupId
+                                                            activeConversationType = "group"
+                                                            activeConversationCalleeUserId = ""
+                                                            activeConversationTitle = groupTitle
+                                                            activeTab = "Discussions"
+                                                            activePage = "Conversation"
+                                                            conversationMessages = emptyList()
+                                                            conversationError = ""
+                                                            messageRefresh++
+                                                        },
+                                                        onLongPress = {
+                                                            selectedGroupForListAction = JSONObject(group.toString())
+                                                            groupListActionFeedback = ""
+                                                            groupListActionDialog = true
+                                                        }
+                                                    )
+                                                }
+                                                .padding(vertical = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(50.dp)
+                                                    .background(Color(0xFFE4F3E9), RoundedCornerShape(50)),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text("👥", fontSize = 24.sp)
+                                            }
+                                            Spacer(Modifier.width(12.dp))
+                                            Column(Modifier.weight(1f)) {
+                                                Text(
+                                                    groupTitle,
+                                                    color = Color.DarkGray,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    maxLines = 1
+                                                )
+                                                Text(
+                                                    preview,
+                                                    color = Color.Gray,
+                                                    fontSize = 12.sp,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                            Text("⋮", color = Color.Gray, fontSize = 22.sp)
+                                        }
+                                        HorizontalDivider(color = Color(0xFFEFEFEF))
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    activeTab == "Statut" -> {
+                        PrivateStatusesPage(
+                            sessionToken = sessionToken,
+                            privateGreen = privateGreen,
+                            profilePhoto = privateProfilePhotos[prefs.getString(USER_ID, "").orEmpty()],
+                            onBack = { activeTab = "Discussions" }
+                        )
+                    }
+
+                    activeTab == "Appels" -> {
+                        PrivateCallHistoryPage(
+                            sessionToken = sessionToken,
+                            privateGreen = privateGreen,
+                            contacts = (ajContacts + discussions.mapNotNull { row ->
+                                val contactId = row.optString("other_user_id")
+                                if (row.optString("conversation_type", "direct") == "direct" && contactId.isNotBlank()) {
+                                    JSONObject()
+                                        .put("user_id", contactId)
+                                        .put("full_name", row.optString("title").ifBlank { "Contact privé" })
+                                } else null
+                            }).distinctBy { it.optString("user_id") },
+                            profilePhotos = privateProfilePhotos,
+                            onRpc = { functionName, payload -> privateRpc(functionName, payload) },
+                            onRequestPhotos = { userIds -> loadPrivateProfilePhotos(userIds) },
+                            onStartCall = { userId, name, callType ->
+                                privateScope.launch {
+                                    try {
+                                        val opened = privateRpc(
+                                            "private_create_direct_conversation",
+                                            JSONObject()
+                                                .put("p_session_token", sessionToken)
+                                                .put("p_contact_user_id", userId)
+                                        )
+                                        if (!opened.optBoolean("success", false)) {
+                                            throw IllegalStateException(
+                                                opened.optString("message", "Impossible d'ouvrir ce contact.")
+                                            )
+                                        }
+                                        val conversationId = opened.optString("conversation_id")
+                                        if (conversationId.isBlank()) {
+                                            throw IllegalStateException("Identifiant de conversation manquant.")
+                                        }
+                                        activeConversationId = conversationId
+                                        activeConversationType = "direct"
+                                        activeConversationCalleeUserId = userId
+                                        activeConversationTitle = name
+                                        activeConversationPhotoBitmap = privateProfilePhotos[userId]
+                                        requestPrivateCall(callType)
+                                    } catch (error: Exception) {
+                                        discussionsError = error.message ?: "Impossible de lancer cet appel."
+                                    }
+                                }
+                            },
+                            onOpenGroup = { conversationId, groupTitle ->
+                                activeConversationId = conversationId
+                                activeConversationType = "group"
+                                activeConversationCalleeUserId = ""
+                                activeConversationTitle = groupTitle
+                                activeTab = "Discussions"
+                                activePage = "Conversation"
+                                conversationMessages = emptyList()
+                                conversationError = ""
+                                messageRefresh++
+                            },
+                            onBack = { activeTab = "Discussions" }
+                        )
                     }
 
                     else -> {
@@ -27379,20 +28969,36 @@ if (pendingAccessLoading) {
                     .padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                listOf("Discussions", "Statut", "Groupe", "Appels").forEach { tab ->
-                    TextButton(onClick = {
-                        activeTab = tab
-                        contactsOpen = false
-                    }) {
-                        Text(
-                            tab,
-                            color = if (activeTab == tab) privateGreen else Color.Gray,
-                            fontWeight = if (activeTab == tab) {
-                                FontWeight.Bold
-                            } else {
-                                FontWeight.Normal
-                            }
-                        )
+                listOf(
+                    Triple("Discussions", "💌", "Discussion"),
+                    Triple("Statut", "🪆", "Statut"),
+                    Triple("Groupe", "👥", "Groupe"),
+                    Triple("Appels", "📞", "Appel")
+                ).forEach { (tab, symbol, label) ->
+                    TextButton(
+                        onClick = {
+                            activeTab = tab
+                            contactsOpen = false
+                        },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(symbol, fontSize = 22.sp)
+                            Text(
+                                label,
+                                color = if (activeTab == tab) privateGreen else Color.Gray,
+                                fontWeight = if (activeTab == tab) {
+                                    FontWeight.Bold
+                                } else {
+                                    FontWeight.Normal
+                                },
+                                fontSize = 12.sp,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }
@@ -27447,12 +29053,18 @@ if (pendingAccessLoading) {
 }
 
 }
+    }
+
+    RenderPrivateNavigationContent()
+
+}
 
 @Composable
 private fun PrivateCallScreen(
     privateCallType: String,
     privateGreen: Color,
     activeConversationPhotoBitmap: android.graphics.Bitmap?,
+    privateProfilePhotoBitmap: android.graphics.Bitmap?,
     activeConversationTitle: String,
     privateCallMessageState: androidx.compose.runtime.MutableState<String>,
     privateCallStatusState: androidx.compose.runtime.MutableState<String>,
@@ -27479,216 +29091,281 @@ private fun PrivateCallScreen(
     var privateCallConnected by privateCallConnectedState
     var privateCallIsCaller by privateCallIsCallerState
     var activePage by activePageState
+    val callPhotoBitmap = activeConversationPhotoBitmap ?: privateProfilePhotoBitmap
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFFF5F7F8))
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            if (privateCallType == "video") "APPEL VIDÉO PRIVÉ" else "APPEL AUDIO PRIVÉ",
-            color = privateGreen,
-            fontWeight = FontWeight.Bold,
-            fontSize = 22.sp
-        )
+    val hangUp: () -> Unit = {
+        val endedCallId = privateCallId
+        val finalStatus = when {
+            privateCallConnected -> "ended"
+            privateCallIsCaller -> "cancelled"
+            privateCallStatus == "ringing" -> "missed"
+            else -> "failed"
+        }
+        privateScope.launch {
+            try {
+                if (endedCallId.isNotBlank()) {
+                    privateRpc(
+                        "finish_private_call",
+                        JSONObject()
+                            .put("p_session_token", sessionToken)
+                            .put("p_call_id", endedCallId)
+                            .put("p_final_status", finalStatus)
+                    )
+                }
+            } catch (error: Exception) {
+                android.util.Log.e("TECHNONKJJEAN", "Erreur de fin d'appel", error)
+            } finally {
+                privateCallEngine?.release()
+                privateCallEngine = null
+                privateCallRemoteVideoTrack = null
+                privateCallId = ""
+                privateCallStatus = "idle"
+                privateCallMessage = ""
+                privateCallConnected = false
+                privateCallIsCaller = false
+                privateCallMicEnabled = true
+                privateCallCameraEnabled = true
+                activePage = "Conversation"
+            }
+        }
+    }
 
-        Spacer(modifier = Modifier.height(28.dp))
+    if (privateCallType == "video") {
+        var remoteVideoFrameReceived by remember(privateCallEngine) {
+            mutableStateOf(false)
+        }
+        val remoteVideoRenderer = remember(privateCallEngine) {
+            livekit.org.webrtc.SurfaceViewRenderer(privateContext).apply {
+                privateCallEngine?.eglContext?.let { eglContext ->
+                    init(
+                        eglContext,
+                        object : livekit.org.webrtc.RendererCommon.RendererEvents {
+                            override fun onFirstFrameRendered() {
+                                remoteVideoFrameReceived = true
+                            }
 
-        Box(
-            modifier = Modifier
-                .size(104.dp)
-                .clip(RoundedCornerShape(52.dp))
-                .background(Color(0xFFE3F2E8)),
-            contentAlignment = Alignment.Center
-        ) {
-            if (activeConversationPhotoBitmap != null) {
-                Image(
-                    bitmap = activeConversationPhotoBitmap.asImageBitmap(),
-                    contentDescription = "Photo du correspondant",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
-                Text("👤", fontSize = 48.sp)
+                            override fun onFrameResolutionChanged(
+                                videoWidth: Int,
+                                videoHeight: Int,
+                                rotation: Int
+                            ) = Unit
+                        }
+                    )
+                }
+                setEnableHardwareScaler(true)
+                setMirror(false)
+            }
+        }
+        val localVideoRenderer = remember(privateCallEngine) {
+            livekit.org.webrtc.SurfaceViewRenderer(privateContext).apply {
+                privateCallEngine?.eglContext?.let { init(it, null) }
+                setEnableHardwareScaler(true)
+                setMirror(true)
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
-
-        Text(
-            activeConversationTitle,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.DarkGray
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            privateCallMessage.ifBlank {
-                when (privateCallStatus) {
-                    "starting" -> "Préparation de l'appel..."
-                    "ringing" -> "Appel en cours..."
-                    "connecting" -> "Connexion en cours..."
-                    "connected" -> "Communication établie"
-                    "failed" -> "Échec de la connexion"
-                    else -> "En attente"
-                }
-            },
-            color = Color.Gray,
-            fontSize = 15.sp
-        )
-
-        if (privateCallType == "video") {
-            Spacer(modifier = Modifier.height(24.dp))
-            val remoteVideoRenderer = remember(privateCallEngine) {
-                livekit.org.webrtc.SurfaceViewRenderer(privateContext).apply {
-                    privateCallEngine?.eglContext?.let { egl ->
-                        init(egl, null)
-                        setEnableHardwareScaler(true)
-                        setMirror(false)
-                    }
-                }
+        androidx.compose.runtime.DisposableEffect(
+            remoteVideoRenderer,
+            localVideoRenderer,
+            privateCallRemoteVideoTrack,
+            privateCallEngine
+        ) {
+            val remoteTrack = privateCallRemoteVideoTrack
+            val localTrack = privateCallEngine?.localVideo
+            remoteTrack?.addSink(remoteVideoRenderer)
+            localTrack?.addSink(localVideoRenderer)
+            onDispose {
+                remoteTrack?.removeSink(remoteVideoRenderer)
+                localTrack?.removeSink(localVideoRenderer)
+                remoteVideoRenderer.release()
+                localVideoRenderer.release()
             }
-            val localVideoRenderer = remember(privateCallEngine) {
-                livekit.org.webrtc.SurfaceViewRenderer(privateContext).apply {
-                    privateCallEngine?.eglContext?.let { egl ->
-                        init(egl, null)
-                        setEnableHardwareScaler(true)
-                        setMirror(true)
-                    }
-                }
-            }
+        }
 
-            androidx.compose.runtime.DisposableEffect(
-                remoteVideoRenderer,
-                localVideoRenderer,
-                privateCallRemoteVideoTrack,
-                privateCallEngine
-            ) {
-                val remoteTrack = privateCallRemoteVideoTrack
-                val localTrack = privateCallEngine?.localVideo
-
-                remoteTrack?.addSink(remoteVideoRenderer)
-                localTrack?.addSink(localVideoRenderer)
-
-                onDispose {
-                    remoteTrack?.removeSink(remoteVideoRenderer)
-                    localTrack?.removeSink(localVideoRenderer)
-                    remoteVideoRenderer.release()
-                    localVideoRenderer.release()
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+        ) {
             androidx.compose.ui.viewinterop.AndroidView(
                 factory = { remoteVideoRenderer },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.Black)
+                modifier = Modifier.fillMaxSize()
             )
+
+            if (!remoteVideoFrameReceived) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(116.dp)
+                            .clip(RoundedCornerShape(58.dp))
+                            .background(Color(0xFF263238)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (callPhotoBitmap != null) {
+                            Image(
+                                bitmap = callPhotoBitmap.asImageBitmap(),
+                                contentDescription = "Photo du correspondant",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Text("👤", fontSize = 52.sp)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Text(
+                        if (privateCallConnected) "Caméra du correspondant en attente…" else "Connexion vidéo…",
+                        color = Color.White,
+                        fontSize = 15.sp
+                    )
+                }
+            }
 
             androidx.compose.ui.viewinterop.AndroidView(
                 factory = { localVideoRenderer },
                 modifier = Modifier
-                    .width(112.dp)
-                    .height(150.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.DarkGray)
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 112.dp)
+                    .width(116.dp)
+                    .height(164.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xFF263238))
             )
-        }
 
-        Spacer(modifier = Modifier.height(36.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Button(
-                onClick = {
-                    privateCallMicEnabled = !privateCallMicEnabled
-                    privateCallEngine?.setMicrophoneEnabled(privateCallMicEnabled)
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF455A64)
-                )
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth()
+                    .background(Color(0x66000000))
+                    .padding(horizontal = 18.dp, vertical = 14.dp)
             ) {
-                Text(if (privateCallMicEnabled) "Micro activé" else "Micro coupé")
+                Text(
+                    activeConversationTitle,
+                    color = Color.White,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    privateCallMessage.ifBlank {
+                        if (privateCallConnected) "Appel vidéo connecté" else "Appel vidéo en cours…"
+                    },
+                    color = Color.White.copy(alpha = 0.88f),
+                    fontSize = 13.sp
+                )
             }
 
-            if (privateCallType == "video") {
-                Spacer(modifier = Modifier.width(10.dp))
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(Color(0xDD101820))
+                    .padding(horizontal = 12.dp, vertical = 18.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = {
+                        privateCallMicEnabled = !privateCallMicEnabled
+                        privateCallEngine?.setMicrophoneEnabled(privateCallMicEnabled)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64))
+                ) {
+                    Text(if (privateCallMicEnabled) "🎙" else "🔇")
+                }
                 Button(
                     onClick = {
                         privateCallCameraEnabled = !privateCallCameraEnabled
                         privateCallEngine?.setCameraEnabled(privateCallCameraEnabled)
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF455A64)
-                    )
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64))
                 ) {
-                    Text(if (privateCallCameraEnabled) "Caméra active" else "Caméra coupée")
+                    Text(if (privateCallCameraEnabled) "📹" else "🚫")
+                }
+                Button(
+                    onClick = {
+                        privateCallEngine?.switchCamera()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64))
+                ) {
+                    Text("🔄")
+                }
+                Button(
+                    onClick = hangUp,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E))
+                ) {
+                    Text("☎")
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-        Button(
-            onClick = {
-                val endedCallId = privateCallId
-                val finalStatus = when {
-                    privateCallConnected -> "ended"
-                    privateCallIsCaller -> "cancelled"
-                    privateCallStatus == "ringing" -> "missed"
-                    else -> "failed"
-                }
-
-                privateScope.launch {
-                    try {
-                        if (endedCallId.isNotBlank()) {
-                            privateRpc(
-                                "finish_private_call",
-                                JSONObject()
-                                    .put("p_session_token", sessionToken)
-                                    .put("p_call_id", endedCallId)
-                                    .put("p_final_status", finalStatus)
-                            )
-                        }
-                    } catch (error: Exception) {
-                        android.util.Log.e(
-                            "TECHNONKJJEAN",
-                            "Erreur de fin d'appel",
-                            error
-                        )
-                    } finally {
-                        privateCallEngine?.release()
-                        privateCallEngine = null
-                        privateCallRemoteVideoTrack = null
-                        privateCallId = ""
-                        privateCallStatus = "idle"
-                        privateCallMessage = ""
-                        privateCallConnected = false
-                        privateCallIsCaller = false
-                        privateCallMicEnabled = true
-                        privateCallCameraEnabled = true
-                        activePage = "Conversation"
-                    }
-                }
-            },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFFB3261E)
-            ),
-            modifier = Modifier.fillMaxWidth()
+    } else {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFFF5F7F8))
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            Text("RACCROCHER")
+            Text("APPEL AUDIO PRIVÉ", color = privateGreen, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+            Spacer(modifier = Modifier.height(28.dp))
+            Box(
+                modifier = Modifier
+                    .size(104.dp)
+                    .clip(RoundedCornerShape(52.dp))
+                    .background(Color(0xFFE3F2E8)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (callPhotoBitmap != null) {
+                    Image(
+                        bitmap = callPhotoBitmap.asImageBitmap(),
+                        contentDescription = "Photo du correspondant",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Text("👤", fontSize = 48.sp)
+                }
+            }
+            Spacer(modifier = Modifier.height(18.dp))
+            Text(activeConversationTitle, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.DarkGray)
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                privateCallMessage.ifBlank {
+                    when (privateCallStatus) {
+                        "starting" -> "Préparation de l'appel..."
+                        "ringing" -> "Appel en cours..."
+                        "connecting" -> "Connexion en cours..."
+                        "connected" -> "Communication établie"
+                        "failed" -> "Échec de la connexion"
+                        else -> "En attente"
+                    }
+                },
+                color = Color.Gray,
+                fontSize = 15.sp
+            )
+            Spacer(modifier = Modifier.height(36.dp))
+            Button(
+                onClick = {
+                    privateCallMicEnabled = !privateCallMicEnabled
+                    privateCallEngine?.setMicrophoneEnabled(privateCallMicEnabled)
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64))
+            ) {
+                Text(if (privateCallMicEnabled) "Micro activé" else "Micro coupé")
+            }
+            Spacer(modifier = Modifier.height(28.dp))
+            Button(
+                onClick = hangUp,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("RACCROCHER")
+            }
         }
     }
 }
@@ -27996,6 +29673,7 @@ private fun PrivateDiscussionItem(
     discussion: JSONObject,
     profilePhotos: Map<String, android.graphics.Bitmap>,
     privateGreen: Color,
+    onLongPress: (JSONObject) -> Unit,
     onOpen: (String, String, String, String) -> Unit
 ) {
     val conversationType = discussion.optString("conversation_type", "direct")
@@ -28020,17 +29698,22 @@ private fun PrivateDiscussionItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable {
-                    val calleeUserId = if (conversationType == "direct") {
-                        discussion.optString("other_user_id")
-                    } else {
-                        ""
-                    }
-                    onOpen(
-                        discussion.optString("conversation_id"),
-                        conversationType,
-                        calleeUserId,
-                        title
+                .pointerInput(discussion) {
+                    detectTapGestures(
+                        onTap = {
+                            val calleeUserId = if (conversationType == "direct") {
+                                discussion.optString("other_user_id")
+                            } else {
+                                ""
+                            }
+                            onOpen(
+                                discussion.optString("conversation_id"),
+                                conversationType,
+                                calleeUserId,
+                                title
+                            )
+                        },
+                        onLongPress = { onLongPress(discussion) }
                     )
                 }
                 .padding(vertical = 10.dp),
@@ -28149,9 +29832,16 @@ private fun PrivateConversationComposer(
     onPickDocument: () -> Unit,
     onPickImage: () -> Unit,
     onPickVideo: () -> Unit,
+    onPickGif: () -> Unit,
+    onPickSticker: () -> Unit,
+    onPickContact: () -> Unit,
+    onPreparePoll: () -> Unit,
+    onPrepareEvent: () -> Unit,
+    onPrepareLocation: () -> Unit,
     onToggleAudioRecording: () -> Unit,
     onMessagesRefresh: () -> Unit,
-    onDiscussionsRefresh: () -> Unit
+    onDiscussionsRefresh: () -> Unit,
+    canWrite: Boolean
 ) {
     var conversationMessages by conversationMessagesState
     var conversationError by conversationErrorState
@@ -28170,7 +29860,54 @@ private fun PrivateConversationComposer(
     var privateChatAudioSending by privateChatAudioSendingState
     var privateChatAudioClientId by privateChatAudioClientIdState
     var privateChatAudioMessage by privateChatAudioMessageState
+    var emojiMenuExpanded by remember { mutableStateOf(false) }
+    var privateAttachmentTool by remember { mutableStateOf("") }
+    if (!canWrite) {
+        Text("L’administrateur a temporairement désactivé l’envoi de messages, de fichiers et les appels pour les membres.", color = Color.Gray, modifier = Modifier.fillMaxWidth().padding(16.dp), textAlign = TextAlign.Center)
+        return
+    }
+    var audioElapsedMs by remember { mutableStateOf(0L) }
+    val audioWavePulse by rememberInfiniteTransition(
+        label = "private-audio-wave"
+    ).animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(520),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "private-audio-wave-pulse"
+    )
 
+    LaunchedEffect(privateChatAudioRecording) {
+        if (privateChatAudioRecording) {
+            val recordingStartedAt = System.currentTimeMillis()
+            while (privateChatAudioRecording) {
+                audioElapsedMs = System.currentTimeMillis() - recordingStartedAt
+                delay(120)
+            }
+        } else {
+            audioElapsedMs = privateChatAudioDurationMs.toLong()
+        }
+    }
+
+    if (privateAttachmentTool.isNotBlank()) {
+        BackHandler(enabled = true) { privateAttachmentTool = "" }
+        PrivateConversationAttachmentPage(
+            tool = privateAttachmentTool,
+            green = privateGreen,
+            onBack = { privateAttachmentTool = "" },
+            onSendText = { text ->
+                messageDraft = text
+                privateAttachmentTool = ""
+                conversationError = "Contenu préparé. Vérifiez le message puis appuyez sur Envoyer."
+            },
+            onPickGif = { privateAttachmentTool = ""; onPickGif() },
+            onPickSticker = { privateAttachmentTool = ""; onPickSticker() },
+            onPickContact = { privateAttachmentTool = ""; onPickContact() },
+            onPickLocation = { privateAttachmentTool = ""; onPrepareLocation() }
+        )
+    } else {
             if (privateAttachmentUri != null) {
                 Row(
                     modifier = Modifier
@@ -28206,12 +29943,13 @@ private fun PrivateConversationComposer(
                 Box {
                     Button(
                         onClick = { privateAttachmentMenuExpanded = true },
+                        modifier = Modifier.sizeIn(minWidth = 52.dp, minHeight = 52.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = privateGreen
                         ),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+                        contentPadding = PaddingValues(0.dp)
                     ) {
-                        Text("+", fontSize = 23.sp)
+                        Text("+", fontSize = 28.sp, fontWeight = FontWeight.Medium)
                     }
 
                     DropdownMenu(
@@ -28234,40 +29972,160 @@ private fun PrivateConversationComposer(
                                 onPickImage()
                             }
                         )
-                        DropdownMenuItem(
-                            text = { Text("🎥 VIDÉO") },
-                            onClick = {
-                                privateAttachmentMenuExpanded = false
-                                onPickVideo()
-                            }
-                        )
+                        DropdownMenuItem(text = { Text("🎥 VIDÉO") }, onClick = { privateAttachmentMenuExpanded = false; onPickVideo() })
+                        DropdownMenuItem(text = { Text("GIF") }, onClick = { privateAttachmentMenuExpanded = false; privateAttachmentTool = "gif" })
+                        DropdownMenuItem(text = { Text("Autocollants") }, onClick = { privateAttachmentMenuExpanded = false; privateAttachmentTool = "stickers" })
+                        DropdownMenuItem(text = { Text("Contacts") }, onClick = { privateAttachmentMenuExpanded = false; privateAttachmentTool = "contacts" })
+                        DropdownMenuItem(text = { Text("Sondages") }, onClick = { privateAttachmentMenuExpanded = false; privateAttachmentTool = "polls" })
+                        DropdownMenuItem(text = { Text("Événements") }, onClick = { privateAttachmentMenuExpanded = false; privateAttachmentTool = "events" })
+                        DropdownMenuItem(text = { Text("Position") }, onClick = { privateAttachmentMenuExpanded = false; privateAttachmentTool = "location" })
                     }
                 }
 
                 Spacer(modifier = Modifier.width(6.dp))
 
-                Button(
-                    enabled = !privateChatAudioSending &&
-                        editingPrivateMessageId.isBlank(),
-                    onClick = { onToggleAudioRecording() },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (privateChatAudioRecording) {
-                            Color.Red
-                        } else {
-                            privateGreen
-                        }
+                if (privateChatAudioRecording || privateChatAudioFile != null) {
+                    val audioWaveHeights = listOf(
+                        8, 14, 20, 11, 25, 16, 9, 22, 13, 27,
+                        17, 10, 23, 15, 26, 12, 19, 8, 22, 14
                     )
-                ) {
-                    Text(if (privateChatAudioRecording) "⏹" else "🎙")
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 54.dp)
+                            .clip(RoundedCornerShape(28.dp))
+                            .background(Color(0xFFF3F7F4))
+                            .border(
+                                1.dp,
+                                privateGreen.copy(alpha = 0.45f),
+                                RoundedCornerShape(28.dp)
+                            )
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            text = if (privateChatAudioRecording) "●" else "♫",
+                            color = if (privateChatAudioRecording) Color.Red else privateGreen,
+                            fontSize = 13.sp
+                        )
+                        Text(
+                            text = String.format(
+                                Locale.getDefault(),
+                                "%02d:%02d",
+                                (audioElapsedMs / 1000) / 60,
+                                (audioElapsedMs / 1000) % 60
+                            ),
+                            color = Color.DarkGray,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            audioWaveHeights.forEachIndexed { index, barHeight ->
+                                val waveVariation = (
+                                    kotlin.math.sin(
+                                        (index * 0.7f + audioWavePulse * 6.283f).toDouble()
+                                    ).toFloat() + 1f
+                                ) / 2f
+                                val displayedBarHeight = if (privateChatAudioRecording) {
+                                    (6f + waveVariation * 20f).dp
+                                } else {
+                                    barHeight.dp
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(displayedBarHeight)
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(
+                                            if (privateChatAudioRecording && index % 3 == 0) {
+                                                Color.Red
+                                            } else {
+                                                privateGreen
+                                            }
+                                        )
+                                )
+                            }
+                        }
+                        Text(
+                            text = if (privateChatAudioRecording) "REC" else "Audio prêt",
+                            color = if (privateChatAudioRecording) Color.Red else privateGreen,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                } else {
+                    OutlinedTextField(
+                        value = messageDraft,
+                        onValueChange = { if (it.length <= 4000) messageDraft = it },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        placeholder = {
+                            Text(
+                                if (editingPrivateMessageId.isNotBlank()) {
+                                    "Modifier le message..."
+                                } else {
+                                    "Message"
+                                }
+                            )
+                        },
+                        trailingIcon = {
+                            Box {
+                                TextButton(
+                                    onClick = { emojiMenuExpanded = true },
+                                    contentPadding = PaddingValues(horizontal = 4.dp)
+                                ) {
+                                    Text("☺", fontSize = 23.sp, color = privateGreen)
+                                }
+                                DropdownMenu(
+                                    expanded = emojiMenuExpanded,
+                                    onDismissRequest = { emojiMenuExpanded = false }
+                                ) {
+                                    listOf("😀", "😂", "🥰", "😍", "😢", "😮", "👍", "🙏", "❤️", "🎉").forEach { emoji ->
+                                        DropdownMenuItem(
+                                            text = { Text(emoji, fontSize = 22.sp) },
+                                            onClick = {
+                                                messageDraft += emoji
+                                                emojiMenuExpanded = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(28.dp),
+                        maxLines = 4
+                    )
                 }
 
-                OutlinedTextField(
-                    value = messageDraft,
-                    onValueChange = { if (it.length <= 4000) messageDraft = it },
-                    modifier = Modifier.weight(1f),
-                    placeholder = { Text(if (editingPrivateMessageId.isNotBlank()) "Modifier le message..." else "Écrire un message...") },
-                    maxLines = 4
-                )
+                if (messageDraft.isBlank() && privateChatAudioFile == null ||
+                    privateChatAudioRecording
+                ) {
+                    Button(
+                        enabled = !privateChatAudioSending &&
+                            editingPrivateMessageId.isBlank(),
+                        onClick = { onToggleAudioRecording() },
+                        modifier = Modifier.sizeIn(minWidth = 52.dp, minHeight = 52.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (privateChatAudioRecording) {
+                                Color.Red
+                            } else {
+                                privateGreen
+                            }
+                        ),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text(
+                            if (privateChatAudioRecording) "■" else "🎙",
+                            fontSize = 22.sp
+                        )
+                    }
+                }
 
                 if (privateChatAudioFile != null &&
                     !privateChatAudioRecording
@@ -28394,8 +30252,10 @@ private fun PrivateConversationComposer(
                     }
                 }
 
+                if (messageDraft.isNotBlank() || editingPrivateMessageId.isNotBlank()) {
                 Button(
                     enabled = messageDraft.isNotBlank() && !sendingMessage,
+                    modifier = Modifier.sizeIn(minWidth = 52.dp, minHeight = 52.dp),
                     onClick = {
                         if (editingPrivateMessageId.isNotBlank()) {
                             val textToEdit = messageDraft.trim()
@@ -28557,8 +30417,271 @@ private fun PrivateConversationComposer(
                         }
                     )
                 }
+                }
             }
         
+    }
+}
+
+@Composable
+private fun PrivateGroupProfilePage(
+    name: String, photo: android.graphics.Bitmap?, description: String, memberCount: Int,
+    loading: Boolean, error: String, green: Color, settings: JSONObject?,
+    members: List<JSONObject>, candidates: List<JSONObject>, candidatesLoading: Boolean, candidatesError: String,
+    sharedMedia: List<JSONObject>, ownUserId: String, ownLabel: String, onSaveOwnLabel: (String) -> Unit,
+    onOpenMedia: (String) -> Unit,
+    onSaveContact: (String, String) -> Unit,
+    mediaVisible: Boolean, onMediaVisibleChange: (Boolean) -> Unit,
+    isAdmin: Boolean, onBack: () -> Unit,
+    onRename: (String) -> Unit, onAddMembers: (List<String>) -> Unit, onEditPhoto: () -> Unit,
+    onSavePermissions: (Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit,
+    onPromote: (String) -> Unit, onRemove: (String) -> Unit,
+    onBlock: (String, Boolean) -> Unit, onClear: () -> Unit, onLeave: () -> Unit,
+    onReportAbuse: (String, String) -> Unit
+) {
+    var tab by remember { mutableStateOf("Membres") }
+    var query by remember { mutableStateOf("") }
+    var searchMembersVisible by remember { mutableStateOf(false) }
+    var selectedMembers by remember { mutableStateOf(setOf<String>()) }
+    var showAdminSettings by remember { mutableStateOf(false) }
+    var showGroupMenu by remember { mutableStateOf(false) }
+    var showAddMembers by remember { mutableStateOf(false) }
+    var renameDialog by remember { mutableStateOf(false) }
+    var renameValue by remember(name) { mutableStateOf(name) }
+    var labelDialog by remember { mutableStateOf(false) }
+    var reportDialog by remember { mutableStateOf(false) }
+    var reportReason by remember { mutableStateOf("") }
+    var reportDetails by remember { mutableStateOf("") }
+    var labelDraft by remember(ownLabel) { mutableStateOf(ownLabel) }
+    var selectedCandidateIds by remember { mutableStateOf(setOf<String>()) }
+    var confirm by remember { mutableStateOf("") }
+    var photoAllowed by remember(settings) { mutableStateOf(settings?.optBoolean("members_can_change_photo", true) ?: true) }
+    var nameAllowed by remember(settings) { mutableStateOf(settings?.optBoolean("members_can_change_name", true) ?: true) }
+    var addAllowed by remember(settings) { mutableStateOf(settings?.optBoolean("members_can_add_members", true) ?: true) }
+    var visibilityAllowed by remember(settings) { mutableStateOf(settings?.optBoolean("members_can_see_permissions", true) ?: true) }
+    var writingAllowed by remember(settings) { mutableStateOf(settings?.optBoolean("members_can_write_and_call", true) ?: true) }
+    val shown = members.filter { it.optString("full_name").contains(query, true) || it.optString("phone").contains(query, true) }
+    BackHandler { onBack() }
+    Column(Modifier.fillMaxSize().background(Color.White)) {
+        Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("←", color = green, fontSize = 24.sp) }
+            Text("INFOS DU GROUPE", color = green, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            val canChangePhoto = isAdmin || settings?.optBoolean("members_can_change_photo", true) == true
+            val canChangeName = isAdmin || settings?.optBoolean("members_can_change_name", true) == true
+            if (isAdmin || canChangePhoto || canChangeName) {
+                Box {
+                    TextButton(onClick = { showGroupMenu = true }) { Text("⋮", color = green, fontSize = 24.sp) }
+                    DropdownMenu(expanded = showGroupMenu, onDismissRequest = { showGroupMenu = false }) {
+                        if (canChangePhoto) DropdownMenuItem(text = { Text("Modifier la photo du groupe") }, onClick = { showGroupMenu = false; onEditPhoto() })
+                        if (canChangeName) DropdownMenuItem(text = { Text("Modifier le nom du groupe") }, onClick = { showGroupMenu = false; renameValue = name; renameDialog = true })
+                        if (isAdmin) DropdownMenuItem(text = { Text("Paramètres des autorisations") }, onClick = { showGroupMenu = false; showAdminSettings = !showAdminSettings })
+                    }
+                }
+            } else if (settings?.optBoolean("members_can_see_permissions", true) == true) {
+                TextButton(onClick = { showAdminSettings = !showAdminSettings }) { Text("Autorisations", color = green) }
+            }
+        }
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(116.dp).clip(RoundedCornerShape(58.dp)).background(Color(0xFFE8F5E9)), contentAlignment = Alignment.Center) {
+                if (photo != null && !photo.isRecycled) Image(photo.asImageBitmap(), "Photo du groupe", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else Text("👥", fontSize = 52.sp)
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(name.ifBlank { "Groupe" }, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("$memberCount membre(s)", color = Color.Gray)
+            if (description.isNotBlank()) Text(description, modifier = Modifier.padding(10.dp), textAlign = TextAlign.Center)
+            if (loading) CircularProgressIndicator(color = green)
+            if (error.isNotBlank()) Text(error, color = Color(0xFFB3261E))
+            if (showAdminSettings && (isAdmin || settings?.optBoolean("members_can_see_permissions", true) == true)) {
+                Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("PARAMÈTRES DES AUTORISATIONS", color = green, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) { Text("Afficher les autorisations aux membres", Modifier.weight(1f)); Switch(visibilityAllowed, { visibilityAllowed = it }, enabled = isAdmin) }
+                        Row(verticalAlignment = Alignment.CenterVertically) { Text("Modifier la photo du groupe", Modifier.weight(1f)); Switch(photoAllowed, { photoAllowed = it }, enabled = isAdmin) }
+                        Row(verticalAlignment = Alignment.CenterVertically) { Text("Modifier le nom du groupe", Modifier.weight(1f)); Switch(nameAllowed, { nameAllowed = it }, enabled = isAdmin) }
+                        Row(verticalAlignment = Alignment.CenterVertically) { Text("Ajouter des membres", Modifier.weight(1f)); Switch(addAllowed, { addAllowed = it }, enabled = isAdmin) }
+                        Row(verticalAlignment = Alignment.CenterVertically) { Text("Autoriser messages et appels", Modifier.weight(1f)); Switch(writingAllowed, { writingAllowed = it }, enabled = isAdmin) }
+                        if (isAdmin) Button(onClick = { onSavePermissions(photoAllowed, nameAllowed, addAllowed, visibilityAllowed, writingAllowed) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = green)) { Text("ENREGISTRER") }
+                    }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                listOf("Membres", "Médias", "Paramètres").forEach { item -> TextButton(onClick = { tab = item }) { Text(item, color = if (tab == item) green else Color.Gray, fontWeight = if (tab == item) FontWeight.Bold else FontWeight.Normal) } }
+            }
+            Divider()
+            when (tab) {
+                "Membres" -> {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("$memberCount membres", Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                        if (isAdmin || settings?.optBoolean("members_can_add_members", true) == true) {
+                            TextButton(onClick = { selectedCandidateIds = emptySet(); showAddMembers = true }) { Text("＋ Ajouter") }
+                        }
+                        TextButton(onClick = { searchMembersVisible = !searchMembersVisible; if (!searchMembersVisible) query = "" }) { Text("⌕") }
+                    }
+                    if (searchMembersVisible) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Rechercher un membre") })
+                    shown.forEach { member ->
+                        val id = member.optString("user_id")
+                        val role = member.optString("member_role")
+                        Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(member.optString("full_name").ifBlank { "Membre" }, fontWeight = FontWeight.SemiBold)
+                                    Text(if (role == "admin") "Admin du groupe" else "Membre", color = if (role == "admin") green else Color.Gray, fontSize = 12.sp)
+                                    if (member.optString("phone").isNotBlank()) {
+                                        Text(member.optString("phone"), color = Color.Gray, fontSize = 12.sp)
+                                        TextButton(onClick = { onSaveContact(member.optString("full_name"), member.optString("phone")) }) { Text("Ajouter aux contacts") }
+                                    }
+                                    if (id == ownUserId) {
+                                        if (ownLabel.isNotBlank()) Text(ownLabel, color = green, fontSize = 12.sp)
+                                        TextButton(onClick = { labelDraft = ownLabel; labelDialog = true }) { Text(if (ownLabel.isBlank()) "Ajouter une étiquette" else "Modifier l’étiquette") }
+                                    }
+                                }
+                                if (isAdmin && role != "admin" && id.isNotBlank()) {
+                                    Checkbox(
+                                        checked = id in selectedMembers,
+                                        onCheckedChange = { checked ->
+                                            selectedMembers = if (checked) selectedMembers + id else selectedMembers - id
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        Divider()
+                    }
+                    if (isAdmin && selectedMembers.isNotEmpty()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            TextButton(onClick = {
+                                selectedMembers.forEach { onPromote(it) }
+                                selectedMembers = emptySet()
+                            }) { Text("Promouvoir (${selectedMembers.size})") }
+                            TextButton(onClick = { confirm = "remove:" + selectedMembers.joinToString(",") }) { Text("Retirer (${selectedMembers.size})") }
+                            if (selectedMembers.size == 1) {
+                                val id = selectedMembers.first()
+                                val member = members.firstOrNull { it.optString("user_id") == id }
+                                val canWriteMember = member?.optBoolean("can_write_and_call", true) ?: true
+                                TextButton(onClick = { onBlock(id, !canWriteMember); selectedMembers = emptySet() }) {
+                                    Text(if (canWriteMember) "Bloquer" else "Débloquer")
+                                }
+                            }
+                        }
+                    }
+                    if (shown.isEmpty()) Text("Aucun membre trouvé.", color = Color.Gray)
+                }
+                "Médias" -> Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text("Photos, vidéos et documents partagés", fontWeight = FontWeight.Bold)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Afficher dans la galerie du groupe", Modifier.weight(1f), fontSize = 13.sp)
+                        Switch(checked = mediaVisible, onCheckedChange = onMediaVisibleChange)
+                    }
+                    Text(
+                        "Confidentialité : l’accès aux messages est réservé aux membres actifs du groupe. Le chiffrement de bout en bout n’est pas encore activé.",
+                        color = Color.Gray,
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                    if (!mediaVisible) {
+                        Text("Les médias sont masqués dans cette galerie sur cet appareil.", color = Color.Gray)
+                    } else if (sharedMedia.isEmpty()) {
+                        Text("Aucun média partagé dans cette conversation.", color = Color.Gray, modifier = Modifier.padding(top = 12.dp))
+                    } else {
+                        sharedMedia.forEach { item ->
+                            val kind = item.optString("message_type").lowercase()
+                            val label = when {
+                                kind.contains("image") || kind.contains("photo") -> "Photo"
+                                kind.contains("video") -> "Vidéo"
+                                kind.contains("document") || kind.contains("file") -> "Document"
+                                else -> "Fichier partagé"
+                            }
+                            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                                Text(label, fontWeight = FontWeight.SemiBold, color = green)
+                                Text(item.optString("attachment_name").ifBlank { item.optString("body").ifBlank { "Pièce jointe" } }, fontSize = 13.sp)
+                                Text(item.optString("created_at"), color = Color.Gray, fontSize = 11.sp)
+                                TextButton(onClick = { onOpenMedia(item.optString("attachment_url")) }) { Text("Ouvrir") }
+                            }
+                            Divider()
+                        }
+                    }
+                }
+                else -> Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    TextButton(onClick = onClear) { Text("Effacer la discussion", color = Color(0xFFD32F2F)) }
+                    Text("Efface uniquement l'historique local.", color = Color.Gray, fontSize = 12.sp)
+                    Divider()
+                    TextButton(onClick = { confirm = "leave" }) { Text("Quitter le groupe", color = Color(0xFFD32F2F)) }
+                    Divider()
+                    TextButton(onClick = { reportReason = ""; reportDetails = ""; reportDialog = true }) { Text("Signaler un abus", color = Color(0xFFD32F2F)) }
+                    Spacer(Modifier.height(16.dp))
+                    Text("Créateur : " + (settings?.optString("created_by_name")?.ifBlank { "Non disponible" } ?: "Non disponible"), color = Color.Gray, fontSize = 12.sp)
+                    Text("Créé le : " + (settings?.optString("created_at")?.ifBlank { "Non disponible" } ?: "Non disponible"), color = Color.Gray, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+    if (reportDialog) {
+        AlertDialog(onDismissRequest = { reportDialog = false },
+            title = { Text("Signaler un abus") },
+            text = {
+                Column {
+                    OutlinedTextField(value = reportReason, onValueChange = { reportReason = it }, label = { Text("Motif du signalement") }, singleLine = true)
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(value = reportDetails, onValueChange = { reportDetails = it }, label = { Text("Détails (facultatif)") }, minLines = 3)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = reportReason.trim().length >= 2, onClick = {
+                    onReportAbuse(reportReason.trim(), reportDetails.trim())
+                    reportDialog = false
+                }) { Text("ENVOYER") }
+            },
+            dismissButton = { TextButton(onClick = { reportDialog = false }) { Text("ANNULER") } })
+    }
+    if (labelDialog) {
+        AlertDialog(onDismissRequest = { labelDialog = false },
+            title = { Text("Votre étiquette dans le groupe") },
+            text = { OutlinedTextField(value = labelDraft, onValueChange = { labelDraft = it }, label = { Text("Étiquette") }, singleLine = true) },
+            confirmButton = { TextButton(onClick = { onSaveOwnLabel(labelDraft.trim()); labelDialog = false }) { Text("ENREGISTRER") } },
+            dismissButton = { TextButton(onClick = { labelDialog = false }) { Text("ANNULER") } })
+    }
+    if (renameDialog) {
+        AlertDialog(onDismissRequest = { renameDialog = false },
+            title = { Text("Modifier le nom du groupe") },
+            text = { OutlinedTextField(value = renameValue, onValueChange = { renameValue = it }, label = { Text("Nom du groupe") }, singleLine = true) },
+            confirmButton = { TextButton(onClick = { val value = renameValue.trim(); if (value.isNotBlank()) { onRename(value); renameDialog = false } }) { Text("ENREGISTRER") } },
+            dismissButton = { TextButton(onClick = { renameDialog = false }) { Text("ANNULER") } })
+    }
+    if (showAddMembers) {
+        val currentIds = members.map { it.optString("user_id") }.toSet()
+        val available = candidates.filter { it.optString("user_id").isNotBlank() && it.optString("user_id") !in currentIds }
+        AlertDialog(onDismissRequest = { showAddMembers = false },
+            title = { Text("Ajouter des membres") },
+            text = {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    if (candidatesLoading) Text("Chargement des contacts inscrits…")
+                    else if (candidatesError.isNotBlank()) Text(candidatesError, color = Color(0xFFB3261E))
+                    else if (available.isEmpty()) Text("Aucun contact disponible à ajouter.")
+                    available.forEach { candidate ->
+                        val id = candidate.optString("user_id")
+                        Row(Modifier.fillMaxWidth().clickable { selectedCandidateIds = if (id in selectedCandidateIds) selectedCandidateIds - id else selectedCandidateIds + id }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = id in selectedCandidateIds, onCheckedChange = { checked -> selectedCandidateIds = if (checked) selectedCandidateIds + id else selectedCandidateIds - id })
+                            Column {
+                                Text(candidate.optString("full_name").ifBlank { "Compte TECHNONKJJEAN" })
+                                Text(candidate.optString("phone"), color = Color.Gray, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(enabled = selectedCandidateIds.isNotEmpty(), onClick = { onAddMembers(selectedCandidateIds.toList()); showAddMembers = false }) { Text("AJOUTER") } },
+            dismissButton = { TextButton(onClick = { showAddMembers = false }) { Text("ANNULER") } })
+    }
+    if (confirm.isNotBlank()) {
+        val leaving = confirm == "leave"
+        AlertDialog(onDismissRequest = { confirm = "" },
+            title = { Text(if (leaving) "Quitter le groupe ?" else "Retirer ce membre ?") },
+            text = { Text(if (leaving) "Un groupe doit toujours conserver au moins un administrateur. Si vous êtes le seul, nommez d'abord un autre membre administrateur." else "Ce membre sera retiré du groupe.") },
+            confirmButton = { TextButton(onClick = { val action = confirm; confirm = ""; if (action == "leave") onLeave() else action.substringAfter("remove:").split(",").filter { it.isNotBlank() }.forEach(onRemove) }) { Text("CONFIRMER") } },
+            dismissButton = { TextButton(onClick = { confirm = "" }) { Text("ANNULER") } })
+    }
 }
 
 @Composable
@@ -28570,6 +30693,7 @@ private fun PrivateConversationHeader(
     privateGreen: Color,
     groupMenuExpanded: Boolean,
     onBack: () -> Unit,
+    onContactClick: () -> Unit,
     onCall: (String) -> Unit,
     onGroupMenuExpandedChange: (Boolean) -> Unit,
     onGroupMenuAction: (String) -> Unit
@@ -28584,35 +30708,46 @@ private fun PrivateConversationHeader(
             Text("←", color = privateGreen, fontSize = 22.sp)
         }
 
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .clip(RoundedCornerShape(50.dp))
-                .padding(end = 0.dp),
-            contentAlignment = Alignment.Center
+        TextButton(
+            onClick = onContactClick,
+            modifier = Modifier.size(42.dp),
+            contentPadding = PaddingValues(0.dp)
         ) {
-            if (photoBitmap != null) {
-                Image(
-                    bitmap = photoBitmap.asImageBitmap(),
-                    contentDescription = "Photo du contact",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
-                Text("👤", fontSize = 27.sp)
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(50.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (photoBitmap != null) {
+                    Image(
+                        bitmap = photoBitmap.asImageBitmap(),
+                        contentDescription = "Ouvrir la fiche du contact",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Text("👤", fontSize = 27.sp)
+                }
             }
         }
 
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(4.dp))
 
-        Text(
-            title,
-            color = privateGreen,
-            fontWeight = FontWeight.Bold,
-            fontSize = 18.sp,
+        TextButton(
+            onClick = onContactClick,
             modifier = Modifier.weight(1f),
-            maxLines = 1
-        )
+            contentPadding = PaddingValues(0.dp)
+        ) {
+            Text(
+                title,
+                color = privateGreen,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                modifier = Modifier.fillMaxWidth(),
+                maxLines = 1
+            )
+        }
 
         if (conversationType == "direct" && calleeUserId.isNotBlank()) {
             TextButton(onClick = { onCall("audio") }) {
