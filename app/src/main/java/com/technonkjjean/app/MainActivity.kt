@@ -168,7 +168,6 @@ private suspend fun privateRpc(
     ) {
         headers {
             append("apikey", BuildConfig.SUPABASE_KEY)
-            append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
         }
         contentType(ContentType.Application.Json)
         setBody(payload.toString())
@@ -376,7 +375,6 @@ internal suspend fun transmitClientLocation(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
             }
             contentType(ContentType.Application.Json)
             setBody(payload.toString())
@@ -2834,7 +2832,6 @@ private fun TrouvezIciToutAccueil(
             ) {
                 headers {
                     append("apikey", BuildConfig.SUPABASE_KEY)
-                    append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 }
                 parameter(
                     "select",
@@ -3009,7 +3006,6 @@ private fun TrouvezIciToutAccueil(
             ) {
                 headers {
                     append("apikey", BuildConfig.SUPABASE_KEY)
-                    append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                     append("Content-Type", "application/json")
                 }
                 setBody(
@@ -3082,7 +3078,6 @@ private fun TrouvezIciToutAccueil(
                         ) {
                             headers {
                                 append("apikey", BuildConfig.SUPABASE_KEY)
-                                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                                 append("Content-Type", "application/json")
                             }
                             setBody(
@@ -5380,7 +5375,6 @@ private fun VoirPublicationsAccueil(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
             }
             contentType(ContentType.Application.Json)
             setBody(arguments.toString())
@@ -8995,7 +8989,15 @@ if (videoItems.isEmpty()) {
                                         state = pagerState,
                                         reverseLayout = true,
                                         key = { page ->
-                                            "${videoItems[page].first}:${videoItems[page].second.optString("id")}"
+                                            val (videoKind, videoItem) = videoItems[page]
+                                            val videoId = videoItem.optString("id").ifBlank {
+                                                videoItem.optString("media_url").ifBlank {
+                                                    videoItem.optString("video_url")
+                                                }
+                                            }
+                                            // Le suffixe de page garantit une clé distincte,
+                                            // même si le serveur renvoie un identifiant vide ou dupliqué.
+                                            "$videoKind:$videoId:$page"
                                         },
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -16963,7 +16965,7 @@ private suspend fun registerUser(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
+                // Clé publishable : uniquement dans l'en-tête apikey, jamais comme Bearer JWT.
                 append("Content-Type", "application/json")
             }
             setBody(
@@ -16997,7 +16999,7 @@ private suspend fun loginUser(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
+                // Clé publishable : uniquement dans l'en-tête apikey, jamais comme Bearer JWT.
                 append("Content-Type", "application/json")
             }
             setBody(
@@ -18974,7 +18976,6 @@ private suspend fun validateClientSessionForApp(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
             setBody(JSONObject().put("p_session_token", sessionToken).toString())
@@ -19022,7 +19023,6 @@ private suspend fun createContentPaymentRequest(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
 
@@ -19076,7 +19076,6 @@ private suspend fun createOtherContentPaymentRequest(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
 
@@ -19135,7 +19134,6 @@ private suspend fun checkOtherContentPaymentAccess(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
             setBody(
@@ -19168,7 +19166,6 @@ private suspend fun checkDownloadAuthorization(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
 
@@ -19206,7 +19203,6 @@ private suspend fun consumeDownloadAuthorization(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
 
@@ -19327,7 +19323,6 @@ private suspend fun reserveDownloadAuthorization(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
             setBody(
@@ -19362,7 +19357,6 @@ private suspend fun finalizeDownloadAuthorization(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
             setBody(
@@ -19397,7 +19391,6 @@ private suspend fun releaseDownloadAuthorization(
         ) {
             headers {
                 append("apikey", BuildConfig.SUPABASE_KEY)
-                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                 append("Content-Type", "application/json")
             }
             setBody(
@@ -20852,7 +20845,6 @@ private suspend fun loadLatestPublishedContentId(): Long {
     ) {
         headers {
             append("apikey", BuildConfig.SUPABASE_KEY)
-            append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
         }
 
         parameter("select", "id")
@@ -21974,7 +21966,7 @@ private fun PrivateSecondaryPages(
                                 if (privatePhotoBitmap != null) {
                                     onPhotoDialogChange(true)
                                 } else {
-                                    privatePhotoPicker.launch("image/*")
+                                    onPickPhoto()
                                 }
                             },
                         contentAlignment = Alignment.Center
@@ -22048,7 +22040,7 @@ private fun PrivateSecondaryPages(
 
                     Button(
                         onClick = {
-                            privatePhotoPicker.launch("image/*")
+                            onPickPhoto()
                         },
                         enabled = !privatePhotoSending,
                         modifier = Modifier.fillMaxWidth(),
@@ -22269,13 +22261,11 @@ private fun PrivateSecondaryPages(
                                                             }
                                                             onTicketFeedbackChange(
                                                                 "Votre demande pour le ticket $ticketNumber a été transmise à ADM. Elle reste en attente de validation. Aucun ticket n'est activé pour le moment."
-                                                                "Votre demande pour le ticket $ticketNumber a été transmise à ADM. Elle reste en attente de validation. Aucun ticket n'est activé pour le moment."
-)
+                                                            )
                                                         } catch (e: Exception) {
                                                             onTicketFeedbackChange(
                                                                 e.message ?: "Erreur lors de l'envoi."
-                                                                e.message ?: "Erreur lors de l'envoi."
-)
+                                                            )
                                                         } finally {
                                                             onTicketSendingChange(null)
                                                         }
@@ -22367,7 +22357,7 @@ private fun PrivateSecondaryPages(
             playerState = privatePlayerState,
             onBack = { onNavigatePage("Discussions") },
             onRequestAudioPermission = {
-                privateAudioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                onRequestAudioPermission()
             }
         )
 
@@ -22755,94 +22745,16 @@ private suspend fun openPrivateConversationAttachment(
         return null
 }
 
-// Récupération sécurisée des serveurs TURN via Supabase.
-    // En cas d'indisponibilité, le moteur conserve son STUN Google.
-    private suspend fun loadPrivateCallIceServers(sessionToken: String):
-        List<livekit.org.webrtc.PeerConnection.IceServer> {
-        return try {
-            val response = httpClient.post(
-                "${BuildConfig.SUPABASE_URL.trimEnd('/')}/functions/v1/private-call-turn"
-            ) {
-                headers {
-                    append("apikey", BuildConfig.SUPABASE_KEY)
-                    append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
-                }
-                contentType(ContentType.Application.Json)
-                setBody(
-                    JSONObject()
-                        .put("session_token", sessionToken)
-                        .toString()
-                )
-            }
-
-            if (response.status.value !in 200..299) {
-                throw IllegalStateException(
-                    "Serveurs TURN indisponibles : HTTP ${response.status.value}"
-                )
-            }
-
-            val result = JSONObject(response.body<String>())
-            if (!result.optBoolean("success", false) ||
-                !result.optBoolean("turn_available", false)
-            ) {
-                emptyList()
-            } else {
-                val iceArray = result.optJSONArray("ice_servers")
-                val servers =
-                    mutableListOf<livekit.org.webrtc.PeerConnection.IceServer>()
-
-                if (iceArray != null) {
-                    for (i in 0 until iceArray.length()) {
-                        val item = iceArray.optJSONObject(i) ?: continue
-
-                        val urls = mutableListOf<String>()
-                        when (val rawUrls = item.opt("urls")) {
-                            is String -> {
-                                if (rawUrls.isNotBlank()) urls.add(rawUrls)
-                            }
-                            is org.json.JSONArray -> {
-                                for (j in 0 until rawUrls.length()) {
-                                    val url = rawUrls.optString(j)
-                                    if (url.isNotBlank()) urls.add(url)
-                                }
-                            }
-                        }
-
-                        val username = item.optString("username")
-                        val credential = item.optString("credential")
-
-                        for (url in urls) {
-                            val builder =
-                                livekit.org.webrtc.PeerConnection.IceServer.builder(url)
-
-                            if (username.isNotBlank()) {
-                                builder.setUsername(username)
-                            }
-                            if (credential.isNotBlank()) {
-                                builder.setPassword(credential)
-                            }
-
-                            servers.add(builder.createIceServer())
-                        }
-                    }
-                }
-
-                servers
-            }
-        } catch (error: Exception) {
-            android.util.Log.w(
-                "TECHNONKJJEAN",
-                "TURN indisponible : utilisation du STUN de secours.",
-                error
-            )
-            emptyList()
-        }
+// Appels P2P sans dépendance à un service TURN externe ou à ses quotas.
+    // Le STUN public intégré au moteur reste disponible. Certains réseaux restrictifs
+    // peuvent toutefois empêcher une connexion directe.
+    private suspend fun loadPrivateCallIceServers(
+        sessionToken: String
+    ): List<livekit.org.webrtc.PeerConnection.IceServer> {
+        return emptyList()
     }
 
-@Composable
-
-
-@Composable
+    @Composable
 private fun PrivateGroupFinalizeScreen(
     prefs: android.content.SharedPreferences,
     sessionToken: String,
@@ -23223,6 +23135,7 @@ private fun PrivateGroupFinalizeScreen(
                                 }
 }
 
+@Composable
 private fun NavigationPriveeAccueil(
     prefs: android.content.SharedPreferences,
     sessionToken: String,
@@ -23264,6 +23177,7 @@ private fun NavigationPriveeAccueil(
     var ajAllAccounts by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var ajSearchResults by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var ajPhoneContacts by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var ajRawPhoneContacts by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var ajContactsRefresh by remember { mutableStateOf(0) }
 
     // États du parcours de création des groupes privés
@@ -23453,6 +23367,90 @@ private fun NavigationPriveeAccueil(
     val clientName = prefs.getString(FULL_NAME, "")?.ifBlank { "Mon profil" } ?: "Mon profil"
 
     val privateContext = LocalContext.current
+    val ajCacheOwner = prefs.getString(USER_ID, "").orEmpty().ifBlank { "local" }
+
+    fun loadAjJsonCache(cacheName: String): List<JSONObject> {
+        return runCatching {
+            val rows = JSONArray(
+                prefs.getString("private_aj_${cacheName}_$ajCacheOwner", "[]") ?: "[]"
+            )
+            buildList {
+                for (index in 0 until rows.length()) {
+                    rows.optJSONObject(index)?.let { add(JSONObject(it.toString())) }
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveAjJsonCache(cacheName: String, rows: List<JSONObject>) {
+        val array = JSONArray()
+        rows.forEach { array.put(JSONObject(it.toString())) }
+        prefs.edit()
+            .putString("private_aj_${cacheName}_$ajCacheOwner", array.toString())
+            .apply()
+    }
+
+    fun loadAjPhoneCache(): List<Pair<String, String>> {
+        return runCatching {
+            val rows = JSONArray(
+                prefs.getString("private_aj_phone_$ajCacheOwner", "[]") ?: "[]"
+            )
+            buildList {
+                for (index in 0 until rows.length()) {
+                    val item = rows.optJSONObject(index) ?: continue
+                    val name = item.optString("name")
+                    val phone = item.optString("phone")
+                    if (name.isNotBlank() && phone.isNotBlank()) add(name to phone)
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveAjPhoneCache(rows: List<Pair<String, String>>) {
+        val array = JSONArray()
+        rows.forEach { (name, phone) ->
+            array.put(JSONObject().put("name", name).put("phone", phone))
+        }
+        prefs.edit().putString("private_aj_phone_$ajCacheOwner", array.toString()).apply()
+    }
+
+    fun refreshAjVisiblePhoneContacts() {
+        val registeredPhones = (ajAllAccounts + ajContacts)
+            .map { ajNormalizePhone(it.optString("phone")) }
+            .filter { it.length >= 9 }
+            .toSet()
+        ajPhoneContacts = ajRawPhoneContacts
+            .distinctBy { ajNormalizePhone(it.second) }
+            .filter { (_, number) ->
+                val normalized = ajNormalizePhone(number)
+                normalized.length < 9 || normalized !in registeredPhones
+            }
+    }
+
+    fun readAjDevicePhoneContacts(): List<Pair<String, String>> {
+        val result = mutableListOf<Pair<String, String>>()
+        val cursor = privateContext.contentResolver.query(
+            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            arrayOf(
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                ContactsContract.CommonDataKinds.Phone.NUMBER
+            ),
+            null,
+            null,
+            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE NOCASE ASC"
+        )
+        cursor?.use {
+            val nameIndex = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+            val numberIndex = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+            while (it.moveToNext()) {
+                val name = if (nameIndex >= 0) it.getString(nameIndex).orEmpty() else ""
+                val number = if (numberIndex >= 0) it.getString(numberIndex).orEmpty() else ""
+                if (name.isNotBlank() && number.isNotBlank()) result.add(name to number)
+            }
+        }
+        return result.distinctBy { ajNormalizePhone(it.second) }
+    }
+
     val privateProfilePhotos = remember {
         androidx.compose.runtime.mutableStateMapOf<String, android.graphics.Bitmap>()
     }
@@ -24306,7 +24304,7 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         }
     }
 
-    LaunchedEffect(contactsOpen, ajContactsRefresh) {
+    LaunchedEffect(contactsOpen, ajContactsRefresh, sessionToken) {
         if (contactsOpen) {
             val permissionGranted =
                 privateContext.checkSelfPermission(
@@ -24320,181 +24318,194 @@ val privateAudioPermission = rememberLauncherForActivityResult(
             } else {
                 ajLoading = true
                 ajFeedback = ""
+
+                // Afficher immédiatement les dernières données locales, même sans réseau.
+                ajContacts = loadAjJsonCache("contacts")
+                ajAllAccounts = loadAjJsonCache("accounts")
+                ajRawPhoneContacts = loadAjPhoneCache()
+                refreshAjVisiblePhoneContacts()
+
                 try {
-                    val result = privateRpc(
-                        "private_get_contacts",
-                        JSONObject().put("p_session_token", sessionToken)
-                    )
-                    if (!result.optBoolean("success", false)) {
-                        throw IllegalStateException(
-                            result.optString("message", "Chargement des contacts impossible.")
-                        )
-                    }
-
-                    val rows = result.optJSONArray("contacts") ?: JSONArray()
-                    val loaded = mutableListOf<JSONObject>()
-                    for (i in 0 until rows.length()) {
-                        rows.optJSONObject(i)?.let { loaded.add(it) }
-                    }
-                    ajContacts = loaded
-
-                    val phoneRows = mutableListOf<Pair<String, String>>()
-                    val cursor = privateContext.contentResolver.query(
-                        ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                        arrayOf(
-                            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
-                            ContactsContract.CommonDataKinds.Phone.NUMBER
-                        ),
-                        null,
-                        null,
-                        ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE NOCASE ASC"
-                    )
-
-                    cursor?.use {
-                        val nameIndex = it.getColumnIndex(
-                            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME
-                        )
-                        val numberIndex = it.getColumnIndex(
-                            ContactsContract.CommonDataKinds.Phone.NUMBER
-                        )
-                        while (it.moveToNext()) {
-                            val name = if (nameIndex >= 0) it.getString(nameIndex).orEmpty() else ""
-                            val number = if (numberIndex >= 0) it.getString(numberIndex).orEmpty() else ""
-                            if (name.isNotBlank() && number.isNotBlank()) {
-                                phoneRows.add(name to number)
-                            }
-                        }
-                    }
-
-                    val acceptedPhones = ajContacts
-                        .map { ajNormalizePhone(it.optString("phone")) }
-                        .filter { it.length >= 9 }
-                        .toSet()
-
-                    ajPhoneContacts = phoneRows
-                        .distinctBy { ajNormalizePhone(it.second) }
-                        .filter { (name, number) ->
-                            ajNormalizePhone(number).let { normalized ->
-                                normalized.length < 9 || normalized !in acceptedPhones
-                            }
-                        }
+                    val phoneRows = readAjDevicePhoneContacts()
+                    ajRawPhoneContacts = phoneRows
+                    saveAjPhoneCache(phoneRows)
+                    refreshAjVisiblePhoneContacts()
                 } catch (e: Exception) {
-                    ajFeedback = e.message ?: "Impossible de charger les contacts."
-                } finally {
-                    ajLoading = false
+                    if (ajRawPhoneContacts.isEmpty()) {
+                        ajFeedback = "Carnet téléphonique indisponible : ${e.message ?: "erreur de lecture"}"
+                    }
                 }
+
+                // Le carnet du téléphone est indépendant de Supabase.
+                if (sessionToken.isNotBlank() && isInternetAvailable(privateContext)) {
+                    try {
+                        val result = privateRpc(
+                            "private_get_contacts",
+                            JSONObject().put("p_session_token", sessionToken)
+                        )
+                        if (!result.optBoolean("success", false)) {
+                            throw IllegalStateException(
+                                result.optString("message", "Chargement des contacts TECHNONKJJEAN impossible.")
+                            )
+                        }
+                        val rows = result.optJSONArray("contacts") ?: JSONArray()
+                        val loaded = mutableListOf<JSONObject>()
+                        for (i in 0 until rows.length()) {
+                            rows.optJSONObject(i)?.let { loaded.add(JSONObject(it.toString())) }
+                        }
+                        ajContacts = loaded
+                        saveAjJsonCache("contacts", loaded)
+                        refreshAjVisiblePhoneContacts()
+                    } catch (e: Exception) {
+                        if (ajContacts.isEmpty()) {
+                            ajFeedback = "Comptes locaux conservés. Synchronisation impossible : ${e.message ?: "erreur serveur"}"
+                        }
+                    }
+                }
+                ajLoading = false
             }
         }
     }
 
     LaunchedEffect(contactsOpen, ajScreen, sessionToken) {
-        if (contactsOpen && ajScreen == "list" && sessionToken.isNotBlank()) {
-            try {
-                val loaded = mutableListOf<JSONObject>()
-                var offset = 0
+        if (contactsOpen && ajScreen == "list") {
+            // Les comptes déjà synchronisés restent visibles hors connexion.
+            val cachedAccounts = loadAjJsonCache("accounts")
+            if (ajAllAccounts.isEmpty() && cachedAccounts.isNotEmpty()) {
+                ajAllAccounts = cachedAccounts
+                loadPrivateProfilePhotos(cachedAccounts.map { it.optString("user_id") })
+                refreshAjVisiblePhoneContacts()
+            }
 
-                while (true) {
-                    val result = privateRpc(
-                        "private_get_group_candidates",
-                        JSONObject()
-                            .put("p_session_token", sessionToken)
-                            .put("p_query", "")
-                            .put("p_limit", 1000)
-                            .put("p_offset", offset)
-                    )
-
-                    if (!result.optBoolean("success", false)) {
-                        throw IllegalStateException(
-                            result.optString(
-                                "message",
-                                "Impossible de charger les comptes inscrits."
-                            )
+            if (sessionToken.isNotBlank() && isInternetAvailable(privateContext)) {
+                try {
+                    val loaded = mutableListOf<JSONObject>()
+                    var offset = 0
+                    while (true) {
+                        val result = privateRpc(
+                            "private_get_group_candidates",
+                            JSONObject()
+                                .put("p_session_token", sessionToken)
+                                .put("p_query", "")
+                                .put("p_limit", 1000)
+                                .put("p_offset", offset)
                         )
+                        if (!result.optBoolean("success", false)) {
+                            throw IllegalStateException(
+                                result.optString("message", "Impossible de charger les comptes inscrits.")
+                            )
+                        }
+                        val rows = result.optJSONArray("candidates") ?: JSONArray()
+                        for (index in 0 until rows.length()) {
+                            rows.optJSONObject(index)?.let { loaded.add(JSONObject(it.toString())) }
+                        }
+                        if (rows.length() < 1000) break
+                        offset += rows.length()
                     }
-
-                    val rows = result.optJSONArray("candidates") ?: JSONArray()
-                    for (index in 0 until rows.length()) {
-                        rows.optJSONObject(index)?.let { loaded.add(it) }
+                    ajAllAccounts = loaded
+                    saveAjJsonCache("accounts", loaded)
+                    loadPrivateProfilePhotos(loaded.map { it.optString("user_id") })
+                    refreshAjVisiblePhoneContacts()
+                } catch (e: Exception) {
+                    if (ajAllAccounts.isEmpty()) {
+                        ajFeedback = e.message ?: "Impossible de charger les comptes inscrits."
                     }
-
-                    if (rows.length() < 1000) break
-                    offset += rows.length()
                 }
-
-                ajAllAccounts = loaded
-                loadPrivateProfilePhotos(
-                    loaded.map { it.optString("user_id") }
-                )
-            } catch (e: Exception) {
-                ajFeedback = e.message
-                    ?: "Impossible de charger tous les comptes inscrits."
             }
         }
     }
 
-    LaunchedEffect(contactsOpen, ajScreen, ajSearchQuery) {
+    LaunchedEffect(contactsOpen, ajScreen, ajSearchQuery, sessionToken) {
         if (contactsOpen && ajScreen == "list" && ajSearchQuery.trim().length >= 2) {
-            delay(350)
-            try {
-                val result = privateRpc(
-                    "private_search_contacts",
-                    JSONObject()
-                        .put("p_session_token", sessionToken)
-                        .put("p_query", ajSearchQuery.trim())
-                )
-                if (result.optBoolean("success", false)) {
-                    val rows = result.optJSONArray("contacts") ?: JSONArray()
-                    val loaded = mutableListOf<JSONObject>()
-                    for (i in 0 until rows.length()) {
-                        rows.optJSONObject(i)?.let { loaded.add(it) }
-                    }
-                    ajSearchResults = loaded
-                    loadPrivateProfilePhotos(loaded.map { it.optString("user_id") })
+            delay(250)
+            val query = ajSearchQuery.trim()
+            if (sessionToken.isBlank() || !isInternetAvailable(privateContext)) {
+                ajSearchResults = ajAllAccounts.filter {
+                    it.optString("full_name").contains(query, ignoreCase = true) ||
+                        it.optString("phone").contains(query, ignoreCase = true)
                 }
-            } catch (e: Exception) {
-                ajFeedback = e.message ?: "Recherche impossible."
+            } else {
+                try {
+                    val result = privateRpc(
+                        "private_search_contacts",
+                        JSONObject()
+                            .put("p_session_token", sessionToken)
+                            .put("p_query", query)
+                    )
+                    if (result.optBoolean("success", false)) {
+                        val rows = result.optJSONArray("contacts") ?: JSONArray()
+                        val loaded = mutableListOf<JSONObject>()
+                        for (i in 0 until rows.length()) {
+                            rows.optJSONObject(i)?.let { loaded.add(JSONObject(it.toString())) }
+                        }
+                        ajSearchResults = loaded
+                        loadPrivateProfilePhotos(loaded.map { it.optString("user_id") })
+                    } else {
+                        throw IllegalStateException(result.optString("message", "Recherche impossible."))
+                    }
+                } catch (e: Exception) {
+                    ajSearchResults = ajAllAccounts.filter {
+                        it.optString("full_name").contains(query, ignoreCase = true) ||
+                            it.optString("phone").contains(query, ignoreCase = true)
+                    }
+                    ajFeedback = "Résultats locaux affichés. ${e.message ?: "Synchronisation impossible."}"
+                }
             }
         } else {
             ajSearchResults = emptyList()
         }
     }
 
-    LaunchedEffect(contactsOpen, ajScreen, ajGroupSearchQuery) {
+    LaunchedEffect(contactsOpen, ajScreen, ajGroupSearchQuery, sessionToken) {
         if (contactsOpen && ajScreen == "group_select") {
-            delay(350)
+            delay(250)
             ajGroupLoading = true
             ajGroupFeedback = ""
-            try {
-                val result = privateRpc(
-                    "private_get_group_candidates",
-                    JSONObject()
-                        .put("p_session_token", sessionToken)
-                        .put("p_query", ajGroupSearchQuery.trim())
-                        .put("p_limit", 100)
-                        .put("p_offset", 0)
-                )
-                if (!result.optBoolean("success", false)) {
-                    throw IllegalStateException(
-                        result.optString(
-                            "message",
-                            "Impossible de charger les membres disponibles."
-                        )
-                    )
+            val query = ajGroupSearchQuery.trim()
+            if (sessionToken.isBlank() || !isInternetAvailable(privateContext)) {
+                ajGroupCandidates = ajAllAccounts.filter {
+                    query.isBlank() ||
+                        it.optString("full_name").contains(query, ignoreCase = true) ||
+                        it.optString("phone").contains(query, ignoreCase = true)
                 }
-
-                val rows = result.optJSONArray("candidates") ?: JSONArray()
-                val loaded = mutableListOf<JSONObject>()
-                for (i in 0 until rows.length()) {
-                    rows.optJSONObject(i)?.let { loaded.add(it) }
+                ajGroupFeedback = if (ajGroupCandidates.isEmpty()) {
+                    "Aucun compte enregistré localement. Reconnectez-vous pour actualiser la liste."
+                } else {
+                    "Mode hors connexion : sélection locale disponible. La création du groupe nécessite Internet."
                 }
-                ajGroupCandidates = loaded
-                loadPrivateProfilePhotos(loaded.map { it.optString("user_id") })
-            } catch (e: Exception) {
-                ajGroupFeedback = e.message
-                    ?: "Erreur pendant le chargement des membres."
-                ajGroupCandidates = emptyList()
-            } finally {
                 ajGroupLoading = false
+            } else {
+                try {
+                    val result = privateRpc(
+                        "private_get_group_candidates",
+                        JSONObject()
+                            .put("p_session_token", sessionToken)
+                            .put("p_query", query)
+                            .put("p_limit", 100)
+                            .put("p_offset", 0)
+                    )
+                    if (!result.optBoolean("success", false)) {
+                        throw IllegalStateException(
+                            result.optString("message", "Impossible de charger les membres disponibles.")
+                        )
+                    }
+                    val rows = result.optJSONArray("candidates") ?: JSONArray()
+                    val loaded = mutableListOf<JSONObject>()
+                    for (i in 0 until rows.length()) {
+                        rows.optJSONObject(i)?.let { loaded.add(JSONObject(it.toString())) }
+                    }
+                    ajGroupCandidates = loaded
+                    loadPrivateProfilePhotos(loaded.map { it.optString("user_id") })
+                } catch (e: Exception) {
+                    ajGroupCandidates = ajAllAccounts.filter {
+                        query.isBlank() ||
+                            it.optString("full_name").contains(query, ignoreCase = true) ||
+                            it.optString("phone").contains(query, ignoreCase = true)
+                    }
+                    ajGroupFeedback = "Comptes enregistrés affichés. ${e.message ?: "Synchronisation impossible."}"
+                } finally {
+                    ajGroupLoading = false
+                }
             }
         }
     }
@@ -24561,7 +24572,6 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                 ) {
                     headers {
                         append("apikey", BuildConfig.SUPABASE_KEY)
-                        append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
                     }
                     contentType(ContentType.Application.Json)
                     setBody(
@@ -27448,6 +27458,8 @@ if (pendingAccessLoading) {
 
 }
 
+}
+
 @Composable
 private fun PrivateCallScreen(
     privateCallType: String,
@@ -27480,215 +27492,456 @@ private fun PrivateCallScreen(
     var privateCallIsCaller by privateCallIsCallerState
     var activePage by activePageState
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFFF5F7F8))
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    val isVideoCall = privateCallType == "video"
+    var minimized by remember(privateCallId) { mutableStateOf(false) }
+    var speakerEnabled by remember(privateCallId) { mutableStateOf(true) }
+    var flashEnabled by remember(privateCallId) { mutableStateOf(false) }
+    var elapsedSeconds by remember(privateCallId) { mutableIntStateOf(0) }
+
+    val audioManager = remember(privateContext) {
+        privateContext.getSystemService(android.content.Context.AUDIO_SERVICE)
+            as android.media.AudioManager
+    }
+    val previousAudioMode = remember(privateCallId) { audioManager.mode }
+    val previousSpeakerState = remember(privateCallId) { audioManager.isSpeakerphoneOn }
+
+    androidx.compose.runtime.LaunchedEffect(privateCallConnected, privateCallId) {
+        if (privateCallConnected) {
+            val startedAt = System.currentTimeMillis()
+            while (privateCallConnected && privateCallId.isNotBlank()) {
+                elapsedSeconds = ((System.currentTimeMillis() - startedAt) / 1000L).toInt()
+                kotlinx.coroutines.delay(1000)
+            }
+        } else {
+            elapsedSeconds = 0
+        }
+    }
+
+    androidx.compose.runtime.DisposableEffect(privateCallId) {
+        audioManager.mode = android.media.AudioManager.MODE_IN_COMMUNICATION
+        audioManager.isSpeakerphoneOn = true
+        onDispose {
+            runCatching {
+                audioManager.isSpeakerphoneOn = previousSpeakerState
+                audioManager.mode = previousAudioMode
+            }
+            if (flashEnabled) {
+                runCatching {
+                    val manager = privateContext.getSystemService(
+                        android.content.Context.CAMERA_SERVICE
+                    ) as android.hardware.camera2.CameraManager
+                    val cameraId = manager.cameraIdList.firstOrNull()
+                    if (cameraId != null) manager.setTorchMode(cameraId, false)
+                }
+            }
+        }
+    }
+
+    val remoteVideoRenderer = remember(privateCallEngine) {
+        livekit.org.webrtc.SurfaceViewRenderer(privateContext).apply {
+            privateCallEngine?.eglContext?.let { egl ->
+                init(egl, null)
+                setEnableHardwareScaler(true)
+                setMirror(false)
+            }
+        }
+    }
+    val localVideoRenderer = remember(privateCallEngine) {
+        livekit.org.webrtc.SurfaceViewRenderer(privateContext).apply {
+            privateCallEngine?.eglContext?.let { egl ->
+                init(egl, null)
+                setEnableHardwareScaler(true)
+                setMirror(true)
+            }
+        }
+    }
+
+    androidx.compose.runtime.DisposableEffect(
+        remoteVideoRenderer,
+        localVideoRenderer,
+        privateCallRemoteVideoTrack,
+        privateCallEngine
     ) {
-        Text(
-            if (privateCallType == "video") "APPEL VIDÉO PRIVÉ" else "APPEL AUDIO PRIVÉ",
-            color = privateGreen,
-            fontWeight = FontWeight.Bold,
-            fontSize = 22.sp
-        )
+        val remoteTrack = privateCallRemoteVideoTrack
+        val localTrack = privateCallEngine?.localVideo
+        remoteTrack?.addSink(remoteVideoRenderer)
+        localTrack?.addSink(localVideoRenderer)
+        onDispose {
+            remoteTrack?.removeSink(remoteVideoRenderer)
+            localTrack?.removeSink(localVideoRenderer)
+            remoteVideoRenderer.release()
+            localVideoRenderer.release()
+        }
+    }
 
-        Spacer(modifier = Modifier.height(28.dp))
+    fun toggleFlash() {
+        try {
+            val manager = privateContext.getSystemService(
+                android.content.Context.CAMERA_SERVICE
+            ) as android.hardware.camera2.CameraManager
+            val cameraId = manager.cameraIdList.firstOrNull { id ->
+                manager.getCameraCharacteristics(id).get(
+                    android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE
+                ) == true
+            } ?: throw IllegalStateException("Aucun flash disponible sur cet appareil.")
+            flashEnabled = !flashEnabled
+            manager.setTorchMode(cameraId, flashEnabled)
+        } catch (error: Exception) {
+            flashEnabled = false
+            android.widget.Toast.makeText(
+                privateContext,
+                error.message ?: "Éclairage indisponible.",
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
 
+    fun hangUp() {
+        val endedCallId = privateCallId
+        val finalStatus = when {
+            privateCallConnected -> "ended"
+            privateCallIsCaller -> "cancelled"
+            privateCallStatus == "ringing" -> "missed"
+            else -> "failed"
+        }
+        privateScope.launch {
+            try {
+                if (endedCallId.isNotBlank()) {
+                    privateRpc(
+                        "finish_private_call",
+                        JSONObject()
+                            .put("p_session_token", sessionToken)
+                            .put("p_call_id", endedCallId)
+                            .put("p_final_status", finalStatus)
+                    )
+                }
+            } catch (error: Exception) {
+                android.util.Log.e("TECHNONKJJEAN", "Erreur de fin d'appel", error)
+            } finally {
+                privateCallEngine?.release()
+                privateCallEngine = null
+                privateCallRemoteVideoTrack = null
+                privateCallId = ""
+                privateCallStatus = "idle"
+                privateCallMessage = ""
+                privateCallConnected = false
+                privateCallIsCaller = false
+                privateCallMicEnabled = true
+                privateCallCameraEnabled = true
+                activePage = "Conversation"
+            }
+        }
+    }
+
+    val timerText = "%d:%02d".format(
+        java.util.Locale.ROOT,
+        elapsedSeconds / 60,
+        elapsedSeconds % 60
+    )
+
+    if (minimized) {
         Box(
             modifier = Modifier
-                .size(104.dp)
-                .clip(RoundedCornerShape(52.dp))
-                .background(Color(0xFFE3F2E8)),
-            contentAlignment = Alignment.Center
+                .fillMaxSize()
+                .background(Color(0xFF101418))
+                .padding(14.dp),
+            contentAlignment = Alignment.BottomEnd
         ) {
-            if (activeConversationPhotoBitmap != null) {
-                Image(
-                    bitmap = activeConversationPhotoBitmap.asImageBitmap(),
-                    contentDescription = "Photo du correspondant",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
-                Text("👤", fontSize = 48.sp)
+            Column(
+                modifier = Modifier
+                    .width(220.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(Color(0xFF20272D))
+                    .padding(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Appel en cours",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                    TextButton(onClick = { minimized = false }) {
+                        Text("↗ Agrandir", color = Color.White)
+                    }
+                }
+                if (isVideoCall && privateCallEngine?.localVideo != null) {
+                    androidx.compose.ui.viewinterop.AndroidView(
+                        factory = { remoteVideoRenderer },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(118.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color.Black)
+                    )
+                } else {
+                    Text(
+                        activeConversationTitle,
+                        color = Color.White,
+                        modifier = Modifier.padding(14.dp)
+                    )
+                }
+                Text(timerText, color = Color.LightGray)
+                Button(
+                    onClick = { hangUp() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFB3261E)
+                    )
+                ) {
+                    Text("Raccrocher")
+                }
             }
         }
+        return
+    }
 
-        Spacer(modifier = Modifier.height(18.dp))
-
-        Text(
-            activeConversationTitle,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.DarkGray
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            privateCallMessage.ifBlank {
-                when (privateCallStatus) {
-                    "starting" -> "Préparation de l'appel..."
-                    "ringing" -> "Appel en cours..."
-                    "connecting" -> "Connexion en cours..."
-                    "connected" -> "Communication établie"
-                    "failed" -> "Échec de la connexion"
-                    else -> "En attente"
-                }
-            },
-            color = Color.Gray,
-            fontSize = 15.sp
-        )
-
-        if (privateCallType == "video") {
-            Spacer(modifier = Modifier.height(24.dp))
-            val remoteVideoRenderer = remember(privateCallEngine) {
-                livekit.org.webrtc.SurfaceViewRenderer(privateContext).apply {
-                    privateCallEngine?.eglContext?.let { egl ->
-                        init(egl, null)
-                        setEnableHardwareScaler(true)
-                        setMirror(false)
-                    }
-                }
-            }
-            val localVideoRenderer = remember(privateCallEngine) {
-                livekit.org.webrtc.SurfaceViewRenderer(privateContext).apply {
-                    privateCallEngine?.eglContext?.let { egl ->
-                        init(egl, null)
-                        setEnableHardwareScaler(true)
-                        setMirror(true)
-                    }
-                }
-            }
-
-            androidx.compose.runtime.DisposableEffect(
-                remoteVideoRenderer,
-                localVideoRenderer,
-                privateCallRemoteVideoTrack,
-                privateCallEngine
-            ) {
-                val remoteTrack = privateCallRemoteVideoTrack
-                val localTrack = privateCallEngine?.localVideo
-
-                remoteTrack?.addSink(remoteVideoRenderer)
-                localTrack?.addSink(localVideoRenderer)
-
-                onDispose {
-                    remoteTrack?.removeSink(remoteVideoRenderer)
-                    localTrack?.removeSink(localVideoRenderer)
-                    remoteVideoRenderer.release()
-                    localVideoRenderer.release()
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
+    if (isVideoCall) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+        ) {
             androidx.compose.ui.viewinterop.AndroidView(
                 factory = { remoteVideoRenderer },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.Black)
+                modifier = Modifier.fillMaxSize()
             )
 
-            androidx.compose.ui.viewinterop.AndroidView(
-                factory = { localVideoRenderer },
-                modifier = Modifier
-                    .width(112.dp)
-                    .height(150.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.DarkGray)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(36.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Button(
-                onClick = {
-                    privateCallMicEnabled = !privateCallMicEnabled
-                    privateCallEngine?.setMicrophoneEnabled(privateCallMicEnabled)
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF455A64)
-                )
-            ) {
-                Text(if (privateCallMicEnabled) "Micro activé" else "Micro coupé")
+            if (privateCallRemoteVideoTrack == null) {
+                if (activeConversationPhotoBitmap != null) {
+                    Image(
+                        bitmap = activeConversationPhotoBitmap.asImageBitmap(),
+                        contentDescription = "Photo du correspondant",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color(0x88000000))
+                        .padding(horizontal = 18.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        privateCallMessage.ifBlank { "Connexion vidéo en cours..." },
+                        color = Color.White,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
 
-            if (privateCallType == "video") {
-                Spacer(modifier = Modifier.width(10.dp))
-                Button(
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
+                    .background(Color(0x88000000))
+                    .padding(start = 10.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = { minimized = true }) {
+                    Text("←", color = Color.White, fontSize = 27.sp)
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        activeConversationTitle.ifBlank { "Correspondant" },
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
+                        maxLines = 1
+                    )
+                    Text(
+                        if (privateCallConnected) timerText else "Connexion en cours",
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 13.sp
+                    )
+                }
+                TextButton(
+                    onClick = {
+                        android.widget.Toast.makeText(
+                            privateContext,
+                            "L'invitation du troisième participant sera activée avec la signalisation de groupe.",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    }
+                ) {
+                    Text("👤+", color = Color.White, fontSize = 20.sp)
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 14.dp, bottom = 126.dp),
+                horizontalAlignment = Alignment.End
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(116.dp)
+                        .height(164.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color(0xFF30363D))
+                ) {
+                    androidx.compose.ui.viewinterop.AndroidView(
+                        factory = { localVideoRenderer },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(5.dp),
+                        horizontalAlignment = Alignment.End
+                    ) {
+                        TextButton(
+                            onClick = { privateCallEngine?.switchCamera() },
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Color(0x99000000))
+                        ) {
+                            Text("🔄", color = Color.White)
+                        }
+                        TextButton(
+                            onClick = { toggleFlash() },
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Color(0x99000000))
+                        ) {
+                            Text(if (flashEnabled) "☀" else "✧", color = Color.White)
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(start = 18.dp, end = 18.dp, bottom = 28.dp)
+                    .clip(RoundedCornerShape(40.dp))
+                    .background(Color(0xE622292F))
+                    .padding(horizontal = 8.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    onClick = {
+                        speakerEnabled = !speakerEnabled
+                        audioManager.isSpeakerphoneOn = speakerEnabled
+                    }
+                ) {
+                    Text(if (speakerEnabled) "🔊" else "🔈", fontSize = 23.sp)
+                }
+                TextButton(
                     onClick = {
                         privateCallCameraEnabled = !privateCallCameraEnabled
                         privateCallEngine?.setCameraEnabled(privateCallCameraEnabled)
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF455A64)
-                    )
+                    }
                 ) {
-                    Text(if (privateCallCameraEnabled) "Caméra active" else "Caméra coupée")
+                    Text(if (privateCallCameraEnabled) "📹" else "🚫", fontSize = 23.sp)
+                }
+                TextButton(
+                    onClick = {
+                        privateCallMicEnabled = !privateCallMicEnabled
+                        privateCallEngine?.setMicrophoneEnabled(privateCallMicEnabled)
+                    }
+                ) {
+                    Text(if (privateCallMicEnabled) "🎙" else "🔇", fontSize = 23.sp)
+                }
+                Button(
+                    onClick = { hangUp() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFB3261E)
+                    ),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+                ) {
+                    Text("☎", color = Color.White, fontSize = 21.sp)
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-        Button(
-            onClick = {
-                val endedCallId = privateCallId
-                val finalStatus = when {
-                    privateCallConnected -> "ended"
-                    privateCallIsCaller -> "cancelled"
-                    privateCallStatus == "ringing" -> "missed"
-                    else -> "failed"
-                }
-
-                privateScope.launch {
-                    try {
-                        if (endedCallId.isNotBlank()) {
-                            privateRpc(
-                                "finish_private_call",
-                                JSONObject()
-                                    .put("p_session_token", sessionToken)
-                                    .put("p_call_id", endedCallId)
-                                    .put("p_final_status", finalStatus)
-                            )
-                        }
-                    } catch (error: Exception) {
-                        android.util.Log.e(
-                            "TECHNONKJJEAN",
-                            "Erreur de fin d'appel",
-                            error
-                        )
-                    } finally {
-                        privateCallEngine?.release()
-                        privateCallEngine = null
-                        privateCallRemoteVideoTrack = null
-                        privateCallId = ""
-                        privateCallStatus = "idle"
-                        privateCallMessage = ""
-                        privateCallConnected = false
-                        privateCallIsCaller = false
-                        privateCallMicEnabled = true
-                        privateCallCameraEnabled = true
-                        activePage = "Conversation"
-                    }
-                }
-            },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFFB3261E)
-            ),
-            modifier = Modifier.fillMaxWidth()
+    } else {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFFF5F7F8))
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            Text("RACCROCHER")
+            Text(
+                "APPEL AUDIO PRIVÉ",
+                color = privateGreen,
+                fontWeight = FontWeight.Bold,
+                fontSize = 22.sp
+            )
+            Spacer(Modifier.height(28.dp))
+            Box(
+                modifier = Modifier
+                    .size(112.dp)
+                    .clip(RoundedCornerShape(56.dp))
+                    .background(Color(0xFFE3F2E8)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (activeConversationPhotoBitmap != null) {
+                    Image(
+                        bitmap = activeConversationPhotoBitmap.asImageBitmap(),
+                        contentDescription = "Photo du correspondant",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Text("👤", fontSize = 48.sp)
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            Text(
+                activeConversationTitle,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.DarkGray
+            )
+            Text(
+                if (privateCallConnected) timerText else privateCallMessage.ifBlank {
+                    when (privateCallStatus) {
+                        "starting" -> "Préparation de l'appel..."
+                        "ringing" -> "Appel en cours..."
+                        "connecting" -> "Connexion en cours..."
+                        "failed" -> "Échec de la connexion"
+                        else -> "En attente"
+                    }
+                },
+                color = Color.Gray,
+                fontSize = 15.sp
+            )
+            Spacer(Modifier.height(32.dp))
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(40.dp))
+                    .background(Color(0xFFE2E7EA))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = {
+                    speakerEnabled = !speakerEnabled
+                    audioManager.isSpeakerphoneOn = speakerEnabled
+                }) { Text(if (speakerEnabled) "🔊" else "🔈", fontSize = 22.sp) }
+                TextButton(onClick = {
+                    privateCallMicEnabled = !privateCallMicEnabled
+                    privateCallEngine?.setMicrophoneEnabled(privateCallMicEnabled)
+                }) { Text(if (privateCallMicEnabled) "🎙" else "🔇", fontSize = 22.sp) }
+                Button(
+                    onClick = { hangUp() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFB3261E)
+                    )
+                ) { Text("☎", color = Color.White) }
+            }
         }
     }
 }
