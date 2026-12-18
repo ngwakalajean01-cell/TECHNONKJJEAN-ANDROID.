@@ -2817,8 +2817,12 @@ private fun TrouvezIciToutAccueil(
     var paymentRequested by remember { mutableStateOf(false) }
     var paymentPending by remember { mutableStateOf(false) }
     var paymentAuthorized by remember { mutableStateOf(false) }
-    var paymentContentId by remember { mutableStateOf(0L) }
-    var authorizationId by remember { mutableStateOf("") }
+    var paymentRejected by remember { mutableStateOf(false) }
+    var paymentRequestId by remember { mutableStateOf("") }
+    var paymentAmount by remember { mutableStateOf("") }
+    var paymentCurrency by remember { mutableStateOf("FC") }
+    var paymentClientPhone by remember { mutableStateOf("") }
+    var paymentMerchantNumber by remember { mutableStateOf("") }
     var paymentMessage by remember { mutableStateOf("") }
     var isCreatingPayment by remember { mutableStateOf(false) }
     var confirmationNotificationShown by remember { mutableStateOf(false) }
@@ -2990,38 +2994,51 @@ private fun TrouvezIciToutAccueil(
         synchronizeCategories()
     }
 
-    suspend fun createTrainingPaymentRequest(): Boolean {
+    fun paidServiceRequestCacheKey(serviceNumber: Int, trainingType: String): String {
+        val userId = prefs.getString(USER_ID, "").orEmpty()
+        val encodedType = android.util.Base64.encodeToString(
+            trainingType.toByteArray(Charsets.UTF_8),
+            android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING
+        )
+        return "PAID_SERVICE_REQUEST_${userId}_${serviceNumber}_${encodedType}"
+    }
+
+    suspend fun createPaidServiceRequest(): Boolean {
         val category = selectedCategory
             ?: run {
-                paymentMessage = "Sélectionnez d'abord une formation."
+                paymentMessage = "Sélectionnez d'abord un service."
                 return false
             }
+        val price = category.price.replace(",", ".").toDoubleOrNull() ?: 0.0
+        if (price <= 0.0) {
+            paymentMessage = "Le tarif de ce service n'est pas encore configuré. Aucun paiement n'a été créé."
+            return false
+        }
 
         val token = prefs.getString("SESSION_TOKEN", "").orEmpty()
         if (token.isBlank()) {
             paymentMessage = "Session client absente. Connectez-vous puis réessayez."
             return false
         }
+        if (selectedTrainingType.isBlank()) {
+            paymentMessage = "Choisissez d'abord le type de prestation."
+            return false
+        }
 
         return try {
-            val response = httpClient.post(
-                "${BuildConfig.SUPABASE_URL.trimEnd('/')}/rest/v1/rpc/create_service_category_training_payment_request"
-            ) {
-                headers {
-                    append("apikey", BuildConfig.SUPABASE_KEY)
-                    append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
-                    append("Content-Type", "application/json")
-                }
-                setBody(
-                    JSONObject()
-                        .put("p_session_token", token)
-                        .put("p_service_number", category.serviceNumber)
-                        .toString()
-                )
-            }
+            val json = privateRpc(
+                "create_paid_service_request",
+                JSONObject()
+                    .put("p_session_token", token)
+                    .put("p_service_number", category.serviceNumber)
+                    .put("p_request_title", selectedTrainingType)
+                    .put(
+                        "p_request_description",
+                        "Service : ${category.serviceTitle}. Sous-catégorie : ${selectedSubcategory}. Prestation demandée : ${selectedTrainingType}."
+                    )
+            )
 
-            val json = JSONObject(response.body<String>())
-            if (!response.status.isSuccess() || !json.optBoolean("success", false)) {
+            if (!json.optBoolean("success", false)) {
                 paymentMessage = json.optString(
                     "message",
                     "Impossible d'enregistrer la demande de paiement."
@@ -3029,33 +3046,34 @@ private fun TrouvezIciToutAccueil(
                 return false
             }
 
-            val contentId = json.optLong("content_id", 0L)
-            if (contentId <= 0L) {
-                paymentMessage =
-                    "Le serveur n'a pas retourné l'identifiant de cette formation."
+            val requestId = json.optString("request_id", "")
+            if (requestId.isBlank()) {
+                paymentMessage = "Le serveur n'a pas retourné l'identifiant de la demande."
                 return false
             }
 
-            paymentContentId = contentId
+            paymentRequestId = requestId
+            paymentAmount = json.optString("amount", category.price)
+            paymentCurrency = json.optString("currency", category.currency).ifBlank { "FC" }
+            paymentClientPhone = json.optString("client_phone", "")
+            paymentMerchantNumber = json.optString("merchant_number", "")
             paymentRequested = true
-            paymentAuthorized = json.optBoolean("already_authorized", false)
-            paymentPending = !paymentAuthorized
-            authorizationId = json.optString("authorization_id", "")
+            paymentPending = true
+            paymentAuthorized = false
+            paymentRejected = false
+            confirmationNotificationShown = false
 
-            if (paymentAuthorized && authorizationId.isNotBlank()) {
-                prefs.edit()
-                    .putString(
-                        "CONTENT_ACCESS_AUTHORIZATION_$contentId",
-                        authorizationId
-                    )
-                    .apply()
-                paymentMessage =
-                    "Autorisation déjà confirmée par l'administration. Votre formation est accessible."
-            } else {
-                paymentMessage =
-                    "Votre demande de paiement est enregistrée. Elle est en attente de validation par ADM. La vérification automatique est activée."
-                enqueueContentPaymentAuthorizationWork(context, contentId)
-            }
+            prefs.edit()
+                .putString(
+                    paidServiceRequestCacheKey(category.serviceNumber, selectedTrainingType),
+                    requestId
+                )
+                .apply()
+
+            paymentMessage = json.optString(
+                "message",
+                "Votre demande est enregistrée et attend la validation du paiement par ADM."
+            )
             true
         } catch (e: Exception) {
             paymentMessage = e.message
@@ -3064,79 +3082,113 @@ private fun TrouvezIciToutAccueil(
         }
     }
 
-    LaunchedEffect(
-        wizardPage,
-        selectedCategory?.serviceNumber,
-        paymentRequested,
-        paymentContentId
-    ) {
-        if (wizardPage == 4 && paymentRequested && paymentContentId > 0L) {
-            while (true) {
+    LaunchedEffect(selectedCategory?.serviceNumber, selectedTrainingType, wizardPage) {
+        val category = selectedCategory
+        if (wizardPage != 4 || category == null || selectedTrainingType.isBlank()) {
+            return@LaunchedEffect
+        }
+
+        val savedRequestId = prefs.getString(
+            paidServiceRequestCacheKey(category.serviceNumber, selectedTrainingType),
+            ""
+        ).orEmpty()
+        if (savedRequestId.isBlank()) return@LaunchedEffect
+
+        paymentRequestId = savedRequestId
+        paymentAmount = category.price
+        paymentCurrency = category.currency.ifBlank { "FC" }
+        paymentClientPhone = prefs.getString(PHONE, "").orEmpty()
+        paymentMerchantNumber = "8000495495"
+        paymentRequested = true
+        paymentPending = true
+        paymentAuthorized = false
+        paymentRejected = false
+        paymentMessage = "Récupération de l'état de votre demande de paiement…"
+
+        try {
+            val token = prefs.getString("SESSION_TOKEN", "").orEmpty()
+            val json = privateRpc(
+                "check_service_request_payment_access",
+                JSONObject()
+                    .put("p_session_token", token)
+                    .put("p_request_id", savedRequestId)
+            )
+
+            if (json.optBoolean("success", false)) {
+                paymentAuthorized = json.optBoolean("authorized", false)
+                paymentPending = json.optBoolean("pending", false)
+                paymentRejected = json.optBoolean("rejected", false)
+                paymentMessage = json.optString(
+                    "message",
+                    "État du paiement : ${json.optString("payment_status")}."
+                )
+
+                if (paymentAuthorized) {
+                    val notificationKey = "PAID_SERVICE_REQUEST_NOTIFICATION_$savedRequestId"
+                    if (!prefs.getBoolean(notificationKey, false)) {
+                        showPaymentConfirmedNotification(
+                            context,
+                            "Service : ${category.serviceTitle} — $selectedTrainingType"
+                        )
+                        prefs.edit().putBoolean(notificationKey, true).apply()
+                    }
+                    confirmationNotificationShown = true
+                }
+            } else {
+                paymentPending = true
+                paymentMessage = json.optString(
+                    "message",
+                    "Impossible de vérifier cette demande. Reconnectez-vous puis réessayez."
+                )
+            }
+        } catch (_: Exception) {
+            paymentPending = true
+            paymentMessage = "Vérification momentanément indisponible. Réessayez lorsque la connexion sera rétablie."
+        }
+    }
+
+    LaunchedEffect(wizardPage, paymentRequested, paymentRequestId) {
+        if (wizardPage == 4 && paymentRequested && paymentRequestId.isNotBlank()) {
+            while (paymentPending) {
                 try {
                     val token = prefs.getString("SESSION_TOKEN", "").orEmpty()
-                    val category = selectedCategory
+                    if (token.isBlank()) {
+                        paymentMessage = "Session absente. Reconnectez-vous pour vérifier le paiement."
+                    } else {
+                        val json = privateRpc(
+                            "check_service_request_payment_access",
+                            JSONObject()
+                                .put("p_session_token", token)
+                                .put("p_request_id", paymentRequestId)
+                        )
 
-                    if (token.isNotBlank() && category != null) {
-                        val response = httpClient.post(
-                            "${BuildConfig.SUPABASE_URL.trimEnd('/')}/rest/v1/rpc/check_service_category_training_payment_access"
-                        ) {
-                            headers {
-                                append("apikey", BuildConfig.SUPABASE_KEY)
-                                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
-                                append("Content-Type", "application/json")
-                            }
-                            setBody(
-                                JSONObject()
-                                    .put("p_session_token", token)
-                                    .put("p_service_number", category.serviceNumber)
-                                    .toString()
-                            )
-                        }
-
-                        val json = JSONObject(response.body<String>())
                         if (json.optBoolean("success", false)) {
-                            val isAuthorized = json.optBoolean("authorized", false)
-                            val isPending = json.optBoolean("pending", false)
+                            val status = json.optString("payment_status", "")
+                            val authorized = json.optBoolean("authorized", false)
+                            paymentAuthorized = authorized
+                            paymentPending = json.optBoolean("pending", false)
+                            paymentRejected = json.optBoolean("rejected", false)
+                            paymentMessage = json.optString(
+                                "message",
+                                "État du paiement : $status."
+                            )
 
-                            if (isAuthorized) {
-                                val authId = json.optString("authorization_id", "")
-                                if (authId.isNotBlank()) {
-                                    paymentAuthorized = true
-                                    paymentPending = false
-                                    authorizationId = authId
-                                    paymentContentId = json.optLong(
-                                        "content_id",
-                                        paymentContentId
+                            if (authorized) {
+                                val notificationKey = "PAID_SERVICE_REQUEST_NOTIFICATION_$paymentRequestId"
+                                if (!prefs.getBoolean(notificationKey, false)) {
+                                    showPaymentConfirmedNotification(
+                                        context,
+                                        "Service : ${selectedCategory?.serviceTitle.orEmpty()} — $selectedTrainingType"
                                     )
-                                    prefs.edit()
-                                        .putString(
-                                            "CONTENT_ACCESS_AUTHORIZATION_$paymentContentId",
-                                            authId
-                                        )
-                                        .apply()
-
-                                    paymentMessage =
-                                        "Félicitations ! Votre paiement a été confirmé par ADM. Votre formation est maintenant accessible pendant la durée d'autorisation prévue."
-
-                                    if (!confirmationNotificationShown) {
-                                        showPaymentConfirmedNotification(
-                                            context,
-                                            "Formation : ${category.serviceTitle}"
-                                        )
-                                        confirmationNotificationShown = true
-                                    }
+                                    prefs.edit().putBoolean(notificationKey, true).apply()
                                 }
-                            } else if (isPending) {
-                                paymentPending = true
-                                paymentMessage =
-                                    "Paiement enregistré. Nous attendons la confirmation de l'administration. La vérification automatique continue."
-                            } else {
-                                paymentPending = false
-                                paymentMessage = json.optString(
-                                    "message",
-                                    "Aucune autorisation active. Si votre demande a expiré ou a été refusée, vous pouvez vérifier auprès de l'administration."
-                                )
+                                confirmationNotificationShown = true
                             }
+                        } else {
+                            paymentMessage = json.optString(
+                                "message",
+                                "La vérification du paiement est momentanément indisponible."
+                            )
                         }
                     }
                 } catch (_: Exception) {
@@ -3144,7 +3196,7 @@ private fun TrouvezIciToutAccueil(
                         "Vérification momentanément indisponible. La surveillance reprendra automatiquement."
                 }
 
-                kotlinx.coroutines.delay(15_000)
+                if (paymentPending) kotlinx.coroutines.delay(15_000)
             }
         }
     }
@@ -3640,8 +3692,7 @@ private fun TrouvezIciToutAccueil(
                                         paymentRequested = false
                                         paymentPending = false
                                         paymentAuthorized = false
-                                        paymentContentId = 0L
-                                        authorizationId = ""
+
                                         paymentMessage = ""
                                         confirmationNotificationShown = false
                                         wizardPage = 2
@@ -3701,6 +3752,17 @@ private fun TrouvezIciToutAccueil(
                     trainingTypes.forEach { item ->
                         OutlinedButton(
                             onClick = {
+                                paymentRequested = false
+                                paymentPending = false
+                                paymentAuthorized = false
+                                paymentRejected = false
+                                paymentRequestId = ""
+                                paymentAmount = ""
+                                paymentCurrency = "FC"
+                                paymentClientPhone = ""
+                                paymentMerchantNumber = ""
+                                paymentMessage = ""
+                                confirmationNotificationShown = false
                                 selectedTrainingType = item
                                 wizardPage = 4
                             },
@@ -3712,23 +3774,21 @@ private fun TrouvezIciToutAccueil(
                 }
 
                 4 -> {
+                    val selectedPrice = selectedCategory?.price
+                        ?.replace(",", ".")?.toDoubleOrNull() ?: 0.0
+
                     Text(
                         "4. Paiement et validation administrative",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
-                    Text(
-                        selectedCategory?.serviceTitle.orEmpty(),
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(selectedCategory?.serviceTitle.orEmpty(), fontWeight = FontWeight.Bold)
                     Text("Sous-catégorie : $selectedSubcategory")
-                    Text("Formation : $selectedTrainingType")
+                    Text("Prestation : $selectedTrainingType")
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = Color.White
-                        )
+                        colors = CardDefaults.cardColors(containerColor = Color.White)
                     ) {
                         Column(
                             Modifier.padding(16.dp),
@@ -3741,9 +3801,17 @@ private fun TrouvezIciToutAccueil(
                                 color = Blue,
                                 fontWeight = FontWeight.Bold
                             )
-                            Text(
-                                "Le tarif est celui publié dans Supabase. La demande est transmise au système de paiement et reste soumise à la validation de l'administration."
-                            )
+                            if (selectedPrice <= 0.0) {
+                                Text(
+                                    "Ce service n'est pas encore tarifé. Aucun paiement ni aucune demande payante ne peuvent être créés pour le moment.",
+                                    color = Red,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            } else {
+                                Text(
+                                    "Le tarif est celui publié dans Supabase. Votre demande reste verrouillée jusqu'à la confirmation du paiement par ADM."
+                                )
+                            }
                         }
                     }
 
@@ -3754,45 +3822,82 @@ private fun TrouvezIciToutAccueil(
                                 isCreatingPayment = true
                                 paymentMessage = "Enregistrement de votre demande…"
                                 try {
-                                    createTrainingPaymentRequest()
+                                    createPaidServiceRequest()
                                 } finally {
                                     isCreatingPayment = false
                                 }
                             }
                         },
-                        enabled = !isCreatingPayment && !paymentAuthorized,
+                        enabled = selectedPrice > 0.0 &&
+                            !isCreatingPayment &&
+                            !paymentPending &&
+                            !paymentAuthorized,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            if (isCreatingPayment) "Enregistrement…"
-                            else if (paymentAuthorized) "Paiement déjà autorisé"
-                            else if (paymentPending) "Demande enregistrée"
-                            else "Envoyer ma demande de paiement"
+                            when {
+                                isCreatingPayment -> "Enregistrement…"
+                                paymentAuthorized -> "Paiement confirmé"
+                                paymentPending -> "Demande enregistrée — en attente"
+                                paymentRejected -> "Créer une nouvelle demande"
+                                selectedPrice <= 0.0 -> "Tarif non configuré"
+                                else -> "Envoyer ma demande de paiement"
+                            }
                         )
+                    }
+
+                    if (paymentRequested && paymentRequestId.isNotBlank()) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = Color.White)
+                        ) {
+                            Column(
+                                Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text("Référence de la demande", fontWeight = FontWeight.Bold)
+                                Text(paymentRequestId)
+                                Text("Montant : $paymentAmount $paymentCurrency")
+                                if (paymentMerchantNumber.isNotBlank()) {
+                                    Text(
+                                        "Numéro marchand M-PESA : $paymentMerchantNumber",
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                if (paymentClientPhone.isNotBlank()) {
+                                    Text("Numéro associé à votre compte : $paymentClientPhone")
+                                }
+                                Text(
+                                    "Effectuez le paiement selon les indications ci-dessus, puis attendez la vérification et la validation manuelle par ADM. L'application ne considère pas un simple envoi de demande comme une confirmation."
+                                )
+                            }
+                        }
                     }
 
                     if (paymentMessage.isNotBlank()) {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(
-                                containerColor = Color.White
-                            )
+                            colors = CardDefaults.cardColors(containerColor = Color.White)
                         ) {
                             Column(Modifier.padding(16.dp)) {
-                                Text(
-                                    paymentMessage,
-                                    fontWeight = FontWeight.Medium
-                                )
+                                Text(paymentMessage, fontWeight = FontWeight.Medium)
                                 if (paymentPending) {
                                     Spacer(Modifier.height(8.dp))
-                                    Text("⏳ En attente de confirmation ADM.")
-                                    Text("La vérification automatique s'effectue régulièrement.")
-                                    Text("Ne quittez pas votre compte et vérifiez vos notifications.")
+                                    Text("⏳ Paiement en attente de validation ADM.")
+                                    Text("La vérification automatique se poursuit pendant que cet écran reste ouvert.")
+                                }
+                                if (paymentRejected) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        "Paiement refusé : l'accès reste verrouillé. Contactez ADM avant de soumettre une nouvelle demande.",
+                                        color = Red,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
                                 if (paymentAuthorized) {
                                     Spacer(Modifier.height(8.dp))
                                     Text(
-                                        "✓ Accès confirmé par le serveur.",
+                                        "✓ Paiement confirmé par ADM. Le service est maintenant déverrouillé.",
                                         color = Color(0xFF168447),
                                         fontWeight = FontWeight.Bold
                                     )
@@ -3802,18 +3907,16 @@ private fun TrouvezIciToutAccueil(
                     }
 
                     if (paymentAuthorized) {
-                        Text(
-                            "Votre formation est maintenant déverrouillée. Vous pouvez passer au cours détaillé."
-                        )
+                        Text("Votre service est maintenant déverrouillé. Vous pouvez accéder au contenu correspondant.")
                     } else {
                         Text(
-                            "Important : une demande enregistrée ne constitue pas une autorisation. Seule la confirmation du serveur après validation ADM permet d'accéder au cours."
+                            "Important : aucune prestation ni aucun contenu payant n'est accessible avant la confirmation du paiement par ADM."
                         )
                     }
                 }
 
                 5 -> {
-                    if (!paymentAuthorized || authorizationId.isBlank()) {
+                    if (!paymentAuthorized || paymentRequestId.isBlank()) {
                         Text(
                             "Accès non autorisé. Revenez à la page de paiement et attendez la confirmation du serveur."
                         )
@@ -3901,10 +4004,10 @@ private fun TrouvezIciToutAccueil(
                         1 -> if (selectedCategory != null) wizardPage = 2
                         2 -> if (selectedSubcategory.isNotBlank()) wizardPage = 3
                         3 -> if (selectedTrainingType.isNotBlank()) wizardPage = 4
-                        4 -> if (paymentAuthorized && authorizationId.isNotBlank()) {
+                        4 -> if (paymentAuthorized && paymentRequestId.isNotBlank()) {
                             wizardPage = 5
                         }
-                        5 -> if (paymentAuthorized && authorizationId.isNotBlank()) {
+                        5 -> if (paymentAuthorized && paymentRequestId.isNotBlank()) {
                             wizardPage = 6
                         }
                         6 -> {
@@ -3915,8 +4018,13 @@ private fun TrouvezIciToutAccueil(
                             paymentRequested = false
                             paymentPending = false
                             paymentAuthorized = false
-                            paymentContentId = 0L
-                            authorizationId = ""
+                            paymentRejected = false
+                            paymentRequestId = ""
+                            paymentAmount = ""
+                            paymentCurrency = "FC"
+                            paymentClientPhone = ""
+                            paymentMerchantNumber = ""
+
                             paymentMessage = ""
                             confirmationNotificationShown = false
                         }
@@ -3926,8 +4034,8 @@ private fun TrouvezIciToutAccueil(
                     1 -> selectedCategory != null
                     2 -> selectedSubcategory.isNotBlank()
                     3 -> selectedTrainingType.isNotBlank()
-                    4 -> paymentAuthorized && authorizationId.isNotBlank()
-                    5 -> paymentAuthorized && authorizationId.isNotBlank()
+                    4 -> paymentAuthorized && paymentRequestId.isNotBlank()
+                    5 -> paymentAuthorized && paymentRequestId.isNotBlank()
                     else -> true
                 },
                 modifier = Modifier.weight(1f)
