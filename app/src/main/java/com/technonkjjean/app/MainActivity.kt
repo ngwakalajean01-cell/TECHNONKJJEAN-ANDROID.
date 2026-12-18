@@ -3692,7 +3692,12 @@ private fun TrouvezIciToutAccueil(
                                         paymentRequested = false
                                         paymentPending = false
                                         paymentAuthorized = false
-
+                                        paymentRejected = false
+                                        paymentRequestId = ""
+                                        paymentAmount = ""
+                                        paymentCurrency = "FC"
+                                        paymentClientPhone = ""
+                                        paymentMerchantNumber = ""
                                         paymentMessage = ""
                                         confirmationNotificationShown = false
                                         wizardPage = 2
