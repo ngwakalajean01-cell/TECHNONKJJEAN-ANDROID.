@@ -2734,26 +2734,37 @@ private fun CategoryGridButton(
             ButtonDefaults.buttonColors()
         }
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            if (!isBibleTile && !photoUrl.isNullOrBlank()) {
-                MenuPresentationPhoto(
-                    url = photoUrl,
-                    description = title,
-                    modifier = Modifier.fillMaxWidth().height(58.dp)
-                )
-            }
+        if (isBibleTile) {
             Text(
                 if (selected) "✓ " + title else title,
-                fontSize = 12.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 4,
                 color = Color.White,
                 textAlign = TextAlign.Center
             )
+        } else {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (!photoUrl.isNullOrBlank()) {
+                    MenuPresentationPhoto(
+                        url = photoUrl,
+                        description = title,
+                        modifier = Modifier.fillMaxWidth().height(58.dp)
+                    )
+                }
+                Text(
+                    if (selected) "✓ " + title else title,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 4,
+                    color = Color.White,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }
