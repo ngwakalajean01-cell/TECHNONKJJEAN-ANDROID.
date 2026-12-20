@@ -2719,12 +2719,14 @@ private fun CategoryGridButton(
         onClick = onClick,
         modifier = modifier.height(82.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (assistant) Color(0xFF8E24AA) else if (selected) Color(0xFF1565C0) else Color(0xFF263B55)
-        )
+        colors = if (assistant) {
+            ButtonDefaults.buttonColors(containerColor = Color(0xFF8E24AA))
+        } else {
+            ButtonDefaults.buttonColors()
+        }
     ) {
         Text(
-            title,
+            if (selected) "✓ " + title else title,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
@@ -2791,11 +2793,17 @@ private fun CategoryPage(
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Posez votre problème ici ☝️",
+                text = "Posez votre problème ici",
                 modifier = Modifier.fillMaxWidth(),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = Blue,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = "☝️",
+                modifier = Modifier.fillMaxWidth(),
+                fontSize = 24.sp,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(8.dp))
