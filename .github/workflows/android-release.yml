@@ -72,8 +72,24 @@ jobs:
           gradle --no-daemon assembleRelease --stacktrace --console=plain
           mkdir -p release
           cp app/build/outputs/apk/release/app-release.apk release/TECHNONKJJEAN.apk
+          VERSION_NAME=$(grep -oP 'versionName "\K[^"]+' app/build.gradle | head -1)
+          VERSION_CODE=$(grep -oP 'versionCode \K[0-9]+' app/build.gradle | head -1)
+          TAG="${GITHUB_REF_NAME}"
+          APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/TECHNONKJJEAN.apk"
           cd release
           sha256sum TECHNONKJJEAN.apk > TECHNONKJJEAN.apk.sha256
+          SHA256=$(awk '{print $1}' TECHNONKJJEAN.apk.sha256)
+          python3 - "$VERSION_NAME" "$VERSION_CODE" "$APK_URL" "$SHA256" <<'PY'
+          import json, sys
+          version_name, version_code, apk_url, sha256 = sys.argv[1:]
+          with open("update.json", "w", encoding="utf-8") as f:
+              json.dump({
+                  "versionName": version_name,
+                  "versionCode": int(version_code),
+                  "apkUrl": apk_url,
+                  "sha256": sha256
+              }, f, ensure_ascii=False, indent=2)
+          PY
 
       - name: Publier la version GitHub et joindre l’APK
         uses: softprops/action-gh-release@v2
@@ -83,3 +99,4 @@ jobs:
           files: |
             release/TECHNONKJJEAN.apk
             release/TECHNONKJJEAN.apk.sha256
+            release/update.json
