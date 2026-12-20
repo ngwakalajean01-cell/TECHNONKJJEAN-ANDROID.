@@ -29592,6 +29592,7 @@ private fun SettingsPage(
             when (currentPage) {
                 "menu" -> "⚙️ Paramètres"
                 "profile" -> "Mon profil"
+                "update" -> "Mettre à jour l’application"
                 "language" -> "Langue"
                 "display" -> "Affichage"
                 "accessibility" -> "Accessibilité"
@@ -29620,6 +29621,7 @@ private fun SettingsPage(
 
             listOf(
                 "profile" to "👤 Mon profil",
+                "update" to "⬇️ Mettre à jour l’application",
                 "language" to "🌍 Langue",
                 "display" to "🔠 Affichage",
                 "accessibility" to "♿ Accessibilité",
@@ -30063,6 +30065,10 @@ private fun SettingsPage(
                     ) Green else Red
                 )
             }
+        }
+
+        if (currentPage == "update") {
+            GitHubAppUpdaterPage()
         }
 
         if (currentPage == "help") {
