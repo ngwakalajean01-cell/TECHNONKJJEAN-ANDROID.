@@ -29456,6 +29456,14 @@ private fun SettingsPage(
     var confirmPassword by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var selectedLanguage by remember { mutableStateOf(prefs.getString("app_language", "Français") ?: "Français") }
+    var displayTextScale by remember { mutableStateOf(prefs.getFloat("display_text_scale", 1.0f).coerceIn(0.85f, 1.30f)) }
+    var largeTextEnabled by remember { mutableStateOf(prefs.getBoolean("large_text_enabled", false)) }
+    var highContrastEnabled by remember { mutableStateOf(prefs.getBoolean("high_contrast_enabled", false)) }
+    var notifyServices by remember { mutableStateOf(prefs.getBoolean("notify_services", true)) }
+    var notifyServiceStatus by remember { mutableStateOf(prefs.getBoolean("notify_service_status", true)) }
+    var notifyBible by remember { mutableStateOf(prefs.getBoolean("notify_bible", true)) }
+    var rememberLastMenu by remember { mutableStateOf(prefs.getBoolean("remember_last_menu", false)) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val sessionToken = prefs.getString("SESSION_TOKEN", "") ?: ""
@@ -29561,6 +29569,12 @@ private fun SettingsPage(
             when (currentPage) {
                 "menu" -> "⚙️ Paramètres"
                 "profile" -> "Mon profil"
+                "language" -> "Langue"
+                "display" -> "Affichage"
+                "accessibility" -> "Accessibilité"
+                "notifications" -> "Notifications"
+                "privacy" -> "Confidentialité et sécurité"
+                "navigation" -> "Préférences de navigation"
                 "contacts" -> "Contacts directs"
                 "suggestion" -> "Proposer une amélioration"
                 "report" -> "Signaler un problème"
@@ -29583,6 +29597,12 @@ private fun SettingsPage(
 
             listOf(
                 "profile" to "👤 Mon profil",
+                "language" to "🌍 Langue",
+                "display" to "🔠 Affichage",
+                "accessibility" to "♿ Accessibilité",
+                "notifications" to "🔔 Notifications",
+                "privacy" to "🔐 Confidentialité et sécurité",
+                "navigation" to "🧭 Préférences de navigation",
                 "contacts" to "📞 Contacts directs",
                 "suggestion" to "💡 Proposer une amélioration",
                 "report" to "🚩 Signaler un problème",
@@ -30074,6 +30094,149 @@ Jean Ngwakala — Administrateur""",
                     message = "Impossible d’ouvrir l’application e-mail."
                 }
             }) { Text("Écrire à l’administrateur") }
+        }
+
+
+        if (currentPage == "language") {
+            Text("Langue de l’application", fontWeight = FontWeight.Bold, color = Blue)
+            Text("Choisissez votre préférence. Les traductions de l’interface seront activées progressivement.")
+            val languageOptions = listOf(
+                "Français", "Lingala", "Kikongo", "Kiswahili", "Tshiluba",
+                "English", "Português", "Español", "العربية", "中文", "Deutsch", "Italiano",
+                "Nederlands", "Русский", "Türkçe", "日本語", "한국어", "हिन्दी", "বাংলা",
+                "اردو", "فارسی", "עברית", "Ελληνικά", "Polski", "Українська", "Română",
+                "Svenska", "Norsk", "Dansk", "Suomi", "Čeština", "Slovenčina", "Magyar",
+                "Български", "Српски", "Hrvatski", "Slovenščina", "Shona", "Kinyarwanda",
+                "Kirundi", "Luganda", "Kikuyu", "Somali", "Hausa", "Yorùbá", "Igbo",
+                "Akan", "Wolof", "Amharic", "Oromo", "Zulu", "Xhosa", "Afrikaans",
+                "Malagasy", "Chichewa", "Sesotho", "Setswana", "Bahasa Indonesia",
+                "Bahasa Melayu", "ไทย", "Tiếng Việt", "Filipino", "नेपाली"
+            )
+            languageOptions.forEach { language ->
+                OutlinedButton(
+                    onClick = {
+                        selectedLanguage = language
+                        prefs.edit().putString("app_language", language).apply()
+                        message = if (language == "Français") {
+                            "Le français est sélectionné."
+                        } else {
+                            "Votre préférence est enregistrée. La traduction complète de cette langue sera activée progressivement."
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (selectedLanguage == language) "✓ " + language else language)
+                }
+            }
+            if (message.isNotBlank()) Text(message, color = Blue)
+        }
+
+        if (currentPage == "display") {
+            Text("Réglage de l’affichage", fontWeight = FontWeight.Bold, color = Blue)
+            Text("Taille du texte : " + (displayTextScale * 100).toInt() + " %")
+            Slider(
+                value = displayTextScale,
+                onValueChange = {
+                    displayTextScale = it
+                    prefs.edit().putFloat("display_text_scale", it).apply()
+                },
+                valueRange = 0.85f..1.30f
+            )
+            Text("Le réglage est enregistré sur cet appareil. Il sera appliqué progressivement aux rubriques de l’application.")
+        }
+
+        if (currentPage == "accessibility") {
+            Text("Accessibilité", fontWeight = FontWeight.Bold, color = Blue)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Textes plus grands", modifier = Modifier.weight(1f))
+                Switch(checked = largeTextEnabled, onCheckedChange = {
+                    largeTextEnabled = it
+                    prefs.edit().putBoolean("large_text_enabled", it).apply()
+                })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Contraste renforcé", modifier = Modifier.weight(1f))
+                Switch(checked = highContrastEnabled, onCheckedChange = {
+                    highContrastEnabled = it
+                    prefs.edit().putBoolean("high_contrast_enabled", it).apply()
+                })
+            }
+            Text("Ces préférences sont enregistrées et seront appliquées progressivement aux éléments de l’interface.")
+        }
+
+        if (currentPage == "notifications") {
+            Text("Notifications en arrière-plan", fontWeight = FontWeight.Bold, color = Blue)
+            Text("Gérez les messages reçus lorsque TECHNONKJJEAN est en arrière-plan ou fermé.")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Nouveaux services et mises à jour", modifier = Modifier.weight(1f))
+                Switch(checked = notifyServices, onCheckedChange = {
+                    notifyServices = it
+                    prefs.edit().putBoolean("notify_services", it).apply()
+                })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Demandes et validations par ADM", modifier = Modifier.weight(1f))
+                Switch(checked = notifyServiceStatus, onCheckedChange = {
+                    notifyServiceStatus = it
+                    prefs.edit().putBoolean("notify_service_status", it).apply()
+                })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Mises à jour de la Bible", modifier = Modifier.weight(1f))
+                Switch(checked = notifyBible, onCheckedChange = {
+                    notifyBible = it
+                    prefs.edit().putBoolean("notify_bible", it).apply()
+                })
+            }
+            OutlinedButton(
+                onClick = {
+                    if (android.os.Build.VERSION.SDK_INT >= 33) {
+                        (context as? android.app.Activity)?.requestPermissions(
+                            arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                            9012
+                        )
+                    } else {
+                        message = "Les notifications Android ne nécessitent pas d’autorisation supplémentaire sur cette version."
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Autoriser les notifications Android") }
+            if (message.isNotBlank()) Text(message, color = Blue)
+        }
+
+        if (currentPage == "privacy") {
+            Text("Confidentialité et sécurité", fontWeight = FontWeight.Bold, color = Blue)
+            Text("Protégez votre compte et vérifiez les autorisations accordées à TECHNONKJJEAN.")
+            OutlinedButton(
+                onClick = {
+                    runCatching {
+                        val intent = Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", context.packageName, null)
+                        )
+                        context.startActivity(intent)
+                    }.onFailure { message = "Impossible d’ouvrir les paramètres Android." }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Gérer les autorisations Android") }
+            TextButton(onClick = {
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://ngwakalajean01-cell.github.io/technonkjjean/privacy.html")))
+                }.onFailure { message = "Impossible d’ouvrir la politique de confidentialité." }
+            }) { Text("Consulter la politique de confidentialité") }
+            if (message.isNotBlank()) Text(message, color = Blue)
+        }
+
+        if (currentPage == "navigation") {
+            Text("Préférences de navigation", fontWeight = FontWeight.Bold, color = Blue)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Mémoriser la dernière rubrique choisie", modifier = Modifier.weight(1f))
+                Switch(checked = rememberLastMenu, onCheckedChange = {
+                    rememberLastMenu = it
+                    prefs.edit().putBoolean("remember_last_menu", it).apply()
+                })
+            }
+            Text("Votre préférence sera conservée sur cet appareil.")
         }
 
         Spacer(Modifier.height(20.dp))
