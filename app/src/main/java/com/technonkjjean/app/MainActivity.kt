@@ -753,6 +753,7 @@ private fun TECHNONKJJEANFlowContent(
     var bibleOpen by remember { mutableStateOf(false) }
     var menuNotificationMessage by remember { mutableStateOf("") }
     var voirPublicationsOpen by remember { mutableStateOf(false) }
+    var settingsOpen by remember { mutableStateOf(false) }
     val pendingPrivateMessageNotification =
         activity.pendingPrivateMessageNotification
 
@@ -790,7 +791,6 @@ private fun TECHNONKJJEANFlowContent(
             voirPublicationsOpen = true
         }
     }
-    var settingsOpen by remember { mutableStateOf(false) }
     val settingsContext = LocalContext.current
     var settingsFullName by remember { mutableStateOf(prefs.getString(FULL_NAME, "") ?: "") }
     var settingsPhone by remember { mutableStateOf(prefs.getString(PHONE, "") ?: "") }
