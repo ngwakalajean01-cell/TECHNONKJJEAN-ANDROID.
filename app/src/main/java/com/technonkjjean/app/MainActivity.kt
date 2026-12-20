@@ -22020,7 +22020,7 @@ private fun PrivateSecondaryPages(
                                 if (privatePhotoBitmap != null) {
                                     onPhotoDialogChange(true)
                                 } else {
-                                    privatePhotoPicker.launch("image/*")
+                                    onPickPhoto()
                                 }
                             },
                         contentAlignment = Alignment.Center
@@ -22094,7 +22094,7 @@ private fun PrivateSecondaryPages(
 
                     Button(
                         onClick = {
-                            privatePhotoPicker.launch("image/*")
+                            onPickPhoto()
                         },
                         enabled = !privatePhotoSending,
                         modifier = Modifier.fillMaxWidth(),
@@ -22315,13 +22315,11 @@ private fun PrivateSecondaryPages(
                                                             }
                                                             onTicketFeedbackChange(
                                                                 "Votre demande pour le ticket $ticketNumber a été transmise à ADM. Elle reste en attente de validation. Aucun ticket n'est activé pour le moment."
-                                                                "Votre demande pour le ticket $ticketNumber a été transmise à ADM. Elle reste en attente de validation. Aucun ticket n'est activé pour le moment."
-)
+                                                            )
                                                         } catch (e: Exception) {
                                                             onTicketFeedbackChange(
                                                                 e.message ?: "Erreur lors de l'envoi."
-                                                                e.message ?: "Erreur lors de l'envoi."
-)
+                                                            )
                                                         } finally {
                                                             onTicketSendingChange(null)
                                                         }
@@ -22413,7 +22411,7 @@ private fun PrivateSecondaryPages(
             playerState = privatePlayerState,
             onBack = { onNavigatePage("Discussions") },
             onRequestAudioPermission = {
-                privateAudioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                onRequestAudioPermission()
             }
         )
 
@@ -22886,9 +22884,6 @@ private suspend fun openPrivateConversationAttachment(
     }
 
 @Composable
-
-
-@Composable
 private fun PrivateGroupFinalizeScreen(
     prefs: android.content.SharedPreferences,
     sessionToken: String,
@@ -23269,6 +23264,7 @@ private fun PrivateGroupFinalizeScreen(
                                 }
 }
 
+@Composable
 private fun NavigationPriveeAccueil(
     prefs: android.content.SharedPreferences,
     sessionToken: String,
@@ -27490,6 +27486,7 @@ if (pendingAccessLoading) {
             },
             onPrivateRpc = { fn, payload -> privateRpc(fn, payload) }
         )
+}
 }
 
 }
