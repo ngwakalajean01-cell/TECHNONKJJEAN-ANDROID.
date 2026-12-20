@@ -5,8 +5,11 @@ on:
     branches:
       - main
       - optimisation/performance-cache-io
+      - feature/github-updater-drive-backup-20261220
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - feature/tous-services-bible-settings-notifications-20261220
   workflow_dispatch:
 
 permissions:
