@@ -402,7 +402,7 @@ internal fun BiblePage(
         }
     }
 
-    if (notificationMessage.isNotBlank() && selectedBook == null) {
+    if (notificationMessage.isNotBlank()) {
         AlertDialog(
             onDismissRequest = onNotificationMessageDismiss,
             title = { Text("📖 Bible") },
