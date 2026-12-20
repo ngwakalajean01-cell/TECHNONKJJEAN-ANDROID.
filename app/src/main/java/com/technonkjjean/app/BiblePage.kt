@@ -172,14 +172,14 @@ internal fun BiblePage(
             ) {
                 item {
                     RemoteBibleImage(
-                        "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/Gutenberg_open.jpg/960px-Gutenberg_open.jpg",
+                        "https://upload.wikimedia.org/wikipedia/commons/f/f5/Gutenberg_open.jpg",
                         "bible_gutenberg_open.jpg",
                         Modifier.fillMaxWidth().height(150.dp)
                     )
                     Text("📜 ANCIEN TESTAMENT — 46 livres", fontWeight = FontWeight.Bold)
                     Text("Les livres de la première partie de la Bible catholique.")
                     RemoteBibleImage(
-                        "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Open_Bible_with_pen_%284543060842%29.jpg/960px-Open_Bible_with_pen_%284543060842%29.jpg",
+                        "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Open_Bible_with_pen_%284543060842%29.jpg/960px-Open_Bible_with_pen_%284543060842%29.jpg",
                         "bible_open_pen.jpg",
                         Modifier.fillMaxWidth().height(130.dp)
                     )
