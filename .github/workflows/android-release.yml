@@ -2,8 +2,12 @@ name: Publication officielle TECHNONKJJEAN
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
+    paths:
+      - 'app/build.gradle'
   workflow_dispatch:
 
 permissions:
@@ -75,10 +79,23 @@ jobs:
           cd release
           sha256sum TECHNONKJJEAN.apk > TECHNONKJJEAN.apk.sha256
 
+      - name: Déterminer le tag de publication
+        id: release_meta
+        run: |
+          VERSION_NAME=$(grep -oP 'versionName "\K[^"]+' app/build.gradle | head -1)
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            TAG="v$VERSION_NAME"
+          fi
+          echo "tag_name=$TAG" >> "$GITHUB_OUTPUT"
+
       - name: Publier la version GitHub et joindre l’APK
         uses: softprops/action-gh-release@v2
         with:
-          name: TECHNONKJJEAN ${{ github.ref_name }}
+          tag_name: ${{ steps.release_meta.outputs.tag_name }}
+          target_commitish: ${{ github.sha }}
+          name: TECHNONKJJEAN ${{ steps.release_meta.outputs.tag_name }}
           generate_release_notes: true
           files: |
             release/TECHNONKJJEAN.apk
