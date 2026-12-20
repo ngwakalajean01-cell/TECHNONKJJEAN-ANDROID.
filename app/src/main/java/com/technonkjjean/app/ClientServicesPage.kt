@@ -1,6 +1,8 @@
 package com.technonkjjean.app
 
 import android.content.SharedPreferences
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -68,8 +70,17 @@ private data class ServiceCatalogItem(
     val photoUrl: String
 )
 
+private data class ServiceRequestFile(
+    val id: String,
+    val fileName: String,
+    val mimeType: String,
+    val fileSize: Long,
+    val uploadedAt: String
+)
+
 private data class ServiceRequestSummary(
     val id: String,
+    val serviceNumber: Int,
     val serviceTitle: String,
     val requestTitle: String,
     val status: String,
@@ -78,7 +89,19 @@ private data class ServiceRequestSummary(
     val requestDescription: String,
     val adminNotes: String,
     val publishedAt: String,
-    val files: List<String>
+    val files: List<ServiceRequestFile>
+)
+
+private data class ServiceFileDownload(
+    val signedUrl: String,
+    val fileName: String
+)
+
+private data class ServiceWorkspaceGuide(
+    val objective: String,
+    val preparation: List<String>,
+    val deliverables: List<String>,
+    val nextStep: String
 )
 
 private data class ServiceMenuGroup(
@@ -194,6 +217,7 @@ internal fun TousLesServicesPage(
     onNotificationMessageDismiss: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var services by remember { mutableStateOf<List<ServiceCatalogItem>>(emptyList()) }
     var requests by remember { mutableStateOf<List<ServiceRequestSummary>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -205,6 +229,8 @@ internal fun TousLesServicesPage(
     var submitting by remember { mutableStateOf(false) }
     var resultMessage by remember { mutableStateOf("") }
     var resultDetails by remember { mutableStateOf("") }
+    var downloadingFileId by remember { mutableStateOf("") }
+    var fileMessage by remember { mutableStateOf("") }
 
     suspend fun reload() {
         loading = true
@@ -308,9 +334,62 @@ internal fun TousLesServicesPage(
                 if (request.files.isNotEmpty()) {
                     item {
                         Card(Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(12.dp)) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("DOCUMENTS ASSOCIÉS", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
-                                request.files.forEach { fileName -> Text("• $fileName") }
+                                request.files.forEach { file ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(file.fileName, fontWeight = FontWeight.SemiBold)
+                                            Text(
+                                                buildString {
+                                                    if (file.fileSize > 0L) append(formatServiceFileSize(file.fileSize))
+                                                    if (file.mimeType.isNotBlank()) {
+                                                        if (isNotEmpty()) append(" • ")
+                                                        append(file.mimeType)
+                                                    }
+                                                },
+                                                style = MaterialTheme.typography.bodySmall
+                                            )
+                                        }
+                                        Button(
+                                            enabled = serviceReleased && downloadingFileId.isBlank(),
+                                            onClick = {
+                                                scope.launch {
+                                                    downloadingFileId = file.id
+                                                    fileMessage = ""
+                                                    try {
+                                                        val session = prefs.getString("SESSION_TOKEN", "").orEmpty()
+                                                        val download = requestServiceFileDownload(session, file.id)
+                                                        val viewIntent = Intent(Intent.ACTION_VIEW, Uri.parse(download.signedUrl))
+                                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                        context.startActivity(
+                                                            Intent.createChooser(viewIntent, "Ouvrir ou télécharger le document")
+                                                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                        )
+                                                    } catch (error: Exception) {
+                                                        fileMessage = error.message ?: "Impossible de télécharger ce document."
+                                                    } finally {
+                                                        downloadingFileId = ""
+                                                    }
+                                                }
+                                            }
+                                        ) {
+                                            Text(if (downloadingFileId == file.id) "Ouverture…" else if (serviceReleased) "Télécharger" else "Verrouillé")
+                                        }
+                                    }
+                                }
+                                if (fileMessage.isNotBlank()) {
+                                    Text(fileMessage, color = MaterialTheme.colorScheme.error)
+                                }
+                                if (!serviceReleased) {
+                                    Text(
+                                        "Les documents seront téléchargeables après validation ADM et confirmation du paiement si nécessaire.",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
                             }
                         }
                     }
@@ -320,11 +399,19 @@ internal fun TousLesServicesPage(
                         Column(Modifier.padding(12.dp)) {
                             Text(if (serviceReleased) "ESPACE DE SERVICE OUVERT" else "SUIVI DU SERVICE", fontWeight = FontWeight.Bold, color = if (serviceReleased) Color(0xFF2E7D32) else Color(0xFF1565C0))
                             Text(
-                                if (serviceReleased) "Votre demande a été validée par ADM et les conditions de paiement sont satisfaites. Consultez les instructions et les documents publiés ci-dessus pour poursuivre ce service."
+                                if (serviceReleased) "Votre demande a été validée par ADM et les conditions de paiement sont satisfaites."
                                 else "L’espace de travail sera ouvert après validation de la demande par ADM et, lorsque le service est payant, après confirmation du paiement."
                             )
                             if (request.publishedAt.isNotBlank()) Text("Publication : ${request.publishedAt}", style = MaterialTheme.typography.bodySmall)
                         }
+                    }
+                }
+                if (serviceReleased) {
+                    item {
+                        ServiceWorkspaceCard(
+                            serviceNumber = request.serviceNumber,
+                            serviceTitle = request.serviceTitle
+                        )
                     }
                 }
             }
@@ -695,6 +782,7 @@ private suspend fun fetchClientServiceRequests(sessionToken: String): List<Servi
             add(
                 ServiceRequestSummary(
                     id = item.optString("id"),
+                    serviceNumber = item.optInt("service_number"),
                     serviceTitle = item.optString("service_title"),
                     requestTitle = item.optString("request_title"),
                     status = item.optString("status"),
@@ -706,8 +794,20 @@ private suspend fun fetchClientServiceRequests(sessionToken: String): List<Servi
                     files = item.optJSONArray("files")?.let { files ->
                         buildList {
                             for (index in 0 until files.length()) {
-                                val fileName = files.optJSONObject(index)?.optString("file_name").orEmpty()
-                                if (fileName.isNotBlank()) add(fileName)
+                                val file = files.optJSONObject(index) ?: continue
+                                val fileId = file.optString("file_id")
+                                val fileName = file.optString("file_name")
+                                if (fileId.isNotBlank() && fileName.isNotBlank()) {
+                                    add(
+                                        ServiceRequestFile(
+                                            id = fileId,
+                                            fileName = fileName,
+                                            mimeType = file.optString("mime_type"),
+                                            fileSize = file.optLong("file_size", 0L),
+                                            uploadedAt = file.optString("uploaded_at")
+                                        )
+                                    )
+                                }
                             }
                         }
                     } ?: emptyList()
@@ -715,4 +815,198 @@ private suspend fun fetchClientServiceRequests(sessionToken: String): List<Servi
             )
         }
     }
+}
+
+
+private suspend fun requestServiceFileDownload(
+    sessionToken: String,
+    fileId: String
+): ServiceFileDownload = withContext(Dispatchers.IO) {
+    if (sessionToken.isBlank()) throw IOException("Reconnectez-vous pour accéder à vos documents.")
+    val url = BuildConfig.SUPABASE_URL.trimEnd('/') + "/functions/v1/client-service-file"
+    val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+        requestMethod = "POST"
+        connectTimeout = 15000
+        readTimeout = 25000
+        doOutput = true
+        setRequestProperty("Content-Type", "application/json")
+        setRequestProperty("apikey", BuildConfig.SUPABASE_KEY)
+        setRequestProperty("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
+    }
+    try {
+        val payload = JSONObject()
+            .put("session_token", sessionToken)
+            .put("file_id", fileId)
+        connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+        val status = connection.responseCode
+        val body = (if (status in 200..299) connection.inputStream else connection.errorStream)
+            ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+        val result = runCatching { JSONObject(body) }.getOrElse {
+            throw IOException("Réponse de téléchargement invalide.")
+        }
+        if (status !in 200..299 || !result.optBoolean("success", false)) {
+            throw IOException(result.optString("message", "Le document n'est pas accessible."))
+        }
+        val signedUrl = result.optString("signed_url")
+        if (signedUrl.isBlank()) throw IOException("Le serveur n'a pas fourni de lien de téléchargement.")
+        ServiceFileDownload(
+            signedUrl = signedUrl,
+            fileName = result.optString("file_name", "document")
+        )
+    } finally {
+        connection.disconnect()
+    }
+}
+
+private fun formatServiceFileSize(bytes: Long): String = when {
+    bytes >= 1024L * 1024L -> "${"%.1f".format(java.util.Locale.US, bytes / (1024.0 * 1024.0))} Mo"
+    bytes >= 1024L -> "${"%.0f".format(java.util.Locale.US, bytes / 1024.0)} Ko"
+    else -> "$bytes octets"
+}
+
+@Composable
+private fun ServiceWorkspaceCard(serviceNumber: Int, serviceTitle: String) {
+    val guide = serviceWorkspaceGuide(serviceNumber)
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("ESPACE DE TRAVAIL — $serviceTitle", fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
+            Text(guide.objective)
+            Text("PRÉPARATION ET ÉTAPES", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+            guide.preparation.forEachIndexed { index, step ->
+                Text("${index + 1}. $step")
+            }
+            Text("LIVRABLES ATTENDUS", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+            guide.deliverables.forEach { deliverable -> Text("• $deliverable") }
+            Text("PROCHAINE ÉTAPE", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+            Text(guide.nextStep)
+            Text(
+                "Les fichiers finaux sont ajoutés par ADM dans « Documents associés ». Cette fiche vous aide à préparer et suivre la prestation ; elle ne remplace pas la réalisation ni la validation par ADM.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFF52647A)
+            )
+        }
+    }
+}
+
+private fun serviceWorkspaceGuide(number: Int): ServiceWorkspaceGuide = when (number) {
+    1 -> ServiceWorkspaceGuide(
+        "Préparer une affiche publicitaire claire et adaptée à votre activité.",
+        listOf("Indiquez le nom de l'activité, le slogan et l'objectif de l'affiche.", "Fournissez les coordonnées, dates, lieux et tarifs à afficher.", "Ajoutez votre logo et les photos à utiliser, si vous en avez.", "Relisez le projet avant de confirmer la version finale."),
+        listOf("Visuel publicitaire final dans le format convenu avec ADM.", "Version prête à être partagée sur les canaux numériques."),
+        "Transmettez les textes exacts et les images à intégrer à ADM."
+    )
+    2 -> ServiceWorkspaceGuide(
+        "Préparer le site Web de présentation de votre petite entreprise.",
+        listOf("Présentez l'entreprise, ses activités et ses coordonnées.", "Listez les pages souhaitées : accueil, services, à propos et contact.", "Fournissez le logo, les photos et les liens de vos réseaux.", "Vérifiez le contenu et l'affichage du site avant validation."),
+        listOf("Site Web de présentation publié ou lien de prévisualisation.", "Coordonnées et informations commerciales vérifiées."),
+        "Rassemblez les textes, images et coordonnées de l'entreprise."
+    )
+    3 -> ServiceWorkspaceGuide(
+        "Définir une identité visuelle reconnaissable pour votre marque.",
+        listOf("Précisez le nom exact et le domaine d'activité.", "Décrivez le style souhaité et les couleurs préférées.", "Joignez des exemples ou références visuelles, si disponibles.", "Validez la proposition avant la livraison finale."),
+        listOf("Logo final dans les formats convenus.", "Déclinaisons et indications de couleurs selon le dossier validé."),
+        "Envoyez le nom de marque, le secteur et vos préférences graphiques."
+    )
+    4 -> ServiceWorkspaceGuide(
+        "Organiser vos produits ou services dans un catalogue WhatsApp Business.",
+        listOf("Préparez les noms et descriptions de chaque produit ou service.", "Ajoutez les prix, variantes et photos correspondantes.", "Confirmez le numéro WhatsApp Business à utiliser.", "Vérifiez l'ordre et les informations du catalogue."),
+        listOf("Catalogue structuré et contenus produits prêts à intégrer.", "Fiches produits avec noms, descriptions et prix validés."),
+        "Préparez les photos, prix et descriptions de vos articles."
+    )
+    5 -> ServiceWorkspaceGuide(
+        "Structurer la présentation et la communication numérique de votre église ou association.",
+        listOf("Indiquez le nom officiel, la mission et les contacts.", "Présentez les activités, programmes et horaires.", "Fournissez le logo, les photos et les liens utiles.", "Validez les informations destinées au public."),
+        listOf("Présentation numérique de l'organisation.", "Supports ou contenus de communication convenus avec ADM."),
+        "Rassemblez les informations officielles et les contacts de l'organisation."
+    )
+    6 -> ServiceWorkspaceGuide(
+        "Préparer un dossier professionnel de présentation de votre projet entrepreneurial.",
+        listOf("Décrivez le projet, le problème traité et la solution proposée.", "Précisez les clients visés, les produits et les services.", "Fournissez les informations financières et administratives disponibles.", "Relisez les données et corrigez toute information inexacte."),
+        listOf("Dossier professionnel structuré et mis en forme.", "Synthèse du projet et éléments fournis par le porteur."),
+        "Préparez les informations du projet et les pièces déjà disponibles."
+    )
+    7 -> ServiceWorkspaceGuide(
+        "Préparer la présentation publicitaire de votre entreprise sur TECHNONKJJEAN.",
+        listOf("Indiquez le nom, le secteur et la localisation de l'entreprise.", "Rédigez un texte court présentant l'offre.", "Ajoutez un visuel et les coordonnées de contact.", "Vérifiez la publicité avant sa mise en ligne."),
+        listOf("Contenu publicitaire validé.", "Publication ou emplacement publicitaire selon les modalités confirmées par ADM."),
+        "Fournissez la présentation, le visuel et le contact professionnel."
+    )
+    8 -> ServiceWorkspaceGuide(
+        "Préparer votre fiche dans l'annuaire des professionnels et prestataires.",
+        listOf("Indiquez votre nom professionnel et votre spécialité.", "Décrivez vos compétences et les services proposés.", "Ajoutez vos contacts et votre zone d'intervention.", "Vérifiez les informations publiques avant publication."),
+        listOf("Fiche professionnelle structurée.", "Référencement dans l'annuaire après validation ADM."),
+        "Complétez votre identité professionnelle, vos services et vos coordonnées."
+    )
+    9 -> ServiceWorkspaceGuide(
+        "Créer une carte de visite numérique professionnelle.",
+        listOf("Confirmez votre nom, fonction et entreprise.", "Fournissez téléphone, e-mail et adresse professionnelle.", "Ajoutez logo, photo et liens à faire apparaître.", "Vérifiez l'exactitude de chaque coordonnée."),
+        listOf("Carte de visite numérique finalisée.", "Fichier ou lien de partage selon le format convenu."),
+        "Envoyez les coordonnées exactes et les éléments visuels."
+    )
+    10 -> ServiceWorkspaceGuide(
+        "Organiser votre demande de formation numérique pour professionnels.",
+        listOf("Précisez le sujet et les compétences à acquérir.", "Indiquez votre niveau actuel et vos objectifs.", "Proposez vos disponibilités et le mode de formation souhaité.", "Consultez le programme et les conditions confirmés par ADM."),
+        listOf("Programme ou plan de formation confirmé.", "Instructions d'accès aux contenus ou séances publiées par ADM."),
+        "Décrivez le sujet, votre niveau et le résultat attendu."
+    )
+    11 -> ServiceWorkspaceGuide(
+        "Préparer une annonce immobilière complète et vérifiable.",
+        listOf("Précisez le type de bien et sa localisation.", "Indiquez le prix, les caractéristiques et les conditions.", "Ajoutez des photos récentes et un contact autorisé.", "Vérifiez l'exactitude de l'annonce avant publication."),
+        listOf("Annonce immobilière mise en forme.", "Publication après vérification et validation ADM."),
+        "Rassemblez les caractéristiques, le prix et les photos du bien."
+    )
+    12 -> ServiceWorkspaceGuide(
+        "Organiser la communication d'une activité ou d'un événement évangélique.",
+        listOf("Indiquez l'église, le thème et l'objectif de l'activité.", "Précisez date, horaires, lieu et intervenants.", "Fournissez les textes, logos et visuels autorisés.", "Validez les annonces et le calendrier de communication."),
+        listOf("Plan de communication de l'activité.", "Supports d'annonce convenus et validés."),
+        "Transmettez le programme officiel et les informations de l'événement."
+    )
+    13 -> ServiceWorkspaceGuide(
+        "Suivre votre demande de diagnostic, maintenance ou assistance informatique.",
+        listOf("Indiquez l'appareil, sa marque et son modèle.", "Décrivez les symptômes et les messages d'erreur.", "Précisez les essais déjà effectués et joignez des photos utiles.", "Attendez le diagnostic et les consignes d'intervention d'ADM."),
+        listOf("Diagnostic ou compte rendu d'intervention.", "Consignes, résultat et éventuelles recommandations techniques."),
+        "Décrivez la panne et identifiez précisément l'appareil concerné."
+    )
+    14 -> ServiceWorkspaceGuide(
+        "Définir les besoins numériques de votre école ou centre de formation.",
+        listOf("Présentez l'établissement et ses coordonnées.", "Décrivez les besoins : communication, gestion ou information.", "Précisez les catégories d'utilisateurs concernés.", "Validez le périmètre et les modalités proposées par ADM."),
+        listOf("Proposition de solution numérique adaptée.", "Supports ou documents de prise en main convenus."),
+        "Présentez l'établissement et les difficultés à résoudre."
+    )
+    15 -> ServiceWorkspaceGuide(
+        "Préparer l'amélioration des photos de vos produits.",
+        listOf("Envoyez les photos originales en bonne résolution.", "Précisez le nom du produit et son usage commercial.", "Indiquez le fond, le style et le format souhaités.", "Vérifiez que le rendu respecte fidèlement le produit réel."),
+        listOf("Photos de produits retouchées selon les consignes validées.", "Fichiers finaux dans les formats convenus avec ADM."),
+        "Sélectionnez les photos originales et décrivez le rendu souhaité."
+    )
+    16 -> ServiceWorkspaceGuide(
+        "Organiser un accompagnement scolaire adapté au niveau de l'élève.",
+        listOf("Indiquez la classe, le niveau et la matière.", "Précisez les chapitres ou difficultés à travailler.", "Décrivez l'objectif : révision, devoir ou préparation d'examen.", "Convenez des horaires et du mode d'accompagnement avec ADM."),
+        listOf("Plan de soutien ou programme de séances.", "Exercices et ressources pédagogiques convenus."),
+        "Précisez la classe, la matière et les difficultés rencontrées."
+    )
+    17 -> ServiceWorkspaceGuide(
+        "Préparer la création d'un contenu audio ou vidéo.",
+        listOf("Décrivez le sujet, le public et l'objectif du contenu.", "Fournissez le script ou les idées principales.", "Indiquez la durée, la langue et le format souhaités.", "Joignez les logos, images, voix ou séquences autorisés."),
+        listOf("Contenu audio ou vidéo final dans le format convenu.", "Fichier prêt à être diffusé selon les spécifications validées."),
+        "Transmettez le sujet, le script et les médias disponibles."
+    )
+    18 -> ServiceWorkspaceGuide(
+        "Structurer un dossier de présentation ou de projet pour une association ou une ONG.",
+        listOf("Présentez l'organisation, sa mission et sa zone d'action.", "Décrivez le problème, les bénéficiaires et les objectifs du projet.", "Fournissez activités, calendrier, budget et partenaires connus.", "Ajoutez les documents administratifs disponibles et vérifiez les données."),
+        listOf("Dossier associatif ou de projet structuré.", "Synthèse et annexes fournies ou validées."),
+        "Rassemblez les informations du projet et les documents de l'organisation."
+    )
+    19 -> ServiceWorkspaceGuide(
+        "Préparer une formation pratique à l'utilisation d'une application numérique.",
+        listOf("Indiquez le nom de l'application et l'appareil utilisé.", "Décrivez les actions que vous souhaitez apprendre.", "Précisez votre niveau et les difficultés rencontrées.", "Suivez les instructions, exercices et supports publiés par ADM."),
+        listOf("Guide pratique ou support de formation.", "Explications et étapes d'utilisation convenues."),
+        "Indiquez l'application concernée et ce que vous voulez apprendre à faire."
+    )
+    else -> ServiceWorkspaceGuide(
+        "Préparer et suivre cette prestation avec l'administration ADM.",
+        listOf("Décrivez précisément votre besoin.", "Fournissez les informations et documents nécessaires.", "Consultez les instructions publiées par ADM.", "Validez les éléments avant la livraison."),
+        listOf("Livrables confirmés dans les instructions ADM."),
+        "Consultez les instructions ADM et complétez les informations manquantes."
+    )
 }
