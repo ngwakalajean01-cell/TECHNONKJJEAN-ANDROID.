@@ -22018,7 +22018,7 @@ private fun PrivateSecondaryPages(
                                 if (privatePhotoBitmap != null) {
                                     onPhotoDialogChange(true)
                                 } else {
-                                    privatePhotoPicker.launch("image/*")
+                                    onPickPhoto()
                                 }
                             },
                         contentAlignment = Alignment.Center
@@ -22092,7 +22092,7 @@ private fun PrivateSecondaryPages(
 
                     Button(
                         onClick = {
-                            privatePhotoPicker.launch("image/*")
+                            onPickPhoto()
                         },
                         enabled = !privatePhotoSending,
                         modifier = Modifier.fillMaxWidth(),
@@ -22409,7 +22409,7 @@ private fun PrivateSecondaryPages(
             playerState = privatePlayerState,
             onBack = { onNavigatePage("Discussions") },
             onRequestAudioPermission = {
-                privateAudioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                onRequestAudioPermission()
             }
         )
 
