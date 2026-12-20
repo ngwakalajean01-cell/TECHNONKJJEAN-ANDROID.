@@ -760,7 +760,17 @@ private fun TECHNONKJJEANFlowContent(
         }
     }
 
-    var selectedCategory by remember { mutableStateOf("Cours") }
+    var selectedCategory by remember {
+        mutableStateOf(
+            if (prefs.getBoolean("remember_last_menu", false)) {
+                prefs.getString("last_selected_menu", "Cours")?.takeIf {
+                    it in setOf("Cours", "Applications", "Annonces")
+                } ?: "Cours"
+            } else {
+                "Cours"
+            }
+        )
+    }
     var digitalToolsOpen by remember { mutableStateOf(false) }
     var practicalToolsOpen by remember { mutableStateOf(false) }
     var assistantOpen by remember { mutableStateOf(false) }
@@ -1177,6 +1187,9 @@ var selectedGuideFolder by remember { mutableStateOf("") }
                     selectedCategory = selectedCategory,
                     onCategorySelected = {
                         selectedCategory = it
+                        if (prefs.getBoolean("remember_last_menu", false)) {
+                            prefs.edit().putString("last_selected_menu", it).apply()
+                        }
                         page = 5
                     },
                     onTousLesServices = { tousLesServicesOpen = true },
