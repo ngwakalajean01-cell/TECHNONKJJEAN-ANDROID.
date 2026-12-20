@@ -2719,11 +2719,13 @@ private fun CategoryGridButton(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     assistant: Boolean = false,
+    photoUrl: String? = null,
     onClick: () -> Unit
 ) {
+    val isBibleTile = title.contains("BIBLE", ignoreCase = true)
     Button(
         onClick = onClick,
-        modifier = modifier.aspectRatio(1f),
+        modifier = if (isBibleTile) modifier.aspectRatio(1f) else modifier.padding(horizontal = 3.dp).aspectRatio(1f),
         contentPadding = PaddingValues(6.dp),
         shape = RoundedCornerShape(16.dp),
         colors = if (assistant) {
@@ -2732,14 +2734,27 @@ private fun CategoryGridButton(
             ButtonDefaults.buttonColors()
         }
     ) {
-        Text(
-            if (selected) "✓ " + title else title,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 4,
-            color = Color.White,
-            textAlign = TextAlign.Center
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            if (!isBibleTile && !photoUrl.isNullOrBlank()) {
+                MenuPresentationPhoto(
+                    url = photoUrl,
+                    description = title,
+                    modifier = Modifier.fillMaxWidth().height(58.dp)
+                )
+            }
+            Text(
+                if (selected) "✓ " + title else title,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 4,
+                color = Color.White,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
@@ -2776,28 +2791,28 @@ private fun CategoryPage(
             Spacer(Modifier.height(12.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                CategoryGridButton("🛍️ TOUS LES SERVICES", Modifier.weight(1f), onClick = onTousLesServices)
+                CategoryGridButton("🛍️ TOUS LES SERVICES", Modifier.weight(1f), photoUrl = "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=700&q=80", onClick = onTousLesServices)
                 CategoryGridButton("📖 BIBLE", Modifier.weight(1f), onClick = onBible)
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                CategoryGridButton("📚 Cours", Modifier.weight(1f), selectedCategory == "Cours", onClick = { onCategorySelected("Cours") })
-                CategoryGridButton("📱 Applications", Modifier.weight(1f), selectedCategory == "Applications", onClick = { onCategorySelected("Applications") })
+                CategoryGridButton("📚 Cours", Modifier.weight(1f), selectedCategory == "Cours", photoUrl = "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=700&q=80", onClick = { onCategorySelected("Cours") })
+                CategoryGridButton("📱 Applications", Modifier.weight(1f), selectedCategory == "Applications", photoUrl = "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9?auto=format&fit=crop&w=700&q=80", onClick = { onCategorySelected("Applications") })
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                CategoryGridButton("🔔 Annonces", Modifier.weight(1f), selectedCategory == "Annonces", onClick = { onCategorySelected("Annonces") })
-                CategoryGridButton("🧰 Outils numériques", Modifier.weight(1f), onClick = onDigitalTools)
+                CategoryGridButton("🔔 Annonces", Modifier.weight(1f), selectedCategory == "Annonces", photoUrl = "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=700&q=80", onClick = { onCategorySelected("Annonces") })
+                CategoryGridButton("🧰 Outils numériques", Modifier.weight(1f), photoUrl = "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=700&q=80", onClick = onDigitalTools)
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                CategoryGridButton("🛠️ Outils pratiques", Modifier.weight(1f), onClick = onPracticalTools)
-                CategoryGridButton("📝 TYPE DE LETTRES 🧾", Modifier.weight(1f), onClick = onLetters)
+                CategoryGridButton("🛠️ Outils pratiques", Modifier.weight(1f), photoUrl = "https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=700&q=80", onClick = onPracticalTools)
+                CategoryGridButton("📝 TYPE DE LETTRES 🧾", Modifier.weight(1f), photoUrl = "https://images.unsplash.com/photo-1455390582262-044cdea277a8?auto=format&fit=crop&w=700&q=80", onClick = onLetters)
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                CategoryGridButton("❄️♻️⚜️🔱 TROUVEZ ICI TOUT", Modifier.weight(1f), onClick = onTrouvezIciTout)
-                CategoryGridButton("🌐 NAVIGATION EN LIGNE", Modifier.weight(1f), onClick = onVoirPublications)
+                CategoryGridButton("❄️♻️⚜️🔱 TROUVEZ ICI TOUT", Modifier.weight(1f), photoUrl = "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=700&q=80", onClick = onTrouvezIciTout)
+                CategoryGridButton("🌐 NAVIGATION EN LIGNE", Modifier.weight(1f), photoUrl = "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=700&q=80", onClick = onVoirPublications)
             }
             Spacer(Modifier.height(8.dp))
             Text(
@@ -2816,8 +2831,8 @@ private fun CategoryPage(
             )
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                CategoryGridButton("⚙️ Paramètres", Modifier.weight(1f), onClick = onSettings)
-                CategoryGridButton("🎇 Assistant", Modifier.weight(1f), assistant = true, onClick = onAssistant)
+                CategoryGridButton("⚙️ Paramètres", Modifier.weight(1f), photoUrl = "https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=700&q=80", onClick = onSettings)
+                CategoryGridButton("🎇 Assistant", Modifier.weight(1f), assistant = true, photoUrl = "https://images.unsplash.com/photo-1535378620166-273708d44e4c?auto=format&fit=crop&w=700&q=80", onClick = onAssistant)
             }
             Spacer(Modifier.height(12.dp))
         }
