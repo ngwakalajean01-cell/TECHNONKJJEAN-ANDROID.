@@ -38,6 +38,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +53,8 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.io.File
+import java.io.FileOutputStream
 import java.math.BigDecimal
 import java.net.HttpURLConnection
 import java.net.URL
@@ -69,7 +74,11 @@ private data class ServiceRequestSummary(
     val requestTitle: String,
     val status: String,
     val paymentStatus: String,
-    val submittedAt: String
+    val submittedAt: String,
+    val requestDescription: String,
+    val adminNotes: String,
+    val publishedAt: String,
+    val files: List<String>
 )
 
 private data class ServiceMenuGroup(
@@ -82,46 +91,60 @@ private data class ServiceMenuGroup(
 )
 
 private val serviceMenuGroups = listOf(
-    ServiceMenuGroup("🎓", "Apprentissage et accompagnement des élèves", "Soutien scolaire et accompagnement pédagogique.", listOf("Soutien scolaire", "Accompagnement pédagogique", "Exercices et révisions", "Préparation aux examens", "Orientation scolaire"), setOf(16)), "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🏫", "Écoles, universités et vie étudiante", "Informations sur les établissements et la vie étudiante.", listOf("Informations sur les établissements", "Orientation universitaire", "Inscriptions et démarches", "Informations sur les formations", "Vie étudiante"), setOf(14)), "https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("💼", "Emploi, carrière et opportunités", "Emploi, stages et développement de carrière.", listOf("Offres d'emploi", "Recherche de stage", "Formation professionnelle", "Conseils pour les CV", "Opportunités de carrière"), setOf(8)), "https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("📅", "Gestion personnelle et organisation", "Organisation des activités et gestion du temps.", listOf("Organisation des activités", "Gestion des tâches", "Planification", "Gestion du temps", "Suivi des objectifs"), emptySet()), "https://images.unsplash.com/photo-1506784983877-45594efa4cbe?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("💻", "Informatique, numérique et technologies", "Assistance, maintenance et solutions numériques.", listOf("Assistance informatique", "Formation numérique", "Maintenance et dépannage", "Conseils technologiques", "Services informatiques"), setOf(2, 10, 13, 15, 19)), "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🌱", "Agriculture et environnement", "Informations agricoles et protection de l'environnement.", listOf("Informations agricoles", "Accompagnement des activités agricoles", "Techniques de production", "Protection de l'environnement", "Sensibilisation écologique"), emptySet()), "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🏥", "Santé et éducation sanitaire", "Prévention et éducation à la santé.", listOf("Sensibilisation sanitaire", "Informations de prévention", "Éducation à la santé", "Conseils d'hygiène", "Orientation vers les ressources sanitaires"), emptySet()), "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🎭", "Culture et patrimoine", "Culture, patrimoine et création de contenus.", listOf("Culture générale", "Découverte du patrimoine", "Activités culturelles", "Informations historiques", "Promotion des talents"), setOf(17)), "https://images.unsplash.com/photo-1518998053901-5348d3961a04?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🚗", "Transport et automobile", "Informations sur les transports et les véhicules.", listOf("Informations sur les transports", "Services automobiles", "Conseils d'entretien", "Informations sur les véhicules", "Orientation vers les services concernés"), emptySet()), "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🏢", "Entrepreneuriat, commerce et gestion", "Accompagnement des activités commerciales et entrepreneuriales.", listOf("Création d'entreprise", "Gestion commerciale", "Conseils aux entrepreneurs", "Gestion des activités", "Développement des affaires"), setOf(4, 6, 11)), "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🤝", "Communauté, collaboration et événements", "Services pour les communautés et les organisations.", listOf("Activités communautaires", "Collaboration", "Organisation d'événements", "Informations sur les rencontres", "Opportunités de participation"), setOf(5, 12)), "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("📄", "Documents et outils numériques avancés", "Création et gestion de documents numériques.", listOf("Création de documents", "Traitement de documents", "Gestion de fichiers", "Outils numériques", "Assistance documentaire"), setOf(1, 3, 9)), "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🏛️", "Établissements, événements et administration", "Informations et accompagnement administratif.", listOf("Informations administratives", "Établissements et organismes", "Événements", "Formalités et démarches", "Informations institutionnelles"), setOf(18)), "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🛡️", "Confiance, sécurité et protection", "Bonnes pratiques et protection numérique.", listOf("Conseils de sécurité numérique", "Protection des données", "Protection des comptes", "Bonnes pratiques numériques", "Prévention des risques"), emptySet()), "https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🌟", "Services professionnels et opportunités commerciales", "Prestations professionnelles et opportunités commerciales.", listOf("Prestations professionnelles", "Services spécialisés", "Opportunités commerciales", "Collaboration professionnelle", "Mise en relation"), setOf(7), "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1000&q=80"),
+    ServiceMenuGroup("🎓", "Apprentissage et accompagnement des élèves", "Tutorat, soutien scolaire et accompagnement pédagogique.", listOf("Tutorat", "Exercices et révisions", "Préparation aux examens"), setOf(16), "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=1000&q=80"),
+    ServiceMenuGroup("🏫", "Écoles et centres de formation", "Solutions numériques destinées aux établissements scolaires et centres de formation.", listOf("Services numériques scolaires", "Gestion et communication des établissements"), setOf(14), "https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1000&q=80"),
+    ServiceMenuGroup("💻", "Informatique et technologies", "Création de sites Web, maintenance informatique et formations aux applications.", listOf("Création de sites Web", "Maintenance informatique", "Formation aux applications"), setOf(2, 10, 13, 19), "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1000&q=80"),
+    ServiceMenuGroup("🌐", "Entrepreneuriat, commerce et publicité", "Outils de visibilité commerciale, catalogues et accompagnement des entrepreneurs.", listOf("Catalogues WhatsApp Business", "Dossiers professionnels", "Publicité des entreprises", "Photos de produits avec IA"), setOf(4, 6, 7, 15), "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1000&q=80"),
+    ServiceMenuGroup("🤝", "Églises, associations et ONG", "Services numériques, communication et préparation de dossiers pour les organisations.", listOf("Services numériques pour églises", "Communication évangélique", "Dossiers pour associations et ONG"), setOf(5, 12, 18), "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1000&q=80"),
+    ServiceMenuGroup("🎨", "Création graphique et identité professionnelle", "Affiches publicitaires, logos et cartes de visite numériques.", listOf("Affiches publicitaires", "Logos et identités visuelles", "Cartes de visite numériques"), setOf(1, 3, 9), "https://images.unsplash.com/photo-1455390582262-044cdea277a8?auto=format&fit=crop&w=1000&q=80"),
+    ServiceMenuGroup("🏘️", "Immobilier et logement", "Publication et consultation d'annonces immobilières.", listOf("Annonces immobilières"), setOf(11), "https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=1000&q=80"),
+    ServiceMenuGroup("🎬", "Médias, audio et vidéo", "Création de contenus audio et vidéo.", listOf("Création de contenus audio", "Création de contenus vidéo"), setOf(17), "https://images.unsplash.com/photo-1492619375914-88005aa9e8fb?auto=format&fit=crop&w=1000&q=80"),
+    ServiceMenuGroup("👥", "Professionnels et prestataires", "Annuaire et visibilité des professionnels et prestataires.", listOf("Annuaire des professionnels", "Référencement des prestataires"), setOf(8), "https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1000&q=80")
 )
 
 @Composable
-private fun ServicePhoto(url: String, description: String) {
+internal fun MenuPresentationPhoto(
+    url: String,
+    description: String,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
     var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
-    var failed by remember(url) { mutableStateOf(false) }
 
     LaunchedEffect(url) {
         bitmap = withContext(Dispatchers.IO) {
             runCatching {
-                val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 10000
-                    readTimeout = 15000
-                    requestMethod = "GET"
-                    setRequestProperty("User-Agent", "TECHNONKJJEAN-Android")
-                }
-                try {
-                    if (connection.responseCode !in 200..299) null
-                    else connection.inputStream.use { BitmapFactory.decodeStream(it) }
-                } finally {
-                    connection.disconnect()
+                val directory = File(context.filesDir, "menu_photos").apply { mkdirs() }
+                val cacheFile = File(directory, "${url.hashCode().toUInt().toString(16)}.jpg")
+                val cached = if (cacheFile.exists()) BitmapFactory.decodeFile(cacheFile.absolutePath) else null
+                if (cached != null) {
+                    cached
+                } else {
+                    val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 10000
+                        readTimeout = 15000
+                        requestMethod = "GET"
+                        setRequestProperty("User-Agent", "TECHNONKJJEAN-Android")
+                    }
+                    try {
+                        if (connection.responseCode !in 200..299) null
+                        else {
+                            val downloaded = connection.inputStream.use { BitmapFactory.decodeStream(it) }
+                            if (downloaded != null) {
+                                runCatching {
+                                    FileOutputStream(cacheFile).use {
+                                        downloaded.compress(Bitmap.CompressFormat.JPEG, 82, it)
+                                    }
+                                }
+                            }
+                            downloaded
+                        }
+                    } finally {
+                        connection.disconnect()
+                    }
                 }
             }.getOrNull()
         }
-        failed = bitmap == null
     }
 
     val image = bitmap
@@ -130,22 +153,27 @@ private fun ServicePhoto(url: String, description: String) {
             bitmap = image.asImageBitmap(),
             contentDescription = description,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(12.dp))
+            modifier = modifier.clip(RoundedCornerShape(12.dp))
         )
     } else {
         androidx.compose.foundation.layout.Box(
-            modifier = Modifier.fillMaxWidth().height(150.dp)
+            modifier = modifier
                 .clip(RoundedCornerShape(12.dp))
                 .background(Color(0xFFE8EEF7)),
             contentAlignment = Alignment.Center
         ) {
-            if (failed) {
-                Text("Photo momentanément indisponible", color = Color(0xFF52647A))
-            } else {
-                CircularProgressIndicator()
-            }
+            CircularProgressIndicator(strokeWidth = 2.dp)
         }
     }
+}
+
+@Composable
+private fun ServicePhoto(url: String, description: String) {
+    MenuPresentationPhoto(
+        url = url,
+        description = description,
+        modifier = Modifier.fillMaxWidth().height(150.dp)
+    )
 }
 
 private fun servicePhotoForNumber(number: Int): String =
@@ -166,6 +194,7 @@ internal fun TousLesServicesPage(
     var errorMessage by remember { mutableStateOf("") }
     var selectedGroup by remember { mutableStateOf<ServiceMenuGroup?>(null) }
     var selectedService by remember { mutableStateOf<ServiceCatalogItem?>(null) }
+    var selectedRequest by remember { mutableStateOf<ServiceRequestSummary?>(null) } }
     var requestDescription by remember { mutableStateOf("") }
     var submitting by remember { mutableStateOf(false) }
     var resultMessage by remember { mutableStateOf("") }
@@ -184,6 +213,9 @@ internal fun TousLesServicesPage(
 
         try {
             requests = fetchClientServiceRequests(prefs.getString("SESSION_TOKEN", "").orEmpty())
+            selectedRequest?.let { previous ->
+                selectedRequest = requests.firstOrNull { it.id == previous.id }
+            }
         } catch (error: Exception) {
             val requestError = error.message ?: "Impossible de charger l'historique des demandes."
             errorMessage = if (catalogError.isBlank()) {
@@ -234,6 +266,62 @@ internal fun TousLesServicesPage(
         if (loading) {
             CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
             Text("Chargement des services…", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        } else if (selectedRequest != null) {
+            val request = selectedRequest!!
+            val serviceReleased = request.status.lowercase() in setOf("approved", "published") &&
+                request.paymentStatus.lowercase() in setOf("confirmed", "not_required")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { selectedRequest = null }) { Text("← Mes demandes") }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { scope.launch { reload() } }) { Text("Actualiser") }
+            }
+            LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item {
+                    Text(request.serviceTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(request.requestTitle, fontWeight = FontWeight.SemiBold)
+                    Text("État de la demande : ${serviceStatusLabel(request.status)}")
+                    Text("État du paiement : ${paymentStatusLabel(request.paymentStatus)}")
+                    if (request.submittedAt.isNotBlank()) Text("Envoyée le : ${request.submittedAt}", style = MaterialTheme.typography.bodySmall)
+                }
+                item {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text("MON DOSSIER", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                            Text(request.requestDescription.ifBlank { "Aucune précision supplémentaire n’a été ajoutée à la demande." })
+                        }
+                    }
+                }
+                item {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text("INSTRUCTIONS DE L’ADM", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                            Text(request.adminNotes.ifBlank { "Aucune instruction de l’administration n’a encore été publiée." })
+                        }
+                    }
+                }
+                if (request.files.isNotEmpty()) {
+                    item {
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("DOCUMENTS ASSOCIÉS", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                                request.files.forEach { fileName -> Text("• $fileName") }
+                            }
+                        }
+                    }
+                }
+                item {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text(if (serviceReleased) "ESPACE DE SERVICE OUVERT" else "SUIVI DU SERVICE", fontWeight = FontWeight.Bold, color = if (serviceReleased) Color(0xFF2E7D32) else Color(0xFF1565C0))
+                            Text(
+                                if (serviceReleased) "Votre demande a été validée par ADM et les conditions de paiement sont satisfaites. Consultez les instructions et les documents publiés ci-dessus pour poursuivre ce service."
+                                else "L’espace de travail sera ouvert après validation de la demande par ADM et, lorsque le service est payant, après confirmation du paiement."
+                            )
+                            if (request.publishedAt.isNotBlank()) Text("Publication : ${request.publishedAt}", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
         } else if (selectedGroup == null) {
             if (errorMessage.isNotBlank()) {
                 Text(errorMessage, color = MaterialTheme.colorScheme.error)
@@ -244,7 +332,7 @@ internal fun TousLesServicesPage(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
-                items(serviceMenuGroups) { group ->
+                items(serviceMenuGroups.filter { group -> services.any { it.number in group.serviceNumbers } }) { group ->
                     val count = services.count { it.number in group.serviceNumbers }
                     Card(
                         modifier = Modifier.fillMaxWidth().clickable { selectedGroup = group },
@@ -277,12 +365,13 @@ internal fun TousLesServicesPage(
                         Text("Aucune demande enregistrée pour le moment.", style = MaterialTheme.typography.bodySmall)
                     } else {
                         requests.forEach { request ->
-                            Card(modifier = Modifier.fillMaxWidth().padding(top = 7.dp)) {
+                            Card(modifier = Modifier.fillMaxWidth().padding(top = 7.dp).clickable { selectedRequest = request }) {
                                 Column(Modifier.padding(12.dp)) {
                                     Text(request.serviceTitle, fontWeight = FontWeight.Bold)
                                     Text(request.requestTitle)
                                     Text("Demande : ${serviceStatusLabel(request.status)}")
                                     Text("Paiement : ${paymentStatusLabel(request.paymentStatus)}")
+                                    Text("Toucher pour consulter votre dossier et les instructions ADM  ›", style = MaterialTheme.typography.labelSmall, color = Color(0xFF1565C0))
                                     if (request.submittedAt.isNotBlank()) {
                                         Text(request.submittedAt, style = MaterialTheme.typography.labelSmall)
                                     }
@@ -309,22 +398,7 @@ internal fun TousLesServicesPage(
             }
             Spacer(Modifier.height(8.dp))
             if (groupServices.isEmpty()) {
-                Text("Les éléments de présentation de cette catégorie sont disponibles ci-dessous. Les prestations payantes apparaîtront après publication par ADM.")
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    items(group.features) { feature ->
-                        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
-                            Column(Modifier.padding(12.dp)) {
-                                ServicePhoto(group.photoUrl, feature)
-                                Spacer(Modifier.height(8.dp))
-                                Text(feature, fontWeight = FontWeight.Bold)
-                                Text("Information et orientation — prestation à publier par ADM si une demande ou un paiement est nécessaire.", style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
-                }
+                Text("Aucun service n’est actuellement publié dans cette catégorie. Revenez plus tard.")
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
@@ -460,7 +534,7 @@ internal fun TousLesServicesPage(
                         }
                     }
                 ) {
-                    Text(if (submitting) "Transmission…" else if (service.price > BigDecimal.ZERO) "PAYER ICI" else "ENVOYER LA DEMANDE")
+                    Text(if (submitting) "Transmission…" else if (service.price > BigDecimal.ZERO) "ENVOYER LA DEMANDE DE PAIEMENT" else "ENVOYER LA DEMANDE")
                 }
             },
             dismissButton = {
@@ -486,6 +560,32 @@ internal fun TousLesServicesPage(
                 TextButton(onClick = { resultMessage = ""; resultDetails = "" }) { Text("Fermer") }
             }
         )
+    }
+}
+
+private fun serviceDescriptionForNumber(number: Int, publishedDescription: String): String {
+    if (publishedDescription.trim().length >= 25) return publishedDescription.trim()
+    return when (number) {
+        1 -> "Conception d’une affiche publicitaire adaptée à votre activité, avec les informations et visuels que vous fournissez."
+        2 -> "Création d’un site Web de présentation pour une petite entreprise, avec organisation des pages et des informations commerciales."
+        3 -> "Conception d’un logo et d’une identité visuelle cohérente pour votre activité ou votre organisation."
+        4 -> "Création et organisation d’un catalogue de produits ou services dans WhatsApp Business."
+        5 -> "Accompagnement numérique des églises et associations pour présenter leurs activités et communiquer avec leur communauté."
+        6 -> "Préparation et mise en forme d’un dossier professionnel pour présenter votre projet d’entreprise."
+        7 -> "Présentation publicitaire d’une entreprise dans l’espace prévu à cet effet sur TECHNONKJJEAN."
+        8 -> "Référencement d’un professionnel ou prestataire afin de faciliter la présentation de ses compétences et services."
+        9 -> "Création d’une carte de visite numérique contenant vos coordonnées et informations professionnelles."
+        10 -> "Demande d’accès à une formation numérique destinée aux professionnels. Le programme et le tarif sont confirmés par ADM."
+        11 -> "Publication ou consultation d’une annonce immobilière avec les informations essentielles du bien."
+        12 -> "Accompagnement pour organiser et présenter la communication d’une activité évangélique."
+        13 -> "Demande de diagnostic, de maintenance ou d’assistance informatique."
+        14 -> "Accompagnement numérique pour les écoles et centres de formation."
+        15 -> "Amélioration et valorisation des photos de produits à l’aide d’outils d’intelligence artificielle."
+        16 -> "Demande de tutorat et de soutien scolaire adapté à la matière et au niveau de l’élève."
+        17 -> "Création ou préparation de contenus audio et vidéo selon votre besoin."
+        18 -> "Préparation et mise en forme d’un dossier destiné à une association ou une ONG."
+        19 -> "Formation et explication pratique de l’utilisation d’applications numériques."
+        else -> "Consultez les conditions de ce service et transmettez votre demande à ADM."
     }
 }
 
@@ -540,7 +640,7 @@ private suspend fun fetchPublishedServiceCatalog(): List<ServiceCatalogItem> =
                         ServiceCatalogItem(
                             number = item.optInt("service_number"),
                             title = item.optString("service_title"),
-                            description = item.optString("description"),
+                            description = serviceDescriptionForNumber(item.optInt("service_number"), item.optString("description")),
                             price = runCatching { BigDecimal(item.optString("price", "0")) }.getOrDefault(BigDecimal.ZERO),
                             currency = item.optString("currency", "FC").ifBlank { "FC" },
                             photoUrl = servicePhotoForNumber(item.optInt("service_number"))
@@ -597,7 +697,13 @@ private suspend fun fetchClientServiceRequests(sessionToken: String): List<Servi
                     requestTitle = item.optString("request_title"),
                     status = item.optString("status"),
                     paymentStatus = item.optString("payment_status"),
-                    submittedAt = item.optString("submitted_at")
+                    submittedAt = item.optString("submitted_at"),
+                    requestDescription = item.optString("request_description"),
+                    adminNotes = item.optString("admin_notes"),
+                    publishedAt = item.optString("published_at"),
+                    files = item.optJSONArray("files")?.let { files ->
+                        buildList { for (index in 0 until files.length()) add(files.optJSONObject(index)?.optString("file_name").orEmpty()).filter { it.isNotBlank() } }
+                    } ?: emptyList()
                 )
             )
         }
