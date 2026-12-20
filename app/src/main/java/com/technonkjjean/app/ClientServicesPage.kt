@@ -308,6 +308,17 @@ internal fun TousLesServicesPage(
                             try {
                                 val session = prefs.getString("SESSION_TOKEN", "").orEmpty()
                                 if (session.isBlank()) throw IOException("Reconnectez-vous pour envoyer une demande.")
+                                val existingPending = requests.firstOrNull {
+                                    it.serviceTitle.equals(service.title, ignoreCase = true) &&
+                                        (it.paymentStatus == "pending" ||
+                                            it.status in setOf("pending", "under_review", "correction_requested"))
+                                }
+                                if (existingPending != null) {
+                                    resultMessage = "Vous avez déjà une demande en cours pour ce service."
+                                    resultDetails = "Consultez la rubrique « Mes demandes » pour suivre sa validation par ADM."
+                                    selectedService = null
+                                    return@launch
+                                }
                                 val rpc = if (service.price > BigDecimal.ZERO) {
                                     callClientServiceRpc(
                                         "create_paid_service_request",
