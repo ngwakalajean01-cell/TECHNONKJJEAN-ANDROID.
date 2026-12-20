@@ -29493,6 +29493,8 @@ private fun SettingsPage(
     val scope = rememberCoroutineScope()
     val sessionToken = prefs.getString("SESSION_TOKEN", "") ?: ""
     var editedProfilePhoto by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var editedFullName by remember(fullName) { mutableStateOf(fullName) }
+    var editedPhone by remember(phone) { mutableStateOf(phone) }
 
     var feedbackPhoto by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
 
@@ -29773,9 +29775,90 @@ private fun SettingsPage(
             }
 
             Spacer(Modifier.height(12.dp))
-            Text("Nom complet : $fullName", color = Dark)
+            Text(
+                "Informations personnelles",
+                fontWeight = FontWeight.Bold,
+                color = Blue
+            )
+            OutlinedTextField(
+                value = editedFullName,
+                onValueChange = { editedFullName = it },
+                label = { Text("Nom complet") },
+                singleLine = true,
+                enabled = !sending,
+                modifier = Modifier.fillMaxWidth()
+            )
             Spacer(Modifier.height(8.dp))
-            Text("Numéro de téléphone : $phone", color = Dark)
+            OutlinedTextField(
+                value = editedPhone,
+                onValueChange = { editedPhone = it.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' } },
+                label = { Text("Numéro de téléphone") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                singleLine = true,
+                enabled = !sending,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(
+                onClick = {
+                    val cleanName = editedFullName.trim().replace(Regex("\\s+"), " ")
+                    val cleanPhone = editedPhone.filter { it.isDigit() }
+                    when {
+                        sessionToken.isBlank() -> message = "Session absente. Reconnectez-vous."
+                        cleanName.length < 3 -> message = "Saisissez un nom complet d'au moins 3 caractères."
+                        cleanPhone.length !in 9..15 -> message = "Le numéro doit contenir entre 9 et 15 chiffres."
+                        else -> scope.launch {
+                            sending = true
+                            message = ""
+                            try {
+                                val payload = JSONObject()
+                                    .put("action", "update_profile")
+                                    .put("full_name", cleanName)
+                                    .put("phone", cleanPhone)
+                                val response = httpClient.post(
+                                    "${BuildConfig.SUPABASE_URL.trimEnd('/')}/functions/v1/client-settings"
+                                ) {
+                                    headers {
+                                        append("apikey", BuildConfig.SUPABASE_KEY)
+                                        append("Authorization", "Bearer $sessionToken")
+                                    }
+                                    contentType(ContentType.Application.Json)
+                                    setBody(payload.toString())
+                                }
+                                val result = JSONObject(response.body<String>())
+                                if (response.status.value in 200..299 && result.optBoolean("success", false)) {
+                                    prefs.edit()
+                                        .putString(FULL_NAME, cleanName)
+                                        .putString(PHONE, cleanPhone)
+                                        .apply()
+                                    editedFullName = cleanName
+                                    editedPhone = cleanPhone
+                                    message = result.optString(
+                                        "message",
+                                        "Votre nom et votre numéro ont été mis à jour."
+                                    )
+                                } else {
+                                    message = result.optString(
+                                        "message",
+                                        "La mise à jour du profil a échoué. Réessayez."
+                                    )
+                                }
+                            } catch (_: Exception) {
+                                message = "Impossible de contacter le serveur. Vérifiez la connexion et réessayez."
+                            } finally {
+                                sending = false
+                            }
+                        }
+                    }
+                },
+                enabled = !sending,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (sending) "Enregistrement…" else "Enregistrer les modifications")
+            }
+            if (message.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(message, color = if (message.contains("succès", true) || message.contains("mis à jour", true)) Green else Red)
+            }
             Spacer(Modifier.height(20.dp))
             Text(
                 "Modifier le mot de passe",
