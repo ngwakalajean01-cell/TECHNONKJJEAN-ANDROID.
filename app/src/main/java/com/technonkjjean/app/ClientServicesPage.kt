@@ -110,6 +110,7 @@ internal fun MenuPresentationPhoto(
 ) {
     val context = LocalContext.current
     var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
+    var failed by remember(url) { mutableStateOf(false) }
 
     LaunchedEffect(url) {
         bitmap = withContext(Dispatchers.IO) {
@@ -145,6 +146,7 @@ internal fun MenuPresentationPhoto(
                 }
             }.getOrNull()
         }
+        failed = bitmap == null
     }
 
     val image = bitmap
@@ -162,7 +164,11 @@ internal fun MenuPresentationPhoto(
                 .background(Color(0xFFE8EEF7)),
             contentAlignment = Alignment.Center
         ) {
-            CircularProgressIndicator(strokeWidth = 2.dp)
+            if (failed) {
+                Text("Photo indisponible", color = Color(0xFF52647A), style = MaterialTheme.typography.labelSmall)
+            } else {
+                CircularProgressIndicator(strokeWidth = 2.dp)
+            }
         }
     }
 }
