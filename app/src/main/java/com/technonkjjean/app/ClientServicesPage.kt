@@ -194,7 +194,7 @@ internal fun TousLesServicesPage(
     var errorMessage by remember { mutableStateOf("") }
     var selectedGroup by remember { mutableStateOf<ServiceMenuGroup?>(null) }
     var selectedService by remember { mutableStateOf<ServiceCatalogItem?>(null) }
-    var selectedRequest by remember { mutableStateOf<ServiceRequestSummary?>(null) } }
+    var selectedRequest by remember { mutableStateOf<ServiceRequestSummary?>(null) }
     var requestDescription by remember { mutableStateOf("") }
     var submitting by remember { mutableStateOf(false) }
     var resultMessage by remember { mutableStateOf("") }
