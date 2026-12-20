@@ -790,6 +790,14 @@ private fun TECHNONKJJEANFlowContent(
     LaunchedEffect(pendingMenuNotification, page) {
         if (pendingMenuNotification != null && prefs.getBoolean(CONNECTED, false)) {
             page = 4
+            settingsOpen = false
+            digitalToolsOpen = false
+            practicalToolsOpen = false
+            assistantOpen = false
+            trouvezIciToutOpen = false
+            voirPublicationsOpen = false
+            tousLesServicesOpen = false
+            bibleOpen = false
             menuNotificationMessage = pendingMenuNotification.body.ifBlank {
                 pendingMenuNotification.title
             }
