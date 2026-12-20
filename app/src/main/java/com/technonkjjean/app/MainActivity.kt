@@ -29601,6 +29601,7 @@ private fun SettingsPage(
                 "contacts" -> "Contacts directs"
                 "suggestion" -> "Proposer une amélioration"
                 "report" -> "Signaler un problème"
+                "update" -> "Mettre à jour l’application"
                 else -> "Page d’aide"
             },
             fontSize = 25.sp,
@@ -29629,7 +29630,8 @@ private fun SettingsPage(
                 "contacts" to "📞 Contacts directs",
                 "suggestion" to "💡 Proposer une amélioration",
                 "report" to "🚩 Signaler un problème",
-                "help" to "❓ Page d’aide"
+                "help" to "❓ Page d’aide",
+                "update" to "⬇️ Mettre à jour l’application"
             ).forEach { (page, label) ->
                 Button(
                     onClick = {
@@ -30063,6 +30065,10 @@ private fun SettingsPage(
                     ) Green else Red
                 )
             }
+        }
+
+        if (currentPage == "update") {
+            GitHubAppUpdaterPage()
         }
 
         if (currentPage == "help") {
