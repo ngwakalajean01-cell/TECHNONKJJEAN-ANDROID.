@@ -72,11 +72,25 @@ internal fun GitHubAppUpdaterPage() {
                     }
                 }
                 val asset = apk ?: throw IllegalStateException("Le fichier $UPDATE_APK_NAME est absent de la dernière publication GitHub.")
-                val digest = asset.optString("digest")
-                if (!digest.startsWith("sha256:")) {
+                var digest = asset.optString("digest").removePrefix("sha256:")
+                if (digest.isBlank()) {
+                    var checksumUrl = ""
+                    for (i in 0 until assets.length()) {
+                        val candidate = assets.optJSONObject(i) ?: continue
+                        if (candidate.optString("name") == "$UPDATE_APK_NAME.sha256") {
+                            checksumUrl = candidate.optString("browser_download_url")
+                            break
+                        }
+                    }
+                    if (checksumUrl.isNotBlank()) {
+                        digest = URL(checksumUrl).openStream().bufferedReader().use { it.readText() }
+                            .trim().substringBefore(Regex("\\s")).trim()
+                    }
+                }
+                if (!digest.matches(Regex("[a-fA-F0-9]{64}"))) {
                     throw IllegalStateException("La publication ne fournit pas d’empreinte SHA-256 vérifiable.")
                 }
-                Triple(root.optString("tag_name"), asset.optString("browser_download_url"), digest.removePrefix("sha256:"))
+                Triple(root.optString("tag_name"), asset.optString("browser_download_url"), digest)
             } finally {
                 connection.disconnect()
             }
