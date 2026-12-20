@@ -123,10 +123,14 @@ internal fun BiblePage(
         message = ""
         try {
             val cached = bibleCacheFile(context, book)
-            html = if (cached.exists()) {
-                withContext(Dispatchers.IO) { cached.readText(Charsets.UTF_8) }
-            } else {
+            html = try {
                 fetchAndCacheBibleBook(context, book)
+            } catch (networkError: Exception) {
+                if (cached.exists()) {
+                    withContext(Dispatchers.IO) { cached.readText(Charsets.UTF_8) }
+                } else {
+                    throw networkError
+                }
             }
             chapter = if (prefs.getString(BIBLE_LAST_BOOK, "") == book.name) {
                 prefs.getInt(BIBLE_LAST_CHAPTER, 1).coerceIn(1, book.chapters)
