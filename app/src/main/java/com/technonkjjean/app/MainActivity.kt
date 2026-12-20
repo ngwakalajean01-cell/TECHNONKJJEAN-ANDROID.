@@ -2723,7 +2723,8 @@ private fun CategoryGridButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.height(82.dp),
+        modifier = modifier.aspectRatio(1f),
+        contentPadding = PaddingValues(6.dp),
         shape = RoundedCornerShape(16.dp),
         colors = if (assistant) {
             ButtonDefaults.buttonColors(containerColor = Color(0xFF8E24AA))
@@ -2735,6 +2736,7 @@ private fun CategoryGridButton(
             if (selected) "✓ " + title else title,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
+            maxLines = 4,
             color = Color.White,
             textAlign = TextAlign.Center
         )
