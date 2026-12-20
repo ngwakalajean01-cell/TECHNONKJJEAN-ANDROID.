@@ -468,6 +468,15 @@ data class PrivateAccessRequestNotification(
     val senderName: String
 )
 
+data class MenuNotification(
+    val menuKey: String,
+    val title: String,
+    val body: String,
+    val route: String,
+    val entityId: String,
+    val eventId: String
+)
+
 class MainActivity : ComponentActivity() {
 
     var pendingPrivateMessageNotification by
@@ -476,6 +485,20 @@ class MainActivity : ComponentActivity() {
     
     var pendingPrivateAccessRequestNotification by
         mutableStateOf<PrivateAccessRequestNotification?>(null)
+    private fun handleMenuNotificationIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra("menu_notification_open", false) != true) return
+        val menuKey = intent.getStringExtra("menu_key")?.takeIf { it.isNotBlank() } ?: return
+        if (menuKey !in setOf("services", "bible")) return
+        pendingMenuNotification = MenuNotification(
+            menuKey = menuKey,
+            title = intent.getStringExtra("notification_title").orEmpty(),
+            body = intent.getStringExtra("notification_body").orEmpty(),
+            route = intent.getStringExtra("notification_route").orEmpty(),
+            entityId = intent.getStringExtra("notification_entity_id").orEmpty(),
+            eventId = intent.getStringExtra("notification_event_id").orEmpty()
+        )
+    }
+
 private fun handlePrivateMessageIntent(intent: Intent?) {
         if (intent?.getBooleanExtra("private_message_open", false) != true) return
 
@@ -511,12 +534,14 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
         setIntent(intent)
         handlePrivateMessageIntent(intent)
         handlePrivateAccessRequestIntent(intent)
+        handleMenuNotificationIntent(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handlePrivateMessageIntent(intent)
         handlePrivateAccessRequestIntent(intent)
+        handleMenuNotificationIntent(intent)
 
         // Protection : les captures d'écran sont refusées dans l'application.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -732,18 +757,30 @@ private fun TECHNONKJJEANFlowContent(
         }
     }
 
-    var selectedCategory by remember { mutableStateOf("Cours") }
+    var selectedCategory by remember {
+        mutableStateOf(
+            if (prefs.getBoolean("remember_last_menu", false)) {
+                prefs.getString("last_selected_menu", "Cours")?.takeIf {
+                    it in setOf("Cours", "Applications", "Annonces")
+                } ?: "Cours"
+            } else "Cours"
+        )
+    }
     var digitalToolsOpen by remember { mutableStateOf(false) }
     var practicalToolsOpen by remember { mutableStateOf(false) }
     var assistantOpen by remember { mutableStateOf(false) }
     var lettersOpen by remember { mutableStateOf(false) }
     var trouvezIciToutOpen by remember { mutableStateOf(false) }
+    var tousLesServicesOpen by remember { mutableStateOf(false) }
+    var bibleOpen by remember { mutableStateOf(false) }
+    var menuNotificationMessage by remember { mutableStateOf("") }
     var voirPublicationsOpen by remember { mutableStateOf(false) }
     val pendingPrivateMessageNotification =
         activity.pendingPrivateMessageNotification
 
     val pendingPrivateAccessRequestNotification =
         activity.pendingPrivateAccessRequestNotification
+    val pendingMenuNotification = activity.pendingMenuNotification
     LaunchedEffect(pendingPrivateMessageNotification, page) {
         if (
             pendingPrivateMessageNotification != null &&
@@ -761,9 +798,30 @@ private fun TECHNONKJJEANFlowContent(
         }
     }
     var settingsOpen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(pendingMenuNotification, page) {
+        if (pendingMenuNotification != null && prefs.getBoolean(CONNECTED, false)) {
+            page = 4
+            settingsOpen = false
+            digitalToolsOpen = false
+            practicalToolsOpen = false
+            assistantOpen = false
+            trouvezIciToutOpen = false
+            voirPublicationsOpen = false
+            tousLesServicesOpen = false
+            bibleOpen = false
+            menuNotificationMessage = pendingMenuNotification.body.ifBlank {
+                pendingMenuNotification.title
+            }
+            if (pendingMenuNotification.menuKey == "bible") bibleOpen = true
+            else tousLesServicesOpen = true
+            activity.pendingMenuNotification = null
+        }
+    }
+
     val settingsContext = LocalContext.current
-    val settingsFullName = prefs.getString(FULL_NAME, "") ?: ""
-    val settingsPhone = prefs.getString(PHONE, "") ?: ""
+    var settingsFullName by remember { mutableStateOf(prefs.getString(FULL_NAME, "") ?: "") }
+    var settingsPhone by remember { mutableStateOf(prefs.getString(PHONE, "") ?: "") }
     var settingsProfilePhotoBitmap by remember {
         mutableStateOf<android.graphics.Bitmap?>(null)
     }
@@ -1060,7 +1118,25 @@ var selectedGuideFolder by remember { mutableStateOf("") }
                     prefs = prefs,
                     profilePhotoBitmap = settingsProfilePhotoBitmap,
                     onProfilePhotoChanged = { settingsProfilePhotoBitmap = it },
+                    onProfileInfoChanged = { name, phone ->
+                        settingsFullName = name
+                        settingsPhone = phone
+                    },
                     onBack = { settingsOpen = false }
+                )
+            } else if (tousLesServicesOpen) {
+                TousLesServicesPage(
+                    prefs = prefs,
+                    onBack = { tousLesServicesOpen = false },
+                    notificationMessage = menuNotificationMessage,
+                    onNotificationMessageDismiss = { menuNotificationMessage = "" }
+                )
+            } else if (bibleOpen) {
+                BiblePage(
+                    prefs = prefs,
+                    onBack = { bibleOpen = false },
+                    notificationMessage = menuNotificationMessage,
+                    onNotificationMessageDismiss = { menuNotificationMessage = "" }
                 )
             } else if (digitalToolsOpen) {
                 DigitalToolsPage(
@@ -1113,8 +1189,13 @@ var selectedGuideFolder by remember { mutableStateOf("") }
                     selectedCategory = selectedCategory,
                     onCategorySelected = {
                         selectedCategory = it
+                        if (prefs.getBoolean("remember_last_menu", false)) {
+                            prefs.edit().putString("last_selected_menu", it).apply()
+                        }
                         page = 5
                     },
+                    onTousLesServices = { tousLesServicesOpen = true },
+                    onBible = { bibleOpen = true },
                     onDigitalTools = {
                         digitalToolsOpen = true
                     },
@@ -2629,7 +2710,116 @@ private fun ContactInformationPage(
 }
 
 @Composable
+private fun CategoryGridButton(
+    title: String,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    assistant: Boolean = false,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.aspectRatio(1f),
+        contentPadding = PaddingValues(6.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = if (assistant) {
+            ButtonDefaults.buttonColors(containerColor = Color(0xFF8E24AA))
+        } else {
+            ButtonDefaults.buttonColors()
+        }
+    ) {
+        Text(
+            if (selected) "✓ " + title else title,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 4,
+            color = Color.White,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+@Composable
 private fun CategoryPage(
+    selectedCategory: String,
+    onCategorySelected: (String) -> Unit,
+    onTousLesServices: () -> Unit,
+    onBible: () -> Unit,
+    onDigitalTools: () -> Unit,
+    onPracticalTools: () -> Unit,
+    onAssistant: () -> Unit,
+    onLetters: () -> Unit,
+    onTrouvezIciTout: () -> Unit,
+    onVoirPublications: () -> Unit,
+    onSettings: () -> Unit,
+    onBack: () -> Unit,
+    onNext: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(12.dp)
+        ) {
+            Text(
+                text = "Classement",
+                style = MaterialTheme.typography.headlineSmall,
+                color = Blue,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(12.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                CategoryGridButton("🛍️ TOUS LES SERVICES", Modifier.weight(1f), onClick = onTousLesServices)
+                CategoryGridButton("📖 BIBLE", Modifier.weight(1f), onClick = onBible)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                CategoryGridButton("📚 Cours", Modifier.weight(1f), selectedCategory == "Cours", onClick = { onCategorySelected("Cours") })
+                CategoryGridButton("📱 Applications", Modifier.weight(1f), selectedCategory == "Applications", onClick = { onCategorySelected("Applications") })
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                CategoryGridButton("🔔 Annonces", Modifier.weight(1f), selectedCategory == "Annonces", onClick = { onCategorySelected("Annonces") })
+                CategoryGridButton("🧰 Outils numériques", Modifier.weight(1f), onClick = onDigitalTools)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                CategoryGridButton("🛠️ Outils pratiques", Modifier.weight(1f), onClick = onPracticalTools)
+                CategoryGridButton("📝 TYPE DE LETTRES 🧾", Modifier.weight(1f), onClick = onLetters)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                CategoryGridButton("❄️♻️⚜️🔱 TROUVEZ ICI TOUT", Modifier.weight(1f), onClick = onTrouvezIciTout)
+                CategoryGridButton("🌐 NAVIGATION EN LIGNE", Modifier.weight(1f), onClick = onVoirPublications)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Posez votre problème ici",
+                modifier = Modifier.fillMaxWidth(),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = Blue,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = "☝️",
+                modifier = Modifier.fillMaxWidth(),
+                fontSize = 24.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                CategoryGridButton("⚙️ Paramètres", Modifier.weight(1f), onClick = onSettings)
+                CategoryGridButton("🎇 Assistant", Modifier.weight(1f), assistant = true, onClick = onAssistant)
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+        PageNavigation(onBack = onBack, onNext = onNext)
+    }
+}
+
     selectedCategory: String,
     onCategorySelected: (String) -> Unit,
     onDigitalTools: () -> Unit,
@@ -29428,6 +29618,7 @@ private fun SettingsPage(
     prefs: android.content.SharedPreferences,
     profilePhotoBitmap: android.graphics.Bitmap?,
     onProfilePhotoChanged: (android.graphics.Bitmap?) -> Unit,
+    onProfileInfoChanged: (String, String) -> Unit,
     onBack: () -> Unit
 ) {
     var currentPage by remember { mutableStateOf("menu") }
@@ -29439,10 +29630,20 @@ private fun SettingsPage(
     var confirmPassword by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var selectedLanguage by remember { mutableStateOf(prefs.getString("app_language", "Français") ?: "Français") }
+    var displayTextScale by remember { mutableStateOf(prefs.getFloat("display_text_scale", 1.0f).coerceIn(0.85f, 1.30f)) }
+    var largeTextEnabled by remember { mutableStateOf(prefs.getBoolean("large_text_enabled", false)) }
+    var highContrastEnabled by remember { mutableStateOf(prefs.getBoolean("high_contrast_enabled", false)) }
+    var notifyServices by remember { mutableStateOf(prefs.getBoolean("notify_services", true)) }
+    var notifyServiceStatus by remember { mutableStateOf(prefs.getBoolean("notify_service_status", true)) }
+    var notifyBible by remember { mutableStateOf(prefs.getBoolean("notify_bible", true)) }
+    var rememberLastMenu by remember { mutableStateOf(prefs.getBoolean("remember_last_menu", false)) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val sessionToken = prefs.getString("SESSION_TOKEN", "") ?: ""
     var editedProfilePhoto by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var editedFullName by remember(fullName) { mutableStateOf(fullName) }
+    var editedPhone by remember(phone) { mutableStateOf(phone) }
 
     var feedbackPhoto by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
 
@@ -29544,6 +29745,13 @@ private fun SettingsPage(
             when (currentPage) {
                 "menu" -> "⚙️ Paramètres"
                 "profile" -> "Mon profil"
+                "update" -> "Mettre à jour l’application"
+                "language" -> "Langue"
+                "display" -> "Affichage"
+                "accessibility" -> "Accessibilité"
+                "notifications" -> "Notifications"
+                "privacy" -> "Confidentialité et sécurité"
+                "navigation" -> "Préférences de navigation"
                 "contacts" -> "Contacts directs"
                 "suggestion" -> "Proposer une amélioration"
                 "report" -> "Signaler un problème"
@@ -29566,6 +29774,13 @@ private fun SettingsPage(
 
             listOf(
                 "profile" to "👤 Mon profil",
+                "update" to "⬇️ Mettre à jour l’application",
+                "language" to "🌍 Langue",
+                "display" to "🔠 Affichage",
+                "accessibility" to "♿ Accessibilité",
+                "notifications" to "🔔 Notifications",
+                "privacy" to "🔐 Confidentialité et sécurité",
+                "navigation" to "🧭 Préférences de navigation",
                 "contacts" to "📞 Contacts directs",
                 "suggestion" to "💡 Proposer une amélioration",
                 "report" to "🚩 Signaler un problème",
@@ -29709,9 +29924,91 @@ private fun SettingsPage(
             }
 
             Spacer(Modifier.height(12.dp))
-            Text("Nom complet : $fullName", color = Dark)
+            Text(
+                "Informations personnelles",
+                fontWeight = FontWeight.Bold,
+                color = Blue
+            )
+            OutlinedTextField(
+                value = editedFullName,
+                onValueChange = { editedFullName = it },
+                label = { Text("Nom complet") },
+                singleLine = true,
+                enabled = !sending,
+                modifier = Modifier.fillMaxWidth()
+            )
             Spacer(Modifier.height(8.dp))
-            Text("Numéro de téléphone : $phone", color = Dark)
+            OutlinedTextField(
+                value = editedPhone,
+                onValueChange = { editedPhone = it.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' } },
+                label = { Text("Numéro de téléphone") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                singleLine = true,
+                enabled = !sending,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(
+                onClick = {
+                    val cleanName = editedFullName.trim().replace(Regex("\\s+"), " ")
+                    val cleanPhone = editedPhone.filter { it.isDigit() }
+                    when {
+                        sessionToken.isBlank() -> message = "Session absente. Reconnectez-vous."
+                        cleanName.length < 3 -> message = "Saisissez un nom complet d'au moins 3 caractères."
+                        cleanPhone.length !in 9..15 -> message = "Le numéro doit contenir entre 9 et 15 chiffres."
+                        else -> scope.launch {
+                            sending = true
+                            message = ""
+                            try {
+                                val payload = JSONObject()
+                                    .put("action", "update_profile")
+                                    .put("full_name", cleanName)
+                                    .put("phone", cleanPhone)
+                                val response = httpClient.post(
+                                    "${BuildConfig.SUPABASE_URL.trimEnd('/')}/functions/v1/client-settings"
+                                ) {
+                                    headers {
+                                        append("apikey", BuildConfig.SUPABASE_KEY)
+                                        append("Authorization", "Bearer $sessionToken")
+                                    }
+                                    contentType(ContentType.Application.Json)
+                                    setBody(payload.toString())
+                                }
+                                val result = JSONObject(response.body<String>())
+                                if (response.status.value in 200..299 && result.optBoolean("success", false)) {
+                                    prefs.edit()
+                                        .putString(FULL_NAME, cleanName)
+                                        .putString(PHONE, cleanPhone)
+                                        .apply()
+                                    onProfileInfoChanged(cleanName, cleanPhone)
+                                    editedFullName = cleanName
+                                    editedPhone = cleanPhone
+                                    message = result.optString(
+                                        "message",
+                                        "Votre nom et votre numéro ont été mis à jour."
+                                    )
+                                } else {
+                                    message = result.optString(
+                                        "message",
+                                        "La mise à jour du profil a échoué. Réessayez."
+                                    )
+                                }
+                            } catch (_: Exception) {
+                                message = "Impossible de contacter le serveur. Vérifiez la connexion et réessayez."
+                            } finally {
+                                sending = false
+                            }
+                        }
+                    }
+                },
+                enabled = !sending,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (sending) "Enregistrement…" else "Enregistrer les modifications")
+            }
+            if (message.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(message, color = if (message.contains("succès", true) || message.contains("mis à jour", true)) Green else Red)
+            }
             Spacer(Modifier.height(20.dp))
             Text(
                 "Modifier le mot de passe",
@@ -30005,6 +30302,10 @@ private fun SettingsPage(
             }
         }
 
+        if (currentPage == "update") {
+            GitHubAppUpdaterPage()
+        }
+
         if (currentPage == "help") {
             Text(
                 """PAGE D’AIDE — TECHNONKJJEAN
@@ -30057,6 +30358,149 @@ Jean Ngwakala — Administrateur""",
                     message = "Impossible d’ouvrir l’application e-mail."
                 }
             }) { Text("Écrire à l’administrateur") }
+        }
+
+
+        if (currentPage == "language") {
+            Text("Langue de l’application", fontWeight = FontWeight.Bold, color = Blue)
+            Text("Choisissez votre préférence. Les traductions de l’interface seront activées progressivement.")
+            val languageOptions = listOf(
+                "Français", "Lingala", "Kikongo", "Kiswahili", "Tshiluba",
+                "English", "Português", "Español", "العربية", "中文", "Deutsch", "Italiano",
+                "Nederlands", "Русский", "Türkçe", "日本語", "한국어", "हिन्दी", "বাংলা",
+                "اردو", "فارسی", "עברית", "Ελληνικά", "Polski", "Українська", "Română",
+                "Svenska", "Norsk", "Dansk", "Suomi", "Čeština", "Slovenčina", "Magyar",
+                "Български", "Српски", "Hrvatski", "Slovenščina", "Shona", "Kinyarwanda",
+                "Kirundi", "Luganda", "Kikuyu", "Somali", "Hausa", "Yorùbá", "Igbo",
+                "Akan", "Wolof", "Amharic", "Oromo", "Zulu", "Xhosa", "Afrikaans",
+                "Malagasy", "Chichewa", "Sesotho", "Setswana", "Bahasa Indonesia",
+                "Bahasa Melayu", "ไทย", "Tiếng Việt", "Filipino", "नेपाली"
+            )
+            languageOptions.forEach { language ->
+                OutlinedButton(
+                    onClick = {
+                        selectedLanguage = language
+                        prefs.edit().putString("app_language", language).apply()
+                        message = if (language == "Français") {
+                            "Le français est sélectionné."
+                        } else {
+                            "Votre préférence est enregistrée. La traduction complète de cette langue sera activée progressivement."
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (selectedLanguage == language) "✓ " + language else language)
+                }
+            }
+            if (message.isNotBlank()) Text(message, color = Blue)
+        }
+
+        if (currentPage == "display") {
+            Text("Réglage de l’affichage", fontWeight = FontWeight.Bold, color = Blue)
+            Text("Taille du texte : " + (displayTextScale * 100).toInt() + " %")
+            Slider(
+                value = displayTextScale,
+                onValueChange = {
+                    displayTextScale = it
+                    prefs.edit().putFloat("display_text_scale", it).apply()
+                },
+                valueRange = 0.85f..1.30f
+            )
+            Text("Le réglage est enregistré sur cet appareil. Il sera appliqué progressivement aux rubriques de l’application.")
+        }
+
+        if (currentPage == "accessibility") {
+            Text("Accessibilité", fontWeight = FontWeight.Bold, color = Blue)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Textes plus grands", modifier = Modifier.weight(1f))
+                Switch(checked = largeTextEnabled, onCheckedChange = {
+                    largeTextEnabled = it
+                    prefs.edit().putBoolean("large_text_enabled", it).apply()
+                })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Contraste renforcé", modifier = Modifier.weight(1f))
+                Switch(checked = highContrastEnabled, onCheckedChange = {
+                    highContrastEnabled = it
+                    prefs.edit().putBoolean("high_contrast_enabled", it).apply()
+                })
+            }
+            Text("Ces préférences sont enregistrées et seront appliquées progressivement aux éléments de l’interface.")
+        }
+
+        if (currentPage == "notifications") {
+            Text("Notifications en arrière-plan", fontWeight = FontWeight.Bold, color = Blue)
+            Text("Gérez les messages reçus lorsque TECHNONKJJEAN est en arrière-plan ou fermé.")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Nouveaux services et mises à jour", modifier = Modifier.weight(1f))
+                Switch(checked = notifyServices, onCheckedChange = {
+                    notifyServices = it
+                    prefs.edit().putBoolean("notify_services", it).apply()
+                })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Demandes et validations par ADM", modifier = Modifier.weight(1f))
+                Switch(checked = notifyServiceStatus, onCheckedChange = {
+                    notifyServiceStatus = it
+                    prefs.edit().putBoolean("notify_service_status", it).apply()
+                })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Mises à jour de la Bible", modifier = Modifier.weight(1f))
+                Switch(checked = notifyBible, onCheckedChange = {
+                    notifyBible = it
+                    prefs.edit().putBoolean("notify_bible", it).apply()
+                })
+            }
+            OutlinedButton(
+                onClick = {
+                    if (android.os.Build.VERSION.SDK_INT >= 33) {
+                        (context as? android.app.Activity)?.requestPermissions(
+                            arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                            9012
+                        )
+                    } else {
+                        message = "Les notifications Android ne nécessitent pas d’autorisation supplémentaire sur cette version."
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Autoriser les notifications Android") }
+            if (message.isNotBlank()) Text(message, color = Blue)
+        }
+
+        if (currentPage == "privacy") {
+            Text("Confidentialité et sécurité", fontWeight = FontWeight.Bold, color = Blue)
+            Text("Protégez votre compte et vérifiez les autorisations accordées à TECHNONKJJEAN.")
+            OutlinedButton(
+                onClick = {
+                    runCatching {
+                        val intent = Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", context.packageName, null)
+                        )
+                        context.startActivity(intent)
+                    }.onFailure { message = "Impossible d’ouvrir les paramètres Android." }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Gérer les autorisations Android") }
+            TextButton(onClick = {
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://ngwakalajean01-cell.github.io/technonkjjean/privacy.html")))
+                }.onFailure { message = "Impossible d’ouvrir la politique de confidentialité." }
+            }) { Text("Consulter la politique de confidentialité") }
+            if (message.isNotBlank()) Text(message, color = Blue)
+        }
+
+        if (currentPage == "navigation") {
+            Text("Préférences de navigation", fontWeight = FontWeight.Bold, color = Blue)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Mémoriser la dernière rubrique choisie", modifier = Modifier.weight(1f))
+                Switch(checked = rememberLastMenu, onCheckedChange = {
+                    rememberLastMenu = it
+                    prefs.edit().putBoolean("remember_last_menu", it).apply()
+                })
+            }
+            Text("Votre préférence sera conservée sur cet appareil.")
         }
 
         Spacer(Modifier.height(20.dp))
