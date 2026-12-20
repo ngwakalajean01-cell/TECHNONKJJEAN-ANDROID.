@@ -784,6 +784,7 @@ private fun TECHNONKJJEANFlowContent(
     val pendingPrivateAccessRequestNotification =
         activity.pendingPrivateAccessRequestNotification
     val pendingMenuNotification = activity.pendingMenuNotification
+    var settingsOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(pendingMenuNotification, page) {
         if (pendingMenuNotification != null && prefs.getBoolean(CONNECTED, false)) {
@@ -818,7 +819,6 @@ private fun TECHNONKJJEANFlowContent(
             voirPublicationsOpen = true
         }
     }
-    var settingsOpen by remember { mutableStateOf(false) }
     val settingsContext = LocalContext.current
     var settingsFullName by remember { mutableStateOf(prefs.getString(FULL_NAME, "") ?: "") }
     var settingsPhone by remember { mutableStateOf(prefs.getString(PHONE, "") ?: "") }
