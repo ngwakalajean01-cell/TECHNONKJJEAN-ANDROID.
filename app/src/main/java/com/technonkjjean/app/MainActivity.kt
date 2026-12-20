@@ -787,7 +787,7 @@ private fun TECHNONKJJEANFlowContent(
         activity.pendingPrivateAccessRequestNotification
     val pendingMenuNotification = activity.pendingMenuNotification
 
-    LaunchedEffect(pendingMenuNotification) {
+    LaunchedEffect(pendingMenuNotification, page) {
         if (pendingMenuNotification != null && prefs.getBoolean(CONNECTED, false)) {
             page = 4
             menuNotificationMessage = pendingMenuNotification.body.ifBlank {
