@@ -105,7 +105,11 @@ internal fun BiblePage(
     var searchQuery by remember { mutableStateOf("") }
     var searchResults by remember { mutableStateOf<List<BibleBook>>(emptyList()) }
     var chapter by remember { mutableStateOf(prefs.getInt(BIBLE_LAST_CHAPTER, 1).coerceAtLeast(1)) }
-    var textZoom by remember { mutableStateOf(prefs.getInt(BIBLE_TEXT_ZOOM, 100).coerceIn(80, 150)) }
+    val initialTextZoom = (prefs.getFloat("display_text_scale", 1.0f) * 100).toInt() +
+        if (prefs.getBoolean("large_text_enabled", false)) 10 else 0
+    var textZoom by remember {
+        mutableStateOf(prefs.getInt(BIBLE_TEXT_ZOOM, initialTextZoom).coerceIn(80, 150))
+    }
     var readerView by remember { mutableStateOf<WebView?>(null) }
     var favorites by remember {
         mutableStateOf(prefs.getStringSet(BIBLE_FAVORITES, emptySet())?.toSet() ?: emptySet())
@@ -183,6 +187,33 @@ internal fun BiblePage(
                     Text("Les Évangiles, les Actes des Apôtres, les lettres et l'Apocalypse.")
                     Text("Entièrement gratuit : aucun paiement, ticket ou abonnement.", color = Color(0xFF2E7D32), fontWeight = FontWeight.SemiBold)
                     Text("Livres disponibles hors connexion : " + cachedCount + " / 73", style = MaterialTheme.typography.labelMedium)
+                    val lastBookName = prefs.getString(BIBLE_LAST_BOOK, "").orEmpty()
+                    val lastBook = bibleBooks.firstOrNull { it.name == lastBookName }
+                    if (lastBook != null) {
+                        Button(
+                            onClick = {
+                                chapter = prefs.getInt(BIBLE_LAST_CHAPTER, 1).coerceIn(1, lastBook.chapters)
+                                selectedBook = lastBook
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Reprendre la lecture : " + lastBook.name + " — chapitre " + prefs.getInt(BIBLE_LAST_CHAPTER, 1)) }
+                    }
+                    if (favorites.isNotEmpty()) {
+                        Text("MES FAVORIS", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                        favorites.sorted().forEach { favorite ->
+                            val parts = favorite.split("|")
+                            val favoriteBook = bibleBooks.firstOrNull { it.name == parts.firstOrNull() }
+                            val favoriteChapter = parts.getOrNull(1)?.toIntOrNull() ?: 1
+                            if (favoriteBook != null) {
+                                TextButton(onClick = {
+                                    prefs.edit().putInt(BIBLE_LAST_CHAPTER, favoriteChapter).apply()
+                                    selectedBook = favoriteBook
+                                }) {
+                                    Text("☆ " + favoriteBook.name + " — chapitre " + favoriteChapter)
+                                }
+                            }
+                        }
+                    }
                     Button(
                         onClick = {
                             val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
