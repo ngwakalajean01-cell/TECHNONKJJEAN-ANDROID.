@@ -113,7 +113,9 @@ class PrivateCallFirebaseMessagingService : FirebaseMessagingService() {
             val prefs = getSharedPreferences("technonkjjean_prefs", Context.MODE_PRIVATE)
             val enabled = when {
                 menuKey == "bible" -> prefs.getBoolean("notify_bible", true)
-                eventType.startsWith("service_payment_") || eventType == "service_request_status" ->
+                eventType.startsWith("service_payment_") ||
+                    eventType == "service_request_status" ||
+                    eventType == "service_request_received" ->
                     prefs.getBoolean("notify_service_status", true)
                 else -> prefs.getBoolean("notify_services", true)
             }
