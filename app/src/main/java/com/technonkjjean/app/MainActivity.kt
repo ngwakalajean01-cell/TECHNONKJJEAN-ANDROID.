@@ -468,6 +468,15 @@ data class PrivateAccessRequestNotification(
     val senderName: String
 )
 
+data class MenuNotification(
+    val menuKey: String,
+    val title: String,
+    val body: String,
+    val route: String,
+    val entityId: String,
+    val eventId: String
+)
+
 class MainActivity : ComponentActivity() {
 
     var pendingPrivateMessageNotification by
@@ -476,6 +485,23 @@ class MainActivity : ComponentActivity() {
     
     var pendingPrivateAccessRequestNotification by
         mutableStateOf<PrivateAccessRequestNotification?>(null)
+
+    var pendingMenuNotification by mutableStateOf<MenuNotification?>(null)
+
+    private fun handleMenuNotificationIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra("menu_notification_open", false) != true) return
+        val menuKey = intent.getStringExtra("menu_key")?.takeIf { it.isNotBlank() } ?: return
+        if (menuKey !in setOf("services", "bible")) return
+        pendingMenuNotification = MenuNotification(
+            menuKey = menuKey,
+            title = intent.getStringExtra("notification_title").orEmpty(),
+            body = intent.getStringExtra("notification_body").orEmpty(),
+            route = intent.getStringExtra("notification_route").orEmpty(),
+            entityId = intent.getStringExtra("notification_entity_id").orEmpty(),
+            eventId = intent.getStringExtra("notification_event_id").orEmpty()
+        )
+    }
+
 private fun handlePrivateMessageIntent(intent: Intent?) {
         if (intent?.getBooleanExtra("private_message_open", false) != true) return
 
@@ -511,12 +537,14 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
         setIntent(intent)
         handlePrivateMessageIntent(intent)
         handlePrivateAccessRequestIntent(intent)
+        handleMenuNotificationIntent(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handlePrivateMessageIntent(intent)
         handlePrivateAccessRequestIntent(intent)
+        handleMenuNotificationIntent(intent)
 
         // Protection : les captures d'écran sont refusées dans l'application.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -738,12 +766,34 @@ private fun TECHNONKJJEANFlowContent(
     var assistantOpen by remember { mutableStateOf(false) }
     var lettersOpen by remember { mutableStateOf(false) }
     var trouvezIciToutOpen by remember { mutableStateOf(false) }
+    var tousLesServicesOpen by remember { mutableStateOf(false) }
+    var bibleOpen by remember { mutableStateOf(false) }
+    var menuNotificationMessage by remember { mutableStateOf("") }
     var voirPublicationsOpen by remember { mutableStateOf(false) }
     val pendingPrivateMessageNotification =
         activity.pendingPrivateMessageNotification
 
     val pendingPrivateAccessRequestNotification =
         activity.pendingPrivateAccessRequestNotification
+    val pendingMenuNotification = activity.pendingMenuNotification
+
+    LaunchedEffect(pendingMenuNotification, page) {
+        if (pendingMenuNotification != null &&
+            prefs.getBoolean(CONNECTED, false) &&
+            page == 4
+        ) {
+            menuNotificationMessage = pendingMenuNotification.body.ifBlank {
+                pendingMenuNotification.title
+            }
+            if (pendingMenuNotification.menuKey == "bible") {
+                bibleOpen = true
+            } else {
+                tousLesServicesOpen = true
+            }
+            activity.pendingMenuNotification = null
+        }
+    }
+
     LaunchedEffect(pendingPrivateMessageNotification, page) {
         if (
             pendingPrivateMessageNotification != null &&
@@ -1062,6 +1112,20 @@ var selectedGuideFolder by remember { mutableStateOf("") }
                     onProfilePhotoChanged = { settingsProfilePhotoBitmap = it },
                     onBack = { settingsOpen = false }
                 )
+            } else if (tousLesServicesOpen) {
+                TousLesServicesPage(
+                    prefs = prefs,
+                    onBack = { tousLesServicesOpen = false },
+                    notificationMessage = menuNotificationMessage,
+                    onNotificationMessageDismiss = { menuNotificationMessage = "" }
+                )
+            } else if (bibleOpen) {
+                BiblePage(
+                    prefs = prefs,
+                    onBack = { bibleOpen = false },
+                    notificationMessage = menuNotificationMessage,
+                    onNotificationMessageDismiss = { menuNotificationMessage = "" }
+                )
             } else if (digitalToolsOpen) {
                 DigitalToolsPage(
                     selectedGuideFolder = selectedGuideFolder,
@@ -1115,6 +1179,8 @@ var selectedGuideFolder by remember { mutableStateOf("") }
                         selectedCategory = it
                         page = 5
                     },
+                    onTousLesServices = { tousLesServicesOpen = true },
+                    onBible = { bibleOpen = true },
                     onDigitalTools = {
                         digitalToolsOpen = true
                     },
@@ -2629,9 +2695,37 @@ private fun ContactInformationPage(
 }
 
 @Composable
+private fun CategoryGridButton(
+    title: String,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    assistant: Boolean = false,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.height(82.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (assistant) Color(0xFF8E24AA) else if (selected) Color(0xFF1565C0) else Color(0xFF263B55)
+        )
+    ) {
+        Text(
+            title,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
 private fun CategoryPage(
     selectedCategory: String,
     onCategorySelected: (String) -> Unit,
+    onTousLesServices: () -> Unit,
+    onBible: () -> Unit,
     onDigitalTools: () -> Unit,
     onPracticalTools: () -> Unit,
     onAssistant: () -> Unit,
@@ -2642,142 +2736,65 @@ private fun CategoryPage(
     onBack: () -> Unit,
     onNext: () -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize()
-    ) {
+    Column(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+                .padding(12.dp)
         ) {
             Text(
                 text = "Classement",
                 style = MaterialTheme.typography.headlineSmall,
-                color = Blue
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            CategoryButton(
-                title = "📚 Cours",
-                selected = selectedCategory == "Cours",
-                onClick = { onCategorySelected("Cours") }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            CategoryButton(
-                title = "📱 Applications",
-                selected = selectedCategory == "Applications",
-                onClick = { onCategorySelected("Applications") }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            CategoryButton(
-                title = "🔔 Annonces",
-                selected = selectedCategory == "Annonces",
-                onClick = { onCategorySelected("Annonces") }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            CategoryButton(
-                title = "🧰 Outils numériques",
-                selected = false,
-                onClick = onDigitalTools
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            CategoryButton(
-                title = "🛠️ Outils pratiques",
-                selected = false,
-                onClick = onPracticalTools
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            CategoryButton(
-                title = "📝 TYPE DES LETTRES 🧾",
-                selected = false,
-                onClick = onLetters
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            CategoryButton(
-                title = "❄️♻️⚜️🔱 TROUVEZ ICI TOUT",
-                selected = false,
-                onClick = onTrouvezIciTout
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            CategoryButton(
-                title = "🌐 NAVIGATION EN LIGNE",
-                selected = false,
-                onClick = onVoirPublications
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-            CategoryButton(
-                title = "⚙️ Paramètres",
-                selected = false,
-                onClick = onSettings
-            )
-
-            Spacer(modifier = Modifier.height(55.dp))
-
-            Text(
-                text = "Posez votre problème ici",
+                color = Blue,
                 modifier = Modifier.fillMaxWidth(),
-                fontSize = 18.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(12.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                CategoryGridButton("🛍️ TOUS LES SERVICES", Modifier.weight(1f), onClick = onTousLesServices)
+                CategoryGridButton("📖 BIBLE", Modifier.weight(1f), onClick = onBible)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                CategoryGridButton("📚 Cours", Modifier.weight(1f), selectedCategory == "Cours", onClick = { onCategorySelected("Cours") })
+                CategoryGridButton("📱 Applications", Modifier.weight(1f), selectedCategory == "Applications", onClick = { onCategorySelected("Applications") })
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                CategoryGridButton("🔔 Annonces", Modifier.weight(1f), selectedCategory == "Annonces", onClick = { onCategorySelected("Annonces") })
+                CategoryGridButton("🧰 Outils numériques", Modifier.weight(1f), onClick = onDigitalTools)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                CategoryGridButton("🛠️ Outils pratiques", Modifier.weight(1f), onClick = onPracticalTools)
+                CategoryGridButton("📝 TYPE DE LETTRES 🧾", Modifier.weight(1f), onClick = onLetters)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                CategoryGridButton("❄️♻️⚜️🔱 TROUVEZ ICI TOUT", Modifier.weight(1f), onClick = onTrouvezIciTout)
+                CategoryGridButton("🌐 NAVIGATION EN LIGNE", Modifier.weight(1f), onClick = onVoirPublications)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Posez votre problème ici ☝️",
+                modifier = Modifier.fillMaxWidth(),
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = Blue,
                 textAlign = TextAlign.Center
             )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Text(
-                text = "☝️",
-                modifier = Modifier.fillMaxWidth(),
-                fontSize = 30.sp,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Button(
-                onClick = onAssistant,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(62.dp),
-                shape = RoundedCornerShape(18.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF8E24AA)
-                )
-            ) {
-                Text(
-                    text = "🎇 Assistant",
-                    fontSize = 21.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                CategoryGridButton("⚙️ Paramètres", Modifier.weight(1f), onClick = onSettings)
+                CategoryGridButton("🎇 Assistant", Modifier.weight(1f), assistant = true, onClick = onAssistant)
             }
-
-            Spacer(modifier = Modifier.height(25.dp))
+            Spacer(Modifier.height(12.dp))
         }
-
-        PageNavigation(
-            onBack = onBack,
-            onNext = onNext
-        )
+        PageNavigation(onBack = onBack, onNext = onNext)
     }
 }
-
 
 
 private data class ServiceCategory(
