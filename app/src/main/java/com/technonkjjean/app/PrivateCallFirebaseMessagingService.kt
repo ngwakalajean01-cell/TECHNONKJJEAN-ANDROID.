@@ -1,10 +1,12 @@
 package com.technonkjjean.app
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.Intent
 import android.os.Build
 import android.util.Log
@@ -102,6 +104,83 @@ class PrivateCallFirebaseMessagingService : FirebaseMessagingService() {
         super.onMessageReceived(message)
 
         val data = message.data
+
+        // Notifications des menus Tous les services et Bible.
+        if (data["menu_notification_open"] == "true") {
+            val eventId = data["notification_event_id"]?.takeIf { it.isNotBlank() } ?: return
+            val menuKey = data["menu_key"]?.takeIf { it in setOf("services", "bible") } ?: return
+            val eventType = data["notification_type"].orEmpty()
+            val prefs = getSharedPreferences("technonkjjean_prefs", Context.MODE_PRIVATE)
+            val enabled = when {
+                menuKey == "bible" -> prefs.getBoolean("notify_bible", true)
+                eventType.startsWith("service_payment_") ||
+                    eventType == "service_request_status" ||
+                    eventType == "service_request_received" ->
+                    prefs.getBoolean("notify_service_status", true)
+                else -> prefs.getBoolean("notify_services", true)
+            }
+            if (!enabled) return
+            if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) return
+
+            val seenKey = "menu_notification_seen_" + eventId
+            if (prefs.getBoolean(seenKey, false)) return
+            val title = data["notification_title"]?.takeIf { it.isNotBlank() } ?: "TECHNONKJJEAN"
+            val body = data["notification_body"]?.takeIf { it.isNotBlank() } ?: "Une mise à jour est disponible."
+
+            val channelId = "client_menu_notifications"
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = NotificationChannel(
+                    channelId,
+                    "Services et Bible",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Notifications des services, des demandes ADM et des mises à jour de la Bible"
+                    lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                    setShowBadge(true)
+                }
+                manager.createNotificationChannel(channel)
+            }
+
+            val intent = Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra("menu_notification_open", true)
+                putExtra("menu_key", menuKey)
+                putExtra("notification_title", title)
+                putExtra("notification_body", body)
+                putExtra("notification_route", data["notification_route"].orEmpty())
+                putExtra("notification_entity_id", data["notification_entity_id"].orEmpty())
+                putExtra("notification_event_id", eventId)
+            }
+            val pendingIntent = PendingIntent.getActivity(
+                this,
+                eventId.hashCode(),
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Notification.Builder(this, channelId)
+            } else {
+                @Suppress("DEPRECATION")
+                Notification.Builder(this)
+            }.setSmallIcon(applicationInfo.icon)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(Notification.BigTextStyle().bigText(body))
+                .setCategory(Notification.CATEGORY_EVENT)
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setPriority(Notification.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+                .build()
+
+            manager.notify(eventId.hashCode(), notification)
+            prefs.edit().putBoolean(seenKey, true).apply()
+            return
+        }
+
 
         // Invitation à une discussion privée : notification distincte des messages et des appels.
         if (data["private_access_request_open"] == "true") {
