@@ -702,7 +702,12 @@ private suspend fun fetchClientServiceRequests(sessionToken: String): List<Servi
                     adminNotes = item.optString("admin_notes"),
                     publishedAt = item.optString("published_at"),
                     files = item.optJSONArray("files")?.let { files ->
-                        buildList { for (index in 0 until files.length()) add(files.optJSONObject(index)?.optString("file_name").orEmpty()).filter { it.isNotBlank() } }
+                        buildList {
+                            for (index in 0 until files.length()) {
+                                val fileName = files.optJSONObject(index)?.optString("file_name").orEmpty()
+                                if (fileName.isNotBlank()) add(fileName)
+                            }
+                        }
                     } ?: emptyList()
                 )
             )
