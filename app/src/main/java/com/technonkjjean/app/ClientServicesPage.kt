@@ -398,10 +398,6 @@ internal fun TousLesServicesPage(
             Text(group.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(group.description, style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
-            Text("DOMAINES ET ÉLÉMENTS", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
-            group.features.forEach { feature ->
-                Text("• " + feature, style = MaterialTheme.typography.bodySmall)
-            }
             Spacer(Modifier.height(8.dp))
             if (groupServices.isEmpty()) {
                 Text("Aucun service n’est actuellement publié dans cette catégorie. Revenez plus tard.")
