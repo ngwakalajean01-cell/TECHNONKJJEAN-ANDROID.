@@ -786,6 +786,7 @@ private fun TECHNONKJJEANFlowContent(
     val pendingPrivateAccessRequestNotification =
         activity.pendingPrivateAccessRequestNotification
     val pendingMenuNotification = activity.pendingMenuNotification
+    var settingsOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(pendingMenuNotification, page) {
         if (pendingMenuNotification != null && prefs.getBoolean(CONNECTED, false)) {
@@ -826,7 +827,6 @@ private fun TECHNONKJJEANFlowContent(
             voirPublicationsOpen = true
         }
     }
-    var settingsOpen by remember { mutableStateOf(false) }
     val settingsContext = LocalContext.current
     val settingsFullName = prefs.getString(FULL_NAME, "") ?: ""
     val settingsPhone = prefs.getString(PHONE, "") ?: ""
@@ -22313,13 +22313,11 @@ private fun PrivateSecondaryPages(
                                                             }
                                                             onTicketFeedbackChange(
                                                                 "Votre demande pour le ticket $ticketNumber a été transmise à ADM. Elle reste en attente de validation. Aucun ticket n'est activé pour le moment."
-                                                                "Votre demande pour le ticket $ticketNumber a été transmise à ADM. Elle reste en attente de validation. Aucun ticket n'est activé pour le moment."
-)
+                                                            )
                                                         } catch (e: Exception) {
                                                             onTicketFeedbackChange(
                                                                 e.message ?: "Erreur lors de l'envoi."
-                                                                e.message ?: "Erreur lors de l'envoi."
-)
+                                                            )
                                                         } finally {
                                                             onTicketSendingChange(null)
                                                         }
@@ -22884,9 +22882,6 @@ private suspend fun openPrivateConversationAttachment(
     }
 
 @Composable
-
-
-@Composable
 private fun PrivateGroupFinalizeScreen(
     prefs: android.content.SharedPreferences,
     sessionToken: String,
@@ -23267,6 +23262,7 @@ private fun PrivateGroupFinalizeScreen(
                                 }
 }
 
+@Composable
 private fun NavigationPriveeAccueil(
     prefs: android.content.SharedPreferences,
     sessionToken: String,
