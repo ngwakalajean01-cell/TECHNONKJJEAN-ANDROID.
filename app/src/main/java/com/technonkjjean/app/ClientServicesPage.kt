@@ -271,6 +271,8 @@ internal fun TousLesServicesPage(
                     Text(service.description.ifBlank { "Description détaillée à compléter par l'administration." })
                     Spacer(Modifier.height(8.dp))
                     Text("Tarif : ${servicePriceLabel(service)}", fontWeight = FontWeight.Bold)
+                    Text("Avantages : suivi de la demande, historique et notification de son évolution.")
+                    Text("Conditions : fournir les précisions nécessaires. Pour un service payant, ADM doit confirmer le paiement avant la suite du traitement.")
                     Text("Le numéro de téléphone enregistré dans votre profil sera utilisé pour votre demande.")
                     OutlinedTextField(
                         value = requestDescription,
