@@ -112,6 +112,7 @@ internal fun BiblePage(
         mutableStateOf(prefs.getInt(BIBLE_TEXT_ZOOM, initialTextZoom).coerceIn(80, 150))
     }
     var readerView by remember { mutableStateOf<WebView?>(null) }
+    val highContrast = prefs.getBoolean("high_contrast_enabled", false)
     var favorites by remember {
         mutableStateOf(prefs.getStringSet(BIBLE_FAVORITES, emptySet())?.toSet() ?: emptySet())
     }
@@ -384,13 +385,14 @@ internal fun BiblePage(
                                     return host.isNotBlank() && host != "fr.wikisource.org"
                                 }
                             }
-                            loadBibleHtml(this, html)
+                            loadBibleHtml(this, html, highContrast)
                             readerView = this
                         }
                     },
                     update = { view ->
                         view.settings.textZoom = textZoom
-                        if (view.tag != html.hashCode()) loadBibleHtml(view, html)
+                        val expectedTag = html.hashCode().toString() + ":" + highContrast
+                        if (view.tag != expectedTag) loadBibleHtml(view, html, highContrast)
                         readerView = view
                     }
                 )
@@ -495,20 +497,22 @@ private suspend fun fetchAndCacheBibleBook(context: Context, book: BibleBook): S
         }
     }
 
-private fun loadBibleHtml(webView: WebView, sourceHtml: String) {
+private fun loadBibleHtml(webView: WebView, sourceHtml: String, highContrast: Boolean) {
+    val textColor = if (highContrast) "#000000" else "#222222"
+    val backgroundColor = if (highContrast) "#FFFFFF" else "#FAFAFA"
     val html = """
         <!doctype html>
         <html><head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <style>
-          body { font-family: sans-serif; font-size: 18px; line-height: 1.65; padding: 12px; color: #222; }
+          body { font-family: sans-serif; font-size: 18px; line-height: 1.65; padding: 12px; color: $textColor; background: $backgroundColor; }
           h1,h2,h3,h4 { color: #174b83; }
           a { color: #174b83; }
           sup { color: #174b83; }
           img { max-width: 100%; height: auto; }
         </style></head><body>$sourceHtml</body></html>
     """.trimIndent()
-    webView.tag = sourceHtml.hashCode()
+    webView.tag = sourceHtml.hashCode().toString() + ":" + highContrast
     webView.loadDataWithBaseURL("https://fr.wikisource.org/", html, "text/html", "UTF-8", null)
 }
 
