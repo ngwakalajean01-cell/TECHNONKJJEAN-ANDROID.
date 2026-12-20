@@ -122,7 +122,7 @@ internal fun TousLesServicesPage(
         }
     }
 
-    LaunchedEffect(Unit) { reload() }
+    LaunchedEffect(notificationMessage) { reload() }
 
     Column(modifier = Modifier.fillMaxSize().padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
