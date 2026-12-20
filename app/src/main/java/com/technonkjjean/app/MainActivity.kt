@@ -112,6 +112,7 @@ import io.ktor.client.engine.android.*
 import io.ktor.client.request.*
 import io.ktor.http.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -121,6 +122,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
 
 private const val PREFS = "technonkjjean_prefs"
 private const val CONNECTED = "connected"
@@ -29462,6 +29466,210 @@ private fun BackgroundLocationOptionalDialog(
 }
 
 @Composable
+
+private suspend fun downloadGithubUpdateApk(
+    context: Context,
+    apkUrl: String,
+    expectedSha256: String,
+    onProgress: suspend (Int) -> Unit
+): File = withContext(Dispatchers.IO) {
+    val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
+    val apkFile = File(updatesDir, "TECHNONKJJEAN-update.apk")
+    val connection = (URL(apkUrl).openConnection() as HttpURLConnection).apply {
+        connectTimeout = 20000
+        readTimeout = 30000
+        requestMethod = "GET"
+        instanceFollowRedirects = true
+        setRequestProperty("User-Agent", "TECHNONKJJEAN-Android-Updater")
+    }
+    try {
+        connection.connect()
+        if (connection.responseCode !in 200..299) {
+            throw IllegalStateException("Téléchargement impossible (HTTP ${connection.responseCode}).")
+        }
+        val total = connection.contentLengthLong
+        var downloaded = 0L
+        connection.inputStream.use { input ->
+            apkFile.outputStream().buffered().use { output ->
+                val buffer = ByteArray(64 * 1024)
+                var count: Int
+                var lastProgress = -1
+                while (input.read(buffer).also { count = it } != -1) {
+                    output.write(buffer, 0, count)
+                    downloaded += count
+                    if (total > 0L) {
+                        val value = ((downloaded * 100L) / total).toInt().coerceIn(0, 100)
+                        if (value != lastProgress) {
+                            lastProgress = value
+                            withContext(Dispatchers.Main) { onProgress(value) }
+                        }
+                    }
+                }
+            }
+        }
+    } finally {
+        connection.disconnect()
+    }
+
+    if (!apkFile.exists() || apkFile.length() == 0L) {
+        throw IllegalStateException("Le fichier APK téléchargé est vide.")
+    }
+    val digest = MessageDigest.getInstance("SHA-256")
+    val actualHash = apkFile.inputStream().buffered().use { input ->
+        val buffer = ByteArray(64 * 1024)
+        var count: Int
+        while (input.read(buffer).also { count = it } != -1) digest.update(buffer, 0, count)
+        digest.digest().joinToString("") { "%02x".format(it) }
+    }
+    if (!actualHash.equals(expectedSha256.trim(), ignoreCase = true)) {
+        apkFile.delete()
+        throw IllegalStateException("La vérification de sécurité SHA-256 a échoué. Installation annulée.")
+    }
+    withContext(Dispatchers.Main) { onProgress(100) }
+    apkFile
+}
+
+@Composable
+private fun GitHubAppUpdaterPage() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var checking by remember { mutableStateOf(false) }
+    var progress by remember { mutableIntStateOf(0) }
+    var status by remember { mutableStateOf("Vérifiez si une nouvelle version est disponible sur GitHub.") }
+    var downloadReady by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            "Mise à jour de TECHNONKJJEAN",
+            fontSize = 19.sp,
+            fontWeight = FontWeight.Bold,
+            color = Blue,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "Version installée : ${BuildConfig.VERSION_NAME}",
+            color = Dark,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(status, color = Dark, textAlign = TextAlign.Center)
+        if (checking && progress > 0) {
+            Spacer(Modifier.height(12.dp))
+            LinearProgressIndicator(
+                progress = { progress / 100f },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(4.dp))
+            Text("$progress %", color = Blue, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(16.dp))
+        Button(
+            enabled = !checking,
+            onClick = {
+                scope.launch {
+                    checking = true
+                    progress = 0
+                    downloadReady = false
+                    status = "Recherche de la dernière version sur GitHub…"
+                    try {
+                        val releaseJson = withContext(Dispatchers.IO) {
+                            val connection = (URL("https://api.github.com/repos/ngwakalajean01-cell/TECHNONKJJEAN-ANDROID./releases/latest")
+                                .openConnection() as HttpURLConnection).apply {
+                                connectTimeout = 15000
+                                readTimeout = 20000
+                                setRequestProperty("Accept", "application/vnd.github+json")
+                                setRequestProperty("User-Agent", "TECHNONKJJEAN-Android-Updater")
+                            }
+                            try {
+                                if (connection.responseCode !in 200..299) {
+                                    throw IllegalStateException("GitHub n’a pas retourné de version publiée (HTTP ${connection.responseCode}).")
+                                }
+                                JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                            } finally {
+                                connection.disconnect()
+                            }
+                        }
+                        val assets = releaseJson.optJSONArray("assets")
+                            ?: throw IllegalStateException("La publication GitHub ne contient aucun fichier.")
+                        var manifestUrl = ""
+                        for (index in 0 until assets.length()) {
+                            val asset = assets.optJSONObject(index) ?: continue
+                            if (asset.optString("name") == "update.json") {
+                                manifestUrl = asset.optString("browser_download_url")
+                                break
+                            }
+                        }
+                        if (manifestUrl.isBlank()) {
+                            throw IllegalStateException("Le manifeste de mise à jour est absent de la publication GitHub.")
+                        }
+                        val manifest = withContext(Dispatchers.IO) {
+                            JSONObject(URL(manifestUrl).openStream().bufferedReader().use { it.readText() })
+                        }
+                        val latestCode = manifest.optInt("versionCode", -1)
+                        val latestName = manifest.optString("versionName", "nouvelle version")
+                        if (latestCode <= BuildConfig.VERSION_CODE) {
+                            status = "Votre application est déjà à jour (version ${BuildConfig.VERSION_NAME})."
+                        } else {
+                            val apkUrl = manifest.optString("apkUrl")
+                            val sha256 = manifest.optString("sha256")
+                            if (apkUrl.isBlank() || sha256.isBlank()) {
+                                throw IllegalStateException("Le lien APK ou son empreinte de sécurité est absent.")
+                            }
+                            status = "Version $latestName trouvée. Téléchargement en cours…"
+                            val apkFile = downloadGithubUpdateApk(context, apkUrl, sha256) { value ->
+                                progress = value
+                            }
+                            downloadReady = true
+                            status = "Téléchargement vérifié. Préparation de l’installation…"
+                            if (android.os.Build.VERSION.SDK_INT >= 26 &&
+                                !context.packageManager.canRequestPackageInstalls()
+                            ) {
+                                val settingsIntent = Intent(
+                                    android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    Uri.parse("package:${context.packageName}")
+                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                context.startActivity(settingsIntent)
+                                status = "Autorisez l’installation depuis cette source, puis revenez ici et appuyez à nouveau sur le bouton."
+                            } else {
+                                val apkUri = androidx.core.content.FileProvider.getUriForFile(
+                                    context,
+                                    "${context.packageName}.fileprovider",
+                                    apkFile
+                                )
+                                val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                                    setDataAndType(apkUri, "application/vnd.android.package-archive")
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                context.startActivity(installIntent)
+                                status = "Le programme d’installation Android est ouvert. Confirmez l’installation pour terminer."
+                            }
+                        }
+                    } catch (error: Exception) {
+                        status = error.message ?: "Une erreur est survenue pendant la mise à jour."
+                    } finally {
+                        checking = false
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Blue)
+        ) {
+            Text(if (checking) "Vérification en cours…" else "Rechercher une mise à jour")
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "Source : GitHub officiel TECHNONKJJEAN. Le téléchargement est contrôlé par empreinte SHA-256. Android vous demandera de confirmer l’installation.",
+            color = Dark,
+            textAlign = TextAlign.Center,
+            fontSize = 12.sp
+        )
+    }
+}
+
 private fun SettingsPage(
     fullName: String,
     phone: String,
