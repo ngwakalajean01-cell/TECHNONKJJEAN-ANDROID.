@@ -17853,8 +17853,8 @@ private fun ContentPage(
     onLogout: () -> Unit
 ) {
     val userId = prefs.getString(USER_ID, "") ?: ""
-    val fullName = prefs.getString(FULL_NAME, "") ?: ""
-    val phone = prefs.getString(PHONE, "") ?: ""
+    var fullName by remember { mutableStateOf(prefs.getString(FULL_NAME, "") ?: "") }
+    var phone by remember { mutableStateOf(prefs.getString(PHONE, "") ?: "") }
 
 
     var showAccount by remember { mutableStateOf(false) }
@@ -18035,6 +18035,7 @@ private fun ContentPage(
             prefs = prefs,
             profilePhotoBitmap = profilePhotoBitmap,
             onProfilePhotoChanged = { profilePhotoBitmap = it },
+            onProfileDetailsChanged = { name, number -> fullName = name; phone = number },
             onBack = { showAccount = false }
         )
         return
