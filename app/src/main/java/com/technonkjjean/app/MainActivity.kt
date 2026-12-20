@@ -29544,6 +29544,7 @@ private fun SettingsPage(
             when (currentPage) {
                 "menu" -> "⚙️ Paramètres"
                 "profile" -> "Mon profil"
+                "update" -> "Mettre à jour l’application"
                 "contacts" -> "Contacts directs"
                 "suggestion" -> "Proposer une amélioration"
                 "report" -> "Signaler un problème"
@@ -29566,6 +29567,7 @@ private fun SettingsPage(
 
             listOf(
                 "profile" to "👤 Mon profil",
+                "update" to "⬇️ Mettre à jour l’application",
                 "contacts" to "📞 Contacts directs",
                 "suggestion" to "💡 Proposer une amélioration",
                 "report" to "🚩 Signaler un problème",
@@ -30003,6 +30005,10 @@ private fun SettingsPage(
                     ) Green else Red
                 )
             }
+        }
+
+        if (currentPage == "update") {
+            GitHubAppUpdaterPage()
         }
 
         if (currentPage == "help") {
