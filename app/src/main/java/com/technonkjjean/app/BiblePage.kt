@@ -457,7 +457,7 @@ private suspend fun fetchAndCacheBibleBook(context: Context, book: BibleBook): S
     withContext(Dispatchers.IO) {
         val page = "Bible_Crampon_1923/" + book.pageTitle
         val encoded = URLEncoder.encode(page, "UTF-8")
-        val url = "https://fr.wikisource.org/w/api.php?action=parse&page=" + encoded + "&prop=text&format=json&formatversion=2"
+        val url = "https://fr.wikisource.org/w/api.php?action=parse&page=" + encoded + "&prop=text&format=json&formatversion=2&redirects=1"
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 20000
