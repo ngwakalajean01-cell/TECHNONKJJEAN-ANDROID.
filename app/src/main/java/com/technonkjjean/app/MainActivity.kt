@@ -2771,28 +2771,28 @@ private fun CategoryPage(
             Spacer(Modifier.height(12.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                CategoryGridButton("🛍️ TOUS LES SERVICES", Modifier.weight(1f), onClick = onTousLesServices)
+                CategoryGridButton("🌐 TOUS LES SERVICES", Modifier.weight(1f), onClick = onTousLesServices)
                 CategoryGridButton("📖 BIBLE", Modifier.weight(1f), onClick = onBible)
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                CategoryGridButton("📚 Cours", Modifier.weight(1f), selectedCategory == "Cours", onClick = { onCategorySelected("Cours") })
-                CategoryGridButton("📱 Applications", Modifier.weight(1f), selectedCategory == "Applications", onClick = { onCategorySelected("Applications") })
+                CategoryGridButton("📚 COURS", Modifier.weight(1f), selectedCategory == "Cours", onClick = { onCategorySelected("Cours") })
+                CategoryGridButton("📱 APPLICATIONS", Modifier.weight(1f), selectedCategory == "Applications", onClick = { onCategorySelected("Applications") })
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                CategoryGridButton("🔔 Annonces", Modifier.weight(1f), selectedCategory == "Annonces", onClick = { onCategorySelected("Annonces") })
-                CategoryGridButton("🧰 Outils numériques", Modifier.weight(1f), onClick = onDigitalTools)
+                CategoryGridButton("📢 ANNONCES", Modifier.weight(1f), selectedCategory == "Annonces", onClick = { onCategorySelected("Annonces") })
+                CategoryGridButton("💻 OUTILS NUMÉRIQUES", Modifier.weight(1f), onClick = onDigitalTools)
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                CategoryGridButton("🛠️ Outils pratiques", Modifier.weight(1f), onClick = onPracticalTools)
-                CategoryGridButton("📝 TYPE DE LETTRES 🧾", Modifier.weight(1f), onClick = onLetters)
+                CategoryGridButton("🛠️ OUTILS PRATIQUES", Modifier.weight(1f), onClick = onPracticalTools)
+                CategoryGridButton("🔤 TYPE DE LETTRES", Modifier.weight(1f), onClick = onLetters)
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                CategoryGridButton("❄️♻️⚜️🔱 TROUVEZ ICI TOUT", Modifier.weight(1f), onClick = onTrouvezIciTout)
-                CategoryGridButton("🌐 NAVIGATION EN LIGNE", Modifier.weight(1f), onClick = onVoirPublications)
+                CategoryGridButton("🔎 TROUVEZ ICI TOUT", Modifier.weight(1f), onClick = onTrouvezIciTout)
+                CategoryGridButton("🌍 NAVIGATION EN LIGNE", Modifier.weight(1f), onClick = onVoirPublications)
             }
             Spacer(Modifier.height(8.dp))
             Text(
@@ -2811,8 +2811,8 @@ private fun CategoryPage(
             )
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                CategoryGridButton("⚙️ Paramètres", Modifier.weight(1f), onClick = onSettings)
-                CategoryGridButton("🎇 Assistant", Modifier.weight(1f), assistant = true, onClick = onAssistant)
+                CategoryGridButton("⚙️ PARAMÈTRES", Modifier.weight(1f), onClick = onSettings)
+                CategoryGridButton("🤖 ASSISTANT", Modifier.weight(1f), assistant = true, onClick = onAssistant)
             }
             Spacer(Modifier.height(12.dp))
         }
