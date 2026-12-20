@@ -23,19 +23,30 @@ private const val UPDATE_RELEASE_API =
     "https://api.github.com/repos/ngwakalajean01-cell/TECHNONKJJEAN-ANDROID./releases/latest"
 private const val UPDATE_APK_NAME = "TECHNONKJJEAN.apk"
 
+private fun compareUpdateVersions(left: String, right: String): Int {
+    val a = left.removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
+    val b = right.removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
+    for (index in 0 until maxOf(a.size, b.size)) {
+        val difference = (a.getOrElse(index) { 0 }).compareTo(b.getOrElse(index) { 0 })
+        if (difference != 0) return difference
+    }
+    return 0
+}
+
 @Composable
 internal fun GitHubAppUpdaterPage() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf("Vérifiez si une nouvelle version est disponible.") }
     var releaseName by remember { mutableStateOf("") }
+    var latestTag by remember { mutableStateOf("") }
     var downloadUrl by remember { mutableStateOf("") }
     var expectedSha256 by remember { mutableStateOf("") }
     var progress by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var checked by remember { mutableStateOf(false) }
 
-    suspend fun loadLatestRelease() {
+    suspend fun loadLatestRelease(): String {
         val release = withContext(Dispatchers.IO) {
             val connection = (URL(UPDATE_RELEASE_API).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
@@ -65,15 +76,17 @@ internal fun GitHubAppUpdaterPage() {
                 if (!digest.startsWith("sha256:")) {
                     throw IllegalStateException("La publication ne fournit pas d’empreinte SHA-256 vérifiable.")
                 }
-                Triple(root.optString("name", root.optString("tag_name")), asset.optString("browser_download_url"), digest.removePrefix("sha256:"))
+                Triple(root.optString("tag_name"), asset.optString("browser_download_url"), digest.removePrefix("sha256:"))
             } finally {
                 connection.disconnect()
             }
         }
+        latestTag = release.first
         releaseName = release.first
         downloadUrl = release.second
         expectedSha256 = release.third
         checked = true
+        return latestTag
     }
 
     suspend fun downloadAndInstall() {
@@ -162,7 +175,11 @@ internal fun GitHubAppUpdaterPage() {
                     status = "Recherche de la dernière version…"
                     progress = 0
                     try {
-                        if (!checked || downloadUrl.isBlank()) loadLatestRelease()
+                        val availableVersion = loadLatestRelease()
+                        if (compareUpdateVersions(availableVersion, BuildConfig.VERSION_NAME) <= 0) {
+                            status = "Votre application est déjà à jour (version ${BuildConfig.VERSION_NAME})."
+                            return@launch
+                        }
                         if (downloadUrl.isBlank()) throw IllegalStateException("Aucun APK disponible.")
                         status = "Téléchargement de la version $releaseName…"
                         downloadAndInstall()
