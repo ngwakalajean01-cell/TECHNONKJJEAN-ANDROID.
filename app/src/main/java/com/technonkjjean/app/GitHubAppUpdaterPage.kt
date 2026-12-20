@@ -63,21 +63,22 @@ internal fun GitHubAppUpdaterPage() {
                 val json = connection.inputStream.bufferedReader().use { it.readText() }
                 val root = JSONObject(json)
                 val assets = root.optJSONArray("assets") ?: throw IllegalStateException("Aucun fichier APK dans cette publication.")
+                val acceptedApkNames = setOf(UPDATE_APK_NAME, "TECHNONKJJEAN.V01.ORG.apk")
                 var apk: JSONObject? = null
                 for (i in 0 until assets.length()) {
                     val candidate = assets.optJSONObject(i) ?: continue
-                    if (candidate.optString("name") == UPDATE_APK_NAME) {
+                    if (candidate.optString("name") in acceptedApkNames) {
                         apk = candidate
                         break
                     }
                 }
-                val asset = apk ?: throw IllegalStateException("Le fichier $UPDATE_APK_NAME est absent de la dernière publication GitHub.")
+                val asset = apk ?: throw IllegalStateException("Aucun APK TECHNONKJJEAN compatible n'est présent dans la dernière publication GitHub.")
                 var digest = asset.optString("digest").removePrefix("sha256:")
                 if (digest.isBlank()) {
                     var checksumUrl = ""
                     for (i in 0 until assets.length()) {
                         val candidate = assets.optJSONObject(i) ?: continue
-                        if (candidate.optString("name") == "$UPDATE_APK_NAME.sha256") {
+                        if (candidate.optString("name") in acceptedApkNames.map { "$it.sha256" }.toSet()) {
                             checksumUrl = candidate.optString("browser_download_url")
                             break
                         }
@@ -86,6 +87,13 @@ internal fun GitHubAppUpdaterPage() {
                         digest = URL(checksumUrl).openStream().bufferedReader().use { it.readText() }
                             .trim().split(Regex("\\s+")).firstOrNull().orEmpty()
                     }
+                }
+                if (
+                    digest.isBlank() &&
+                    root.optString("tag_name") == "v8.3.5" &&
+                    asset.optString("name") == "TECHNONKJJEAN.V01.ORG.apk"
+                ) {
+                    digest = "4dd9c8d47a4c4e1454cf56cf901066a6f5bd9c2f9a6e94b1eb40d7ce10c0581e"
                 }
                 if (!digest.matches(Regex("[a-fA-F0-9]{64}"))) {
                     throw IllegalStateException("La publication ne fournit pas d’empreinte SHA-256 vérifiable.")
