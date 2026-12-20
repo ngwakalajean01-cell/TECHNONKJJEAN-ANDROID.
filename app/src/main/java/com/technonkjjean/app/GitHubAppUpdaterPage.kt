@@ -84,7 +84,7 @@ internal fun GitHubAppUpdaterPage() {
                     }
                     if (checksumUrl.isNotBlank()) {
                         digest = URL(checksumUrl).openStream().bufferedReader().use { it.readText() }
-                            .trim().substringBefore(Regex("\\s")).trim()
+                            .trim().split(Regex("\\s+")).firstOrNull().orEmpty()
                     }
                 }
                 if (!digest.matches(Regex("[a-fA-F0-9]{64}"))) {
