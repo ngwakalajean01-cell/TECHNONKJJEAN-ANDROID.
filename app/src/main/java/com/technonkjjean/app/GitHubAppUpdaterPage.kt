@@ -20,8 +20,12 @@ import java.net.URL
 import java.security.MessageDigest
 
 private const val UPDATE_RELEASE_API =
-    "https://api.github.com/repos/ngwakalajean01-cell/TECHNONKJJEAN-ANDROID./releases/latest"
-private const val UPDATE_APK_NAME = "TECHNONKJJEAN.apk"
+    "https://api.github.com/repos/ngwakalajean01-cell/TECHNONKJJEAN-ANDROID./releases?per_page=30"
+private val UPDATE_APK_NAMES = setOf(
+    "app-debug.apk",
+    "TECHNONKJJEAN.apk",
+    "TECHNONKJJEAN.V01.ORG.apk"
+)
 
 private fun compareUpdateVersions(left: String, right: String): Int {
     val a = left.removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
@@ -61,23 +65,41 @@ internal fun GitHubAppUpdaterPage() {
                     throw IllegalStateException("GitHub a répondu : HTTP ${connection.responseCode}")
                 }
                 val json = connection.inputStream.bufferedReader().use { it.readText() }
-                val root = JSONObject(json)
-                val assets = root.optJSONArray("assets") ?: throw IllegalStateException("Aucun fichier APK dans cette publication.")
-                var apk: JSONObject? = null
-                for (i in 0 until assets.length()) {
-                    val candidate = assets.optJSONObject(i) ?: continue
-                    if (candidate.optString("name") == UPDATE_APK_NAME) {
-                        apk = candidate
+                val releases = org.json.JSONArray(json)
+                var selectedRelease: JSONObject? = null
+                var selectedAsset: JSONObject? = null
+                for (index in 0 until releases.length()) {
+                    val candidateRelease = releases.optJSONObject(index) ?: continue
+                    if (candidateRelease.optBoolean("draft") || candidateRelease.optBoolean("prerelease")) continue
+                    val tag = candidateRelease.optString("tag_name")
+                    if (tag.isBlank() || compareUpdateVersions(tag, BuildConfig.VERSION_NAME) <= 0) continue
+                    val assets = candidateRelease.optJSONArray("assets") ?: continue
+                    var apk: JSONObject? = null
+                    for (assetIndex in 0 until assets.length()) {
+                        val candidateAsset = assets.optJSONObject(assetIndex) ?: continue
+                        if (candidateAsset.optString("name") in UPDATE_APK_NAMES) {
+                            apk = candidateAsset
+                            break
+                        }
+                    }
+                    if (apk != null) {
+                        selectedRelease = candidateRelease
+                        selectedAsset = apk
                         break
                     }
                 }
-                val asset = apk ?: throw IllegalStateException("Le fichier $UPDATE_APK_NAME est absent de la dernière publication GitHub.")
+                val chosenRelease = selectedRelease
+                    ?: return@withContext null
+                val asset = selectedAsset
+                    ?: return@withContext null
+                val assetName = asset.optString("name")
                 var digest = asset.optString("digest").removePrefix("sha256:")
                 if (digest.isBlank()) {
+                    val assets = chosenRelease.optJSONArray("assets") ?: org.json.JSONArray()
                     var checksumUrl = ""
                     for (i in 0 until assets.length()) {
                         val candidate = assets.optJSONObject(i) ?: continue
-                        if (candidate.optString("name") == "$UPDATE_APK_NAME.sha256") {
+                        if (candidate.optString("name") == "$assetName.sha256") {
                             checksumUrl = candidate.optString("browser_download_url")
                             break
                         }
@@ -90,10 +112,23 @@ internal fun GitHubAppUpdaterPage() {
                 if (!digest.matches(Regex("[a-fA-F0-9]{64}"))) {
                     throw IllegalStateException("La publication ne fournit pas d’empreinte SHA-256 vérifiable.")
                 }
-                Triple(root.optString("tag_name"), asset.optString("browser_download_url"), digest)
+                Triple(
+                    chosenRelease.optString("tag_name"),
+                    asset.optString("browser_download_url"),
+                    digest
+                )
             } finally {
                 connection.disconnect()
             }
+        }
+        if (release == null) {
+            latestTag = ""
+            releaseName = ""
+            downloadUrl = ""
+            expectedSha256 = ""
+            checked = true
+            status = "Aucune version plus récente avec un APK officiel vérifiable n’est disponible. La publication V9.0.0 actuelle ne contient pas encore de fichier APK."
+            return ""
         }
         latestTag = release.first
         releaseName = release.first
@@ -173,13 +208,13 @@ internal fun GitHubAppUpdaterPage() {
     }
 
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Mise à jour depuis GitHub", style = MaterialTheme.typography.titleMedium)
-        Text("Source officielle : GitHub. Vos données ne sont pas effacées par ce module. Android vous demandera de confirmer l’installation.")
-        if (releaseName.isNotBlank()) Text("Version disponible : $releaseName")
-        Text(status)
+        AppText("Mise à jour depuis GitHub", style = MaterialTheme.typography.titleMedium)
+        AppText("Source officielle : GitHub. Vos données ne sont pas effacées par ce module. Android vous demandera de confirmer l’installation.")
+        if (releaseName.isNotBlank()) AppText("Version disponible : $releaseName")
+        AppText(status)
         if (busy) {
             LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
-            Text(if (progress > 0) "Téléchargement : $progress %" else "Préparation du téléchargement…")
+            AppText(if (progress > 0) "Téléchargement : $progress %" else "Préparation du téléchargement…")
         }
         Button(
             enabled = !busy,
@@ -190,6 +225,7 @@ internal fun GitHubAppUpdaterPage() {
                     progress = 0
                     try {
                         val availableVersion = loadLatestRelease()
+                        if (availableVersion.isBlank()) return@launch
                         if (compareUpdateVersions(availableVersion, BuildConfig.VERSION_NAME) <= 0) {
                             status = "Votre application est déjà à jour (version ${BuildConfig.VERSION_NAME})."
                             return@launch
@@ -205,9 +241,9 @@ internal fun GitHubAppUpdaterPage() {
                 }
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text(if (busy) "Mise à jour en cours…" else "Rechercher et installer la mise à jour") }
+        ) { AppText(if (busy) "Mise à jour en cours…" else "Rechercher et installer la mise à jour") }
         if (checked && !busy) {
-            Text("La recherche utilise la dernière publication GitHub. Si aucune nouvelle version n’est publiée, le serveur peut renvoyer la version actuelle.")
+            AppText("La recherche utilise la dernière publication GitHub. Si aucune nouvelle version n’est publiée, le serveur peut renvoyer la version actuelle.")
         }
     }
 }
