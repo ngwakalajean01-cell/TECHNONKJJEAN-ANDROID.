@@ -558,8 +558,45 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
         }
 
         setContent {
-            MaterialTheme {
-                TECHNONKJJEANFlow(
+            var appFontScale by remember {
+                mutableStateOf(
+                    (prefs.getFloat("display_text_scale", 1.0f) *
+                        if (prefs.getBoolean("large_text_enabled", false)) 1.15f else 1.0f)
+                        .coerceIn(0.85f, 1.50f)
+                )
+            }
+            var appLanguage by remember {
+                mutableStateOf(
+                    prefs.getString("app_language", "Français")
+                        ?.takeIf { it == "Français" || it == "English" } ?: "Français"
+                )
+            }
+            DisposableEffect(prefs) {
+                val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                    when (key) {
+                        "display_text_scale", "large_text_enabled" -> {
+                            appFontScale = (
+                                prefs.getFloat("display_text_scale", 1.0f) *
+                                    if (prefs.getBoolean("large_text_enabled", false)) 1.15f else 1.0f
+                                ).coerceIn(0.85f, 1.50f)
+                        }
+                        "app_language" -> {
+                            appLanguage = prefs.getString("app_language", "Français")
+                                ?.takeIf { it == "Français" || it == "English" } ?: "Français"
+                        }
+                    }
+                }
+                prefs.registerOnSharedPreferenceChangeListener(listener)
+                onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+            }
+            val baseDensity = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalAppLanguage provides appLanguage,
+                androidx.compose.ui.platform.LocalDensity provides
+                    androidx.compose.ui.unit.Density(baseDensity.density, appFontScale)
+            ) {
+                MaterialTheme {
+                    TECHNONKJJEANFlow(
                     activity = this,
                     prefs = prefs,
                     alreadyConnected = connected,
@@ -678,7 +715,7 @@ private fun TECHNONKJJEANFlow(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Text(
+                AppText(
                     text = "Autoriser TECHNONKJJEAN à accéder aux appels USSD ?",
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center
@@ -691,7 +728,7 @@ private fun TECHNONKJJEANFlow(
                         )
                     }
                 ) {
-                    Text("Autoriser et continuer")
+                    AppText("Autoriser et continuer")
                 }
             }
         }
@@ -1993,7 +2030,7 @@ private fun AssistantPage(
                 modifier = Modifier.width(10.dp)
             )
 
-            Text(
+            AppText(
                 text = "🎇 Assistant",
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
@@ -2013,7 +2050,7 @@ private fun AssistantPage(
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Text(
+                AppText(
                     text = "🔐 FORFAITS DE L'ASSISTANT",
                     fontSize = 23.sp,
                     fontWeight = FontWeight.Bold,
@@ -2023,7 +2060,7 @@ private fun AssistantPage(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Text(
+                AppText(
                     text = "Vous avez épuisé vos demandes gratuites. Choisissez un forfait pour demander des crédits supplémentaires.",
                     fontSize = 15.sp,
                     textAlign = TextAlign.Center
@@ -2031,7 +2068,7 @@ private fun AssistantPage(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Text(
+                AppText(
                     text = "Solde actuel : ${assistantQuota.totalRemaining} demande(s)",
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF8E24AA)
@@ -2052,13 +2089,13 @@ private fun AssistantPage(
                         Column(
                             modifier = Modifier.padding(12.dp)
                         ) {
-                            Text(
+                            AppText(
                                 text = "${plan.tickets} tickets — ${plan.price} FC",
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold
                             )
 
-                            Text(
+                            AppText(
                                 text = "${plan.requests} demandes achetées + ${plan.bonus} bonus = ${plan.requests + plan.bonus} demandes au total",
                                 fontSize = 14.sp
                             )
@@ -2120,7 +2157,7 @@ private fun AssistantPage(
                                 enabled = !paymentLoading && assistantSessionToken.isNotBlank(),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(
+                                AppText(
                                     if (paymentLoading) "Enregistrement..."
                                     else "Payer ici"
                                 )
@@ -2139,7 +2176,7 @@ private fun AssistantPage(
                         Column(
                             modifier = Modifier.padding(14.dp)
                         ) {
-                            Text(
+                            AppText(
                                 text = paymentMessage,
                                 fontSize = 14.sp
                             )
@@ -2152,7 +2189,7 @@ private fun AssistantPage(
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("← Retour à l'Assistant")
+                                AppText("← Retour à l'Assistant")
                             }
                         }
                     }
@@ -2160,7 +2197,7 @@ private fun AssistantPage(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Text(
+                AppText(
                     text = "Un paiement en attente ne débloque pas l'Assistant. ADM doit confirmer le paiement avant l'attribution des crédits.",
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center
@@ -2174,7 +2211,7 @@ private fun AssistantPage(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("← Retour à l'Assistant")
+                    AppText("← Retour à l'Assistant")
                 }
             }
 
@@ -2222,7 +2259,7 @@ private fun AssistantPage(
                                 Modifier.fillMaxWidth(if (isValidationNotice) 0.98f else 0.88f)
                         ) {
 
-                            Text(
+                            AppText(
                                 text =
                                     message.text,
                                 modifier =
@@ -2246,7 +2283,7 @@ private fun AssistantPage(
                             .padding(vertical = 8.dp),
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        Text(
+                        AppText(
                             text = "•••",
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
@@ -2255,7 +2292,7 @@ private fun AssistantPage(
                     }
                 }
 
-                Text(
+                AppText(
                 text = if (quotaLoading) {
                     "Vérification de votre solde..."
                 } else {
@@ -2292,7 +2329,7 @@ private fun AssistantPage(
                     onClick = onBack,
                     modifier = Modifier.size(44.dp)
                 ) {
-                    Text(
+                    AppText(
                         text = "←",
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Bold,
@@ -2308,7 +2345,7 @@ private fun AssistantPage(
                     modifier =
                         Modifier.weight(1f),
                     placeholder = {
-                        Text(
+                        AppText(
                             "Posez votre problème ici..."
                         )
                     },
@@ -2362,7 +2399,7 @@ private fun AssistantPage(
                     }
                 ) {
 
-                    Text(
+                    AppText(
                         text =
                             if (listening)
                                 "🔴"
@@ -2539,7 +2576,7 @@ assistantSending = true
                     }
     }
                 ) {
-                    Text(
+                    AppText(
                         text = "↑",
                         fontSize = 28.sp,
                         fontWeight =
@@ -2572,7 +2609,7 @@ private fun PageNavigation(
         Button(
             onClick = onBack
         ) {
-            Text("← Retour")
+            AppText("← Retour")
         }
 
         if (nextVisible) {
@@ -2580,7 +2617,7 @@ private fun PageNavigation(
                 onClick = onNext,
                 enabled = nextEnabled
             ) {
-                Text("Suivant →")
+                AppText("Suivant →")
             }
         }
     }
@@ -2596,53 +2633,53 @@ private fun PaymentCongratulationsMessage() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
-        Text(
+        AppText(
             text = "🎉 FÉLICITATIONS !",
             color = Color(0xFF1B5E20),
             fontWeight = FontWeight.ExtraBold,
             fontSize = 20.sp
         )
-        Text(
+        AppText(
             text = "Votre demande a été envoyée avec succès !",
             color = Color(0xFF2E7D32),
             fontWeight = FontWeight.Bold,
             fontSize = 16.sp
         )
-        Text(
+        AppText(
             text = "Veuillez patienter jusqu'à la réception de votre notification de validation du paiement. Dès que votre paiement sera confirmé par ADM, vous pourrez accéder à votre contenu et commencer à travailler.",
             color = Color(0xFF263238),
             fontSize = 14.sp
         )
-        Text(
+        AppText(
             text = "🔔 Vous recevrez également une notification après la validation.",
             color = Color(0xFF1565C0),
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp
         )
-        Text(
+        AppText(
             text = "🔓 Le bouton « Suivant » apparaîtra automatiquement pour vous permettre de continuer.",
             color = Color(0xFF1565C0),
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp
         )
-        Text(
+        AppText(
             text = "Besoin d'aide ou envie de nous faire une suggestion ?",
             color = Color(0xFF6A1B9A),
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp
         )
-        Text(
+        AppText(
             text = "En cas de problème ou si vous avez une préoccupation, rendez-vous dans vos paramètres pour nous laisser un message ou proposer vos avis sur l'application. Vous pouvez également accéder à la page d'accueil pour nous envoyer un message écrit ou audio.",
             color = Color(0xFF263238),
             fontSize = 14.sp
         )
-        Text(
+        AppText(
             text = "📞 CONTACTEZ-NOUS",
             color = Color(0xFF1B5E20),
             fontWeight = FontWeight.ExtraBold,
             fontSize = 16.sp
         )
-        Text(
+        AppText(
             text = "E-mail : ngwakalajean01@gmail.com\nTéléphone : 0814620569\nWhatsApp : 0992049808",
             color = Color(0xFF263238),
             fontWeight = FontWeight.SemiBold,
@@ -2670,7 +2707,7 @@ private fun ContactInformationPage(
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp)
             ) {
-                Text(
+                AppText(
                 text = "Contact & Informations",
                 style = MaterialTheme.typography.headlineSmall,
                 color = Blue
@@ -2691,7 +2728,7 @@ private fun ContactInformationPage(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Text(
+            AppText(
                 text = "Nos coordonnées",
                 style = MaterialTheme.typography.titleLarge,
                 color = Dark
@@ -2699,11 +2736,11 @@ private fun ContactInformationPage(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Text("NGWAKALA KUMABOLA JEAN")
+            AppText("NGWAKALA KUMABOLA JEAN")
             Spacer(modifier = Modifier.height(8.dp))
-            Text("WhatsApp : +243 992 049 808")
-            Text("Appel : +243 815 648 335")
-            Text("Gmail : ngwakalajean01@gmail.com")
+            AppText("WhatsApp : +243 992 049 808")
+            AppText("Appel : +243 815 648 335")
+            AppText("Gmail : ngwakalajean01@gmail.com")
         }
 
         PageNavigation(
@@ -2720,6 +2757,7 @@ private fun CategoryGridButton(
     selected: Boolean = false,
     assistant: Boolean = false,
     photoUrl: String? = null,
+    fallbackPhotoResId: Int? = null,
     onClick: () -> Unit
 ) {
     val isBibleTile = title.contains("BIBLE", ignoreCase = true)
@@ -2735,7 +2773,7 @@ private fun CategoryGridButton(
         }
     ) {
         if (isBibleTile) {
-            Text(
+            AppText(
                 if (selected) "✓ " + title else title,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
@@ -2753,10 +2791,11 @@ private fun CategoryGridButton(
                     MenuPresentationPhoto(
                         url = photoUrl,
                         description = title,
+                        fallbackResId = fallbackPhotoResId,
                         modifier = Modifier.fillMaxWidth().height(58.dp)
                     )
                 }
-                Text(
+                AppText(
                     if (selected) "✓ " + title else title,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -2792,7 +2831,7 @@ private fun CategoryPage(
                 .verticalScroll(rememberScrollState())
                 .padding(12.dp)
         ) {
-            Text(
+            AppText(
                 text = "Classement",
                 style = MaterialTheme.typography.headlineSmall,
                 color = Blue,
@@ -2808,7 +2847,7 @@ private fun CategoryPage(
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 CategoryGridButton("📚 Cours", Modifier.weight(1f), selectedCategory == "Cours", photoUrl = "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=700&q=80", onClick = { onCategorySelected("Cours") })
-                CategoryGridButton("📱 Applications", Modifier.weight(1f), selectedCategory == "Applications", photoUrl = "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9?auto=format&fit=crop&w=700&q=80", onClick = { onCategorySelected("Applications") })
+                CategoryGridButton("📱 Applications", Modifier.weight(1f), selectedCategory == "Applications", photoUrl = "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9?auto=format&fit=crop&w=700&q=80", fallbackPhotoResId = R.drawable.accueil_photo2, onClick = { onCategorySelected("Applications") })
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -2826,7 +2865,7 @@ private fun CategoryPage(
                 CategoryGridButton("🌐 NAVIGATION EN LIGNE", Modifier.weight(1f), photoUrl = "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=700&q=80", onClick = onVoirPublications)
             }
             Spacer(Modifier.height(8.dp))
-            Text(
+            AppText(
                 text = "Posez votre problème ici",
                 modifier = Modifier.fillMaxWidth(),
                 fontSize = 15.sp,
@@ -2834,7 +2873,7 @@ private fun CategoryPage(
                 color = Blue,
                 textAlign = TextAlign.Center
             )
-            Text(
+            AppText(
                 text = "☝️",
                 modifier = Modifier.fillMaxWidth(),
                 fontSize = 24.sp,
@@ -3639,7 +3678,7 @@ private fun TrouvezIciToutAccueil(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
+            AppText(
                 text = "❄️♻️⚜️🔱 TROUVEZ ICI TOUT",
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleMedium,
@@ -3650,11 +3689,11 @@ private fun TrouvezIciToutAccueil(
                 enabled = !isSyncing,
                 onClick = { scope.launch { synchronizeCategories() } }
             ) {
-                Text(if (isSyncing) "⏳" else "🔃")
+                AppText(if (isSyncing) "⏳" else "🔃")
             }
         }
 
-        Text(
+        AppText(
             text = "Page $wizardPage sur 6",
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelLarge,
@@ -3668,7 +3707,7 @@ private fun TrouvezIciToutAccueil(
                 .padding(horizontal = 16.dp)
         )
 
-        Text(
+        AppText(
             text = syncMessage,
             modifier = Modifier
                 .fillMaxWidth()
@@ -3686,17 +3725,17 @@ private fun TrouvezIciToutAccueil(
         ) {
             when (wizardPage) {
                 1 -> {
-                    Text(
+                    AppText(
                         "1. Choisir une formation",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
-                    Text(
+                    AppText(
                         "Sélectionnez une catégorie publiée. La catégorie nº 1 n'est pas affichée dans ce parcours."
                     )
 
                     if (visibleCategories.isEmpty()) {
-                        Text(
+                        AppText(
                             if (isSyncing) "Chargement…" else
                                 "Aucune formation publiée n'est disponible pour le moment."
                         )
@@ -3723,16 +3762,16 @@ private fun TrouvezIciToutAccueil(
                                 )
                             ) {
                                 Column(Modifier.padding(16.dp)) {
-                                    Text(
+                                    AppText(
                                         "${category.serviceNumber}. ${category.serviceTitle}",
                                         fontWeight = FontWeight.Bold,
                                         color = Blue
                                     )
                                     if (category.description.isNotBlank()) {
                                         Spacer(Modifier.height(4.dp))
-                                        Text(category.description)
+                                        AppText(category.description)
                                     }
-                                    Text(
+                                    AppText(
                                         "Tarif : ${category.price} ${category.currency}",
                                         fontWeight = FontWeight.Bold
                                     )
@@ -3743,11 +3782,11 @@ private fun TrouvezIciToutAccueil(
                 }
 
                 2 -> {
-                    Text(
+                    AppText(
                         "2. Choisir une sous-catégorie",
                         style = MaterialTheme.typography.headlineSmall
                     )
-                    Text(selectedCategory?.serviceTitle.orEmpty())
+                    AppText(selectedCategory?.serviceTitle.orEmpty())
 
                     subcategories.forEach { item ->
                         OutlinedButton(
@@ -3758,17 +3797,17 @@ private fun TrouvezIciToutAccueil(
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(item)
+                            AppText(item)
                         }
                     }
                 }
 
                 3 -> {
-                    Text(
+                    AppText(
                         "3. Choisir le type de formation",
                         style = MaterialTheme.typography.headlineSmall
                     )
-                    Text("Sous-catégorie : $selectedSubcategory")
+                    AppText("Sous-catégorie : $selectedSubcategory")
 
                     trainingTypes.forEach { item ->
                         OutlinedButton(
@@ -3778,23 +3817,23 @@ private fun TrouvezIciToutAccueil(
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(item)
+                            AppText(item)
                         }
                     }
                 }
 
                 4 -> {
-                    Text(
+                    AppText(
                         "4. Paiement et validation administrative",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
-                    Text(
+                    AppText(
                         selectedCategory?.serviceTitle.orEmpty(),
                         fontWeight = FontWeight.Bold
                     )
-                    Text("Sous-catégorie : $selectedSubcategory")
-                    Text("Formation : $selectedTrainingType")
+                    AppText("Sous-catégorie : $selectedSubcategory")
+                    AppText("Formation : $selectedTrainingType")
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -3806,14 +3845,14 @@ private fun TrouvezIciToutAccueil(
                             Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("Montant à payer", fontWeight = FontWeight.Bold)
-                            Text(
+                            AppText("Montant à payer", fontWeight = FontWeight.Bold)
+                            AppText(
                                 "${selectedCategory?.price ?: "—"} ${selectedCategory?.currency ?: "FC"}",
                                 style = MaterialTheme.typography.headlineMedium,
                                 color = Blue,
                                 fontWeight = FontWeight.Bold
                             )
-                            Text(
+                            AppText(
                                 "Le tarif est celui publié dans Supabase. La demande est transmise au système de paiement et reste soumise à la validation de l'administration."
                             )
                         }
@@ -3835,7 +3874,7 @@ private fun TrouvezIciToutAccueil(
                         enabled = !isCreatingPayment && !paymentAuthorized,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
+                        AppText(
                             if (isCreatingPayment) "Enregistrement…"
                             else if (paymentAuthorized) "Paiement déjà autorisé"
                             else if (paymentPending) "Demande enregistrée"
@@ -3851,19 +3890,19 @@ private fun TrouvezIciToutAccueil(
                             )
                         ) {
                             Column(Modifier.padding(16.dp)) {
-                                Text(
+                                AppText(
                                     paymentMessage,
                                     fontWeight = FontWeight.Medium
                                 )
                                 if (paymentPending) {
                                     Spacer(Modifier.height(8.dp))
-                                    Text("⏳ En attente de confirmation ADM.")
-                                    Text("La vérification automatique s'effectue régulièrement.")
-                                    Text("Ne quittez pas votre compte et vérifiez vos notifications.")
+                                    AppText("⏳ En attente de confirmation ADM.")
+                                    AppText("La vérification automatique s'effectue régulièrement.")
+                                    AppText("Ne quittez pas votre compte et vérifiez vos notifications.")
                                 }
                                 if (paymentAuthorized) {
                                     Spacer(Modifier.height(8.dp))
-                                    Text(
+                                    AppText(
                                         "✓ Accès confirmé par le serveur.",
                                         color = Color(0xFF168447),
                                         fontWeight = FontWeight.Bold
@@ -3874,11 +3913,11 @@ private fun TrouvezIciToutAccueil(
                     }
 
                     if (paymentAuthorized) {
-                        Text(
+                        AppText(
                             "Votre formation est maintenant déverrouillée. Vous pouvez passer au cours détaillé."
                         )
                     } else {
-                        Text(
+                        AppText(
                             "Important : une demande enregistrée ne constitue pas une autorisation. Seule la confirmation du serveur après validation ADM permet d'accéder au cours."
                         )
                     }
@@ -3886,23 +3925,23 @@ private fun TrouvezIciToutAccueil(
 
                 5 -> {
                     if (!paymentAuthorized || authorizationId.isBlank()) {
-                        Text(
+                        AppText(
                             "Accès non autorisé. Revenez à la page de paiement et attendez la confirmation du serveur."
                         )
                     } else {
-                        Text(
+                        AppText(
                             "5. Votre formation détaillée",
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold
                         )
-                        Text(
+                        AppText(
                             selectedCategory?.serviceTitle.orEmpty(),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = Blue
                         )
-                        Text("Parcours : $selectedTrainingType")
-                        Text("Module : $selectedSubcategory")
+                        AppText("Parcours : $selectedTrainingType")
+                        AppText("Module : $selectedSubcategory")
 
                         Card(
                             modifier = Modifier.fillMaxWidth(),
@@ -3910,7 +3949,7 @@ private fun TrouvezIciToutAccueil(
                                 containerColor = Color.White
                             )
                         ) {
-                            Text(
+                            AppText(
                                 text = trainingCourse,
                                 modifier = Modifier.padding(18.dp),
                                 style = MaterialTheme.typography.bodyLarge
@@ -3927,18 +3966,18 @@ private fun TrouvezIciToutAccueil(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(18.dp)
                     ) {
-                        Text(
+                        AppText(
                             "🎓",
                             style = MaterialTheme.typography.displayLarge
                         )
-                        Text(
+                        AppText(
                             "FÉLICITATIONS !",
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.ExtraBold,
                             color = Blue,
                             textAlign = TextAlign.Center
                         )
-                        Text(
+                        AppText(
                             "Votre parcours de formation TECHNONKJJEAN est terminé. Merci pour votre confiance et bonne continuation dans vos projets professionnels.",
                             style = MaterialTheme.typography.bodyLarge,
                             textAlign = TextAlign.Center
@@ -3964,7 +4003,7 @@ private fun TrouvezIciToutAccueil(
                 },
                 modifier = Modifier.weight(1f)
             ) {
-                Text(if (wizardPage == 1) "Retour" else "Précédent")
+                AppText(if (wizardPage == 1) "Retour" else "Précédent")
             }
 
             Button(
@@ -4004,7 +4043,7 @@ private fun TrouvezIciToutAccueil(
                 },
                 modifier = Modifier.weight(1f)
             ) {
-                Text(if (wizardPage == 6) "Terminer" else "Suivant")
+                AppText(if (wizardPage == 6) "Terminer" else "Suivant")
             }
         }
     }
@@ -6076,7 +6115,7 @@ private fun VoirPublicationsAccueil(
             modifier = Modifier.height(40.dp),
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
         ) {
-            Text("←", color = blue, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            AppText("←", color = blue, fontSize = 28.sp, fontWeight = FontWeight.Bold)
         }
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -6088,7 +6127,7 @@ private fun VoirPublicationsAccueil(
                 colors = CardDefaults.cardColors(containerColor = Color.White)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Choisissez votre espace de navigation.")
+                    AppText("Choisissez votre espace de navigation.")
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Button(
@@ -6096,7 +6135,7 @@ private fun VoirPublicationsAccueil(
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = blue)
                     ) {
-                        Text("🎟️ ESPACE PUBLIC")
+                        AppText("🎟️ ESPACE PUBLIC")
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -6105,7 +6144,7 @@ private fun VoirPublicationsAccueil(
                         onClick = { privateOpen = true },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("📺 NAVIGATION PRIVÉE/SÉCURISÉ")
+                        AppText("📺 NAVIGATION PRIVÉE/SÉCURISÉ")
                     }
                 }
             }
@@ -6127,7 +6166,7 @@ private fun VoirPublicationsAccueil(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
+                AppText(
                     "TECHNONKJJEAN",
                     modifier = Modifier.clickable { selectedTab = "Accueil" },
                     color = blue,
@@ -6150,14 +6189,14 @@ private fun VoirPublicationsAccueil(
                         },
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
-                        Text("+", fontSize = 20.sp)
+                        AppText("+", fontSize = 20.sp)
                     }
 
                     OutlinedButton(
                         onClick = { navigationMenuOpen = !navigationMenuOpen },
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                     ) {
-                        Text("☰", fontSize = 19.sp)
+                        AppText("☰", fontSize = 19.sp)
                     }
 
                     Box(
@@ -6178,7 +6217,7 @@ private fun VoirPublicationsAccueil(
                                 contentScale = ContentScale.Crop
                             )
                         } else {
-                            Text("👤", fontSize = 27.sp)
+                            AppText("👤", fontSize = 27.sp)
                         }
                     }
                 }
@@ -6193,22 +6232,22 @@ private fun VoirPublicationsAccueil(
                         modifier = Modifier.padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text("MENU DE NAVIGATION", color = blue, fontWeight = FontWeight.Bold)
+                        AppText("MENU DE NAVIGATION", color = blue, fontWeight = FontWeight.Bold)
                         TextButton(onClick = {
                             selectedTab = "Profil"
                             navigationMenuOpen = false
-                        }) { Text("👤 Mon profil") }
+                        }) { AppText("👤 Mon profil") }
                         TextButton(onClick = {
                             selectedTab = "Suivis"
                             navigationMenuOpen = false
-                        }) { Text("👥 Suivis et abonnés") }
+                        }) { AppText("👥 Suivis et abonnés") }
                         TextButton(onClick = {
                             selectedTab = "Paiements"
                             navigationMenuOpen = false
-                        }) { Text("🎟️ Paiements et tickets") }
+                        }) { AppText("🎟️ Paiements et tickets") }
                         TextButton(onClick = {
                             navigationMenuOpen = false
-                        }) { Text("Fermer") }
+                        }) { AppText("Fermer") }
                     }
                 }
             }
@@ -6219,20 +6258,20 @@ private fun VoirPublicationsAccueil(
                     colors = CardDefaults.cardColors(containerColor = Color.White)
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
-                        Text("MON ESPACE PERSONNEL", color = blue, fontWeight = FontWeight.Bold)
+                        AppText("MON ESPACE PERSONNEL", color = blue, fontWeight = FontWeight.Bold)
                         TextButton(onClick = {
                             selectedTab = "Profil"
                             personalMenuOpen = false
-                        }) { Text("Mon profil") }
+                        }) { AppText("Mon profil") }
                         TextButton(onClick = {
                             selectedTab = "Suivis"
                             personalMenuOpen = false
-                        }) { Text("Mes suivis et abonnés") }
+                        }) { AppText("Mes suivis et abonnés") }
 
                         TextButton(onClick = {
                             personalSettingsOpen = !personalSettingsOpen
                         }) {
-                            Text(if (personalSettingsOpen) "⚙️ Fermer les paramètres" else "⚙️ Paramètres d'affichage et de navigation")
+                            AppText(if (personalSettingsOpen) "⚙️ Fermer les paramètres" else "⚙️ Paramètres d'affichage et de navigation")
                         }
 
                         if (personalSettingsOpen) {
@@ -6242,12 +6281,12 @@ private fun VoirPublicationsAccueil(
                                     .padding(start = 12.dp, end = 8.dp, bottom = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                Text(
+                                AppText(
                                     "MODE ACTUEL : $navigationMode",
                                     color = blue,
                                     fontWeight = FontWeight.Bold
                                 )
-                                Text(
+                                AppText(
                                     if (navigationMode == "Basique")
                                         "Le mode Basique privilégie une utilisation plus légère et la lecture vidéo à la demande."
                                     else
@@ -6255,7 +6294,7 @@ private fun VoirPublicationsAccueil(
                                     color = Color.DarkGray,
                                     fontSize = 12.sp
                                 )
-                                Text(
+                                AppText(
                                     "Pour changer de mode, utilisez les boutons MODE BASIQUE et MODE STANDARD dans la page de navigation.",
                                     color = Color.Gray,
                                     fontSize = 12.sp
@@ -6265,7 +6304,7 @@ private fun VoirPublicationsAccueil(
                                     personalMenuOpen = false
                                     personalSettingsOpen = false
                                 }) {
-                                    Text("🎟️ Gérer les paiements et tickets")
+                                    AppText("🎟️ Gérer les paiements et tickets")
                                 }
                             }
                         }
@@ -6273,18 +6312,18 @@ private fun VoirPublicationsAccueil(
                         TextButton(onClick = {
                             selectedTab = "Paiements"
                             personalMenuOpen = false
-                        }) { Text("🎟️ Paiements et tickets") }
+                        }) { AppText("🎟️ Paiements et tickets") }
 
                         TextButton(onClick = {
                             personalMenuOpen = false
                             personalSettingsOpen = false
-                        }) { Text("Fermer") }
+                        }) { AppText("Fermer") }
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-            Text("MODE DE NAVIGATION", fontWeight = FontWeight.Bold)
+            AppText("MODE DE NAVIGATION", fontWeight = FontWeight.Bold)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -6300,13 +6339,13 @@ private fun VoirPublicationsAccueil(
                         containerColor = if (navigationMode == "Basique") green else blue
                     )
                 ) {
-                    Text("MODE SANS MÉGA")
+                    AppText("MODE SANS MÉGA")
                 }
                 OutlinedButton(
                     onClick = { showModeChangeDialog = true },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("CHANGER MODE")
+                    AppText("CHANGER MODE")
                 }
             }
 
@@ -6314,10 +6353,10 @@ private fun VoirPublicationsAccueil(
                 AlertDialog(
                     onDismissRequest = { showModeChangeDialog = false },
                     title = {
-                        Text("TECHNONKJJEAN", color = blue, fontWeight = FontWeight.Bold)
+                        AppText("TECHNONKJJEAN", color = blue, fontWeight = FontWeight.Bold)
                     },
                     text = {
-                        Text(
+                        AppText(
                             "Chers utilisateurs,\n\n" +
                             "L'application TECHNONKJJEAN vous demande ceci : " +
                             "Voulez-vous changer de mode ?"
@@ -6333,12 +6372,12 @@ private fun VoirPublicationsAccueil(
                                 .apply()
                             showModeChangeDialog = false
                         }) {
-                            Text("OUI", color = green, fontWeight = FontWeight.Bold)
+                            AppText("OUI", color = green, fontWeight = FontWeight.Bold)
                         }
                     },
                     dismissButton = {
                         TextButton(onClick = { showModeChangeDialog = false }) {
-                            Text("NON", color = red, fontWeight = FontWeight.Bold)
+                            AppText("NON", color = red, fontWeight = FontWeight.Bold)
                         }
                     }
                 )
@@ -6371,9 +6410,9 @@ private fun VoirPublicationsAccueil(
                             shape = RoundedCornerShape(16.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Text(tabIcon, fontSize = 20.sp, maxLines = 1)
+                                AppText(tabIcon, fontSize = 20.sp, maxLines = 1)
                                 if (tab == "Notifications" && notificationsUnreadCount > 0) {
-                                    Text(
+                                    AppText(
                                         if (notificationsUnreadCount > 99) "99+"
                                         else notificationsUnreadCount.toString(),
                                         modifier = Modifier
@@ -6394,9 +6433,9 @@ private fun VoirPublicationsAccueil(
                             shape = RoundedCornerShape(16.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Text(tabIcon, fontSize = 20.sp, maxLines = 1)
+                                AppText(tabIcon, fontSize = 20.sp, maxLines = 1)
                                 if (tab == "Notifications" && notificationsUnreadCount > 0) {
-                                    Text(
+                                    AppText(
                                         if (notificationsUnreadCount > 99) "99+"
                                         else notificationsUnreadCount.toString(),
                                         modifier = Modifier
@@ -6445,7 +6484,7 @@ private fun VoirPublicationsAccueil(
                 ) {
                     when (selectedTab) {
                         "Accueil" -> {
-                            Text("ACCUEIL", color = blue, fontWeight = FontWeight.Bold)
+                            AppText("ACCUEIL", color = blue, fontWeight = FontWeight.Bold)
                             Spacer(modifier = Modifier.height(10.dp))
 
                             val storyPosts = communityPosts
@@ -6487,7 +6526,7 @@ private fun VoirPublicationsAccueil(
                                     .ifBlank { post.optString("created_at") }
                             }
 
-                            Text(
+                            AppText(
                                 "STORIES",
                                 color = blue,
                                 fontWeight = FontWeight.Bold
@@ -6527,10 +6566,10 @@ private fun VoirPublicationsAccueil(
                                                 contentScale = ContentScale.Crop
                                             )
                                         } else {
-                                            Text("👤", fontSize = 30.sp)
+                                            AppText("👤", fontSize = 30.sp)
                                         }
                                     }
-                                    Text(
+                                    AppText(
                                         "＋ Ajouter votre story",
                                         color = blue,
                                         fontSize = 11.sp,
@@ -6568,7 +6607,7 @@ private fun VoirPublicationsAccueil(
                                                     contentScale = ContentScale.Crop
                                                 )
                                             } else {
-                                                Text("📷", fontSize = 27.sp)
+                                                AppText("📷", fontSize = 27.sp)
                                             }
                                         }
                                         Row(
@@ -6586,7 +6625,7 @@ private fun VoirPublicationsAccueil(
                                                 )
                                                 Spacer(modifier = Modifier.width(3.dp))
                                             }
-                                            Text(
+                                            AppText(
                                                 storyAuthor,
                                                 color = Color.DarkGray,
                                                 fontSize = 11.sp,
@@ -6608,7 +6647,7 @@ private fun VoirPublicationsAccueil(
                                     containerColor = Color(0xFFFFC107)
                                 )
                             ) {
-                                Text(
+                                AppText(
                                     "AJOUTEZ PUBLICATION ORD",
                                     color = Color.Black,
                                     fontWeight = FontWeight.Bold
@@ -6642,7 +6681,7 @@ private fun VoirPublicationsAccueil(
                                                     horizontalArrangement = Arrangement.SpaceBetween,
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
-                                                    Text(
+                                                    AppText(
                                                         "NOUVELLE PUBLICATION",
                                                         fontWeight = FontWeight.Bold,
                                                         color = blue
@@ -6652,12 +6691,12 @@ private fun VoirPublicationsAccueil(
                                                             publicationComposerOpen = false
                                                         }
                                                     ) {
-                                                        Text("FERMER")
+                                                        AppText("FERMER")
                                                     }
                                                 }
 
                                                 Spacer(modifier = Modifier.height(28.dp))
-                                                Text(
+                                                AppText(
                                                     "Comment souhaitez-vous publier ?",
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 18.sp,
@@ -6674,7 +6713,7 @@ private fun VoirPublicationsAccueil(
                                                         containerColor = Color(0xFFFFC107)
                                                     )
                                                 ) {
-                                                    Text(
+                                                    AppText(
                                                         "CHOISIR UNE PHOTO DE LA GALERIE",
                                                         color = Color.Black,
                                                         fontWeight = FontWeight.Bold
@@ -6692,7 +6731,7 @@ private fun VoirPublicationsAccueil(
                                                         containerColor = blue
                                                     )
                                                 ) {
-                                                    Text(
+                                                    AppText(
                                                         "AJOUTER DU TEXTE",
                                                         color = Color.White,
                                                         fontWeight = FontWeight.Bold
@@ -6709,9 +6748,9 @@ private fun VoirPublicationsAccueil(
                                                             publicationComposerMode = "choice"
                                                         }
                                                     ) {
-                                                        Text("RETOUR")
+                                                        AppText("RETOUR")
                                                     }
-                                                    Text(
+                                                    AppText(
                                                         "PUBLICATION PHOTO",
                                                         fontWeight = FontWeight.Bold,
                                                         color = blue
@@ -6724,7 +6763,7 @@ private fun VoirPublicationsAccueil(
                                                             publicationComposerMode = "choice"
                                                         }
                                                     ) {
-                                                        Text("FERMER")
+                                                        AppText("FERMER")
                                                     }
                                                 }
 
@@ -6747,7 +6786,7 @@ private fun VoirPublicationsAccueil(
                                                     },
                                                     modifier = Modifier.fillMaxWidth(),
                                                     label = {
-                                                        Text("Ajouter un texte (facultatif)")
+                                                        AppText("Ajouter un texte (facultatif)")
                                                     },
                                                     minLines = 2,
                                                     maxLines = 4
@@ -6767,7 +6806,7 @@ private fun VoirPublicationsAccueil(
                                                         containerColor = blue
                                                     )
                                                 ) {
-                                                    Text(
+                                                    AppText(
                                                         if (isPublishing) "PUBLICATION EN COURS…" else "PUBLIER",
                                                         color = Color.White,
                                                         fontWeight = FontWeight.Bold
@@ -6784,9 +6823,9 @@ private fun VoirPublicationsAccueil(
                                                             publicationComposerMode = "choice"
                                                         }
                                                     ) {
-                                                        Text("RETOUR")
+                                                        AppText("RETOUR")
                                                     }
-                                                    Text(
+                                                    AppText(
                                                         "PUBLICATION TEXTE",
                                                         fontWeight = FontWeight.Bold,
                                                         color = blue
@@ -6800,7 +6839,7 @@ private fun VoirPublicationsAccueil(
                                                         enabled = !isPublishing &&
                                                             publicationText.isNotBlank()
                                                     ) {
-                                                        Text(
+                                                        AppText(
                                                             if (isPublishing) "ENVOI…" else "PUBLIER",
                                                             fontWeight = FontWeight.Bold
                                                         )
@@ -6808,7 +6847,7 @@ private fun VoirPublicationsAccueil(
                                                 }
 
                                                 Spacer(modifier = Modifier.height(12.dp))
-                                                Text(
+                                                AppText(
                                                     "CHOISISSEZ UN FOND",
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 12.sp,
@@ -6838,7 +6877,7 @@ private fun VoirPublicationsAccueil(
                                                                 containerColor = bgColor
                                                             )
                                                         ) {
-                                                            Text(
+                                                            AppText(
                                                                 if (publicationBackground == bg) "✓" else " ",
                                                                 color = if (bg == "noir") Color.White else Color.Black
                                                             )
@@ -6878,7 +6917,7 @@ private fun VoirPublicationsAccueil(
                                                         },
                                                         modifier = Modifier.fillMaxSize(),
                                                         placeholder = {
-                                                            Text("Écrivez votre publication ici…")
+                                                            AppText("Écrivez votre publication ici…")
                                                         },
                                                         minLines = 8,
                                                         maxLines = 16,
@@ -6896,7 +6935,7 @@ private fun VoirPublicationsAccueil(
 
                             if (storyPhotoSelectionRequested && selectedPhoto != null) {
                                 Spacer(modifier = Modifier.height(8.dp))
-                                Text(
+                                AppText(
                                     "PHOTO PRÊTE POUR VOTRE STORY",
                                     color = green,
                                     fontWeight = FontWeight.Bold,
@@ -6923,7 +6962,7 @@ private fun VoirPublicationsAccueil(
                                         containerColor = blue
                                     )
                                 ) {
-                                    Text(
+                                    AppText(
                                         if (isPublishing) "ENVOI EN COURS…"
                                         else "PARTAGER MA STORY · 24 H"
                                     )
@@ -6934,7 +6973,7 @@ private fun VoirPublicationsAccueil(
                                         storyPhotoSelectionRequested = false
                                     }
                                 ) {
-                                    Text("ANNULER", color = red)
+                                    AppText("ANNULER", color = red)
                                 }
                             }
 
@@ -7002,17 +7041,17 @@ private fun VoirPublicationsAccueil(
                                                                 .background(Color(0xFFEAF0FA)),
                                                             contentAlignment = Alignment.Center
                                                         ) {
-                                                            Text("👤", fontSize = 22.sp)
+                                                            AppText("👤", fontSize = 22.sp)
                                                         }
                                                     }
                                                     Spacer(modifier = Modifier.width(10.dp))
                                                     Column {
-                                                        Text(
+                                                        AppText(
                                                             storyAuthor,
                                                             color = blue,
                                                             fontWeight = FontWeight.Bold
                                                         )
-                                                        Text(
+                                                        AppText(
                                                             "STORY · 24 H",
                                                             color = Color.Gray,
                                                             fontSize = 11.sp
@@ -7024,14 +7063,14 @@ private fun VoirPublicationsAccueil(
                                                         selectedCommunityStory = null
                                                     }
                                                 ) {
-                                                    Text("FERMER", color = red)
+                                                    AppText("FERMER", color = red)
                                                 }
                                             }
 
                                             Spacer(modifier = Modifier.height(12.dp))
 
                                             if (storyText.isNotBlank()) {
-                                                Text(
+                                                AppText(
                                                     storyText,
                                                     color = Color.DarkGray
                                                 )
@@ -7048,7 +7087,7 @@ private fun VoirPublicationsAccueil(
                                                     contentScale = ContentScale.Fit
                                                 )
                                             } else if (storyMediaUrl.isBlank()) {
-                                                Text(
+                                                AppText(
                                                     "Média de cette Story indisponible.",
                                                     color = Color.Gray
                                                 )
@@ -7068,14 +7107,14 @@ private fun VoirPublicationsAccueil(
                                                     },
                                                     enabled = reactionBusy[storyId] != true
                                                 ) {
-                                                    Text(
+                                                    AppText(
                                                         if (storyLikedByMe) "💚 J'AIME" else "♡ J'AIME",
                                                         color = if (storyLikedByMe) green else blue,
                                                         fontWeight = FontWeight.Bold
                                                     )
                                                 }
 
-                                                Text(
+                                                AppText(
                                                     "$storyLikesCount réaction(s)",
                                                     color = Color.DarkGray,
                                                     fontSize = 12.sp
@@ -7092,19 +7131,19 @@ private fun VoirPublicationsAccueil(
                                                     },
                                                     enabled = storyMediaUrl.startsWith("http")
                                                 ) {
-                                                    Text("📥 TÉLÉCHARGER", color = blue)
+                                                    AppText("📥 TÉLÉCHARGER", color = blue)
                                                 }
                                             }
 
                                             Spacer(modifier = Modifier.height(8.dp))
-                                            Text(
+                                            AppText(
                                                 "COMMENTAIRES",
                                                 color = blue,
                                                 fontWeight = FontWeight.Bold
                                             )
 
                                             if (storyComments.length() == 0) {
-                                                Text(
+                                                AppText(
                                                     "Aucun commentaire pour cette Story.",
                                                     color = Color.Gray,
                                                     fontSize = 12.sp
@@ -7153,14 +7192,14 @@ private fun VoirPublicationsAccueil(
                                                                     modifier = Modifier.width(6.dp)
                                                                 )
                                                             }
-                                                            Text(
+                                                            AppText(
                                                                 commentAuthor,
                                                                 color = blue,
                                                                 fontWeight = FontWeight.Bold,
                                                                 fontSize = 12.sp
                                                             )
                                                         }
-                                                        Text(
+                                                        AppText(
                                                             commentText,
                                                             color = Color.DarkGray
                                                         )
@@ -7175,7 +7214,7 @@ private fun VoirPublicationsAccueil(
                                                 },
                                                 modifier = Modifier.fillMaxWidth(),
                                                 label = {
-                                                    Text("Écrire un commentaire sur cette Story…")
+                                                    AppText("Écrire un commentaire sur cette Story…")
                                                 },
                                                 minLines = 1,
                                                 maxLines = 3,
@@ -7197,7 +7236,7 @@ private fun VoirPublicationsAccueil(
                                                     containerColor = blue
                                                 )
                                             ) {
-                                                Text(
+                                                AppText(
                                                     if (commentBusy[storyId] == true) {
                                                         "ENVOI…"
                                                     } else {
@@ -7211,7 +7250,7 @@ private fun VoirPublicationsAccueil(
                             }
 
                             if (communityMessage.isNotBlank()) {
-                                Text(
+                                AppText(
                                     communityMessage,
                                     color = communityMessageColor,
                                     fontSize = 12.sp
@@ -7226,14 +7265,14 @@ private fun VoirPublicationsAccueil(
                                 modifier = Modifier.fillMaxWidth(),
                                 enabled = !isLoadingFeed
                             ) {
-                                Text(
+                                AppText(
                                     if (isLoadingFeed) "ACTUALISATION…"
                                     else "↻ ACTUALISER LES PUBLICATIONS"
                                 )
                             }
 
                             Spacer(modifier = Modifier.height(12.dp))
-                            Text(
+                            AppText(
                                 "FIL DES PUBLICATIONS",
                                 color = blue,
                                 fontWeight = FontWeight.Bold
@@ -7241,7 +7280,7 @@ private fun VoirPublicationsAccueil(
                             Spacer(modifier = Modifier.height(8.dp))
 
                             if (storyPosts.isEmpty() && regularPosts.isEmpty()) {
-                                Text(
+                                AppText(
                                     "Aucune publication à afficher pour le moment.",
                                     color = Color.DarkGray
                                 )
@@ -7293,13 +7332,13 @@ private fun VoirPublicationsAccueil(
                                                     )
                                                     Spacer(modifier = Modifier.width(8.dp))
                                                 }
-                                                Text(
+                                                AppText(
                                                     author,
                                                     color = blue,
                                                     fontWeight = FontWeight.Bold
                                                 )
                                             }
-                                            Text(
+                                            AppText(
                                                 if (type == "story") "STORY" else "PUBLICATION",
                                                 color = orange,
                                                 fontSize = 11.sp,
@@ -7331,14 +7370,14 @@ private fun VoirPublicationsAccueil(
                                                             )
                                                             .padding(16.dp)
                                                     ) {
-                                                        Text(
+                                                        AppText(
                                                             visibleContent,
                                                             color = publicationTextColor,
                                                             fontSize = 18.sp
                                                         )
                                                     }
                                                 } else {
-                                                    Text(visibleContent, color = Color.DarkGray)
+                                                    AppText(visibleContent, color = Color.DarkGray)
                                                 }
 
                                                 val tiktokLink = Regex(
@@ -7362,7 +7401,7 @@ private fun VoirPublicationsAccueil(
                                                             }
                                                         }
                                                     ) {
-                                                        Text("▶ OUVRIR SUR TIKTOK")
+                                                        AppText("▶ OUVRIR SUR TIKTOK")
                                                     }
                                                 }
                                             }
@@ -7437,7 +7476,7 @@ private fun VoirPublicationsAccueil(
                                                 TextButton(
                                                     onClick = { showFullVideo = true }
                                                 ) {
-                                                    Text("⛶ AGRANDIR LA VIDÉO", color = blue)
+                                                    AppText("⛶ AGRANDIR LA VIDÉO", color = blue)
                                                 }
                                                 if (showFullVideo) {
                                                     Dialog(
@@ -7501,7 +7540,7 @@ private fun VoirPublicationsAccueil(
                                                     },
                                                     enabled = reactionBusy[postId] != true
                                                 ) {
-                                                    Text(
+                                                    AppText(
                                                         if (likedByMe) "❤️ J'AIME" else "♡ J'AIME",
                                                         color = if (likedByMe) green else blue,
                                                         fontWeight = FontWeight.Bold
@@ -7517,9 +7556,9 @@ private fun VoirPublicationsAccueil(
                                                             }
                                                     }
                                                 ) {
-                                                    Text("COMMENTAIRE", color = blue, fontWeight = FontWeight.Bold)
+                                                    AppText("COMMENTAIRE", color = blue, fontWeight = FontWeight.Bold)
                                                 }
-                                                Text(
+                                                AppText(
                                                     "$likesCount réaction(s)",
                                                     color = Color.DarkGray,
                                                     fontSize = 12.sp
@@ -7530,7 +7569,7 @@ private fun VoirPublicationsAccueil(
 
                                             if (postId in expandedCommunityComments && comments.length() > 0) {
                                                 Spacer(modifier = Modifier.height(4.dp))
-                                                Text(
+                                                AppText(
                                                     "COMMENTAIRES",
                                                     color = blue,
                                                     fontWeight = FontWeight.Bold,
@@ -7571,14 +7610,14 @@ private fun VoirPublicationsAccueil(
                                                                       )
                                                                       Spacer(modifier = Modifier.width(6.dp))
                                                                   }
-                                                                  Text(
+                                                                  AppText(
                                                                       commentAuthor,
                                                                       color = blue,
                                                                       fontWeight = FontWeight.Bold,
                                                                       fontSize = 12.sp
                                                                   )
                                                               }
-                                                            Text(
+                                                            AppText(
                                                                 commentContent,
                                                                 color = Color.DarkGray
                                                             )
@@ -7594,7 +7633,7 @@ private fun VoirPublicationsAccueil(
                                                     commentDrafts[postId] = it
                                                 },
                                                 modifier = Modifier.fillMaxWidth(),
-                                                label = { Text("Écrire un commentaire…") },
+                                                label = { AppText("Écrire un commentaire…") },
                                                 minLines = 1,
                                                 maxLines = 3,
                                                 enabled = commentBusy[postId] != true
@@ -7612,7 +7651,7 @@ private fun VoirPublicationsAccueil(
                                                     containerColor = blue
                                                 )
                                             ) {
-                                                Text(
+                                                AppText(
                                                     if (commentBusy[postId] == true) {
                                                         "ENVOI…"
                                                     } else {
@@ -7717,13 +7756,13 @@ private fun VoirPublicationsAccueil(
         }
 
         if (messagingSection == "menu") {
-            Text(
+            AppText(
                 "MESSAGERIE",
                 color = blue,
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp
             )
-            Text(
+            AppText(
                 "Vos conversations privées, vos amis et vos groupes",
                 color = Color.DarkGray,
                 fontSize = 13.sp
@@ -7732,7 +7771,7 @@ private fun VoirPublicationsAccueil(
         }
 
         if (messagingNotice.isNotBlank()) {
-            Text(
+            AppText(
                 messagingNotice,
                 color = messagingNoticeColor,
                 fontSize = 13.sp
@@ -7748,10 +7787,10 @@ private fun VoirPublicationsAccueil(
                 OutlinedButton(
                     onClick = { messagingSection = "menu" }
                 ) {
-                    Text("← RETOUR")
+                    AppText("← RETOUR")
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
+                AppText(
                     messagingSelectedTitle,
                     color = blue,
                     fontWeight = FontWeight.Bold
@@ -7761,7 +7800,7 @@ private fun VoirPublicationsAccueil(
             Spacer(modifier = Modifier.height(8.dp))
 
             if (messagingMessages.isEmpty()) {
-                Text(
+                AppText(
                     "Aucun message pour le moment. Commencez la conversation.",
                     color = Color.DarkGray
                 )
@@ -7787,21 +7826,21 @@ private fun VoirPublicationsAccueil(
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
+                            AppText(
                                 message.optString("sender_name")
                                     .ifBlank { message.optString("sender_type", "Membre") },
                                 color = blue,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp
                             )
-                            Text(
+                            AppText(
                                 message.optString("message_text"),
                                 color = Color.DarkGray
                             )
                             if (message.optBoolean("edited_at") ||
                                 message.optString("edited_at").isNotBlank()
                             ) {
-                                Text("Modifié", color = Color.Gray, fontSize = 10.sp)
+                                AppText("Modifié", color = Color.Gray, fontSize = 10.sp)
                             }
                             if (message.optString("attachment_url").isNotBlank()) {
                                 TextButton(
@@ -7819,7 +7858,7 @@ private fun VoirPublicationsAccueil(
                                         }
                                     }
                                 ) {
-                                    Text(
+                                    AppText(
                                         "📎 " + message.optString("attachment_name", "Ouvrir le fichier"),
                                         color = blue
                                     )
@@ -7837,7 +7876,7 @@ private fun VoirPublicationsAccueil(
                         showMessageActions = false
                         selectedMessageForActions = null
                     },
-                    title = { Text("OPTIONS DU MESSAGE") },
+                    title = { AppText("OPTIONS DU MESSAGE") },
                     text = {
                         Column {
                             TextButton(
@@ -7847,7 +7886,7 @@ private fun VoirPublicationsAccueil(
                                     showMessageActions = false
                                     selectedMessageForActions = null
                                 }
-                            ) { Text("MODIFIER") }
+                            ) { AppText("MODIFIER") }
                             TextButton(
                                 onClick = {
                                     scope.launch {
@@ -7865,7 +7904,7 @@ private fun VoirPublicationsAccueil(
                                     showMessageActions = false
                                     selectedMessageForActions = null
                                 }
-                            ) { Text("SUPPRIMER POUR MOI") }
+                            ) { AppText("SUPPRIMER POUR MOI") }
                             TextButton(
                                 onClick = {
                                     scope.launch {
@@ -7883,7 +7922,7 @@ private fun VoirPublicationsAccueil(
                                     showMessageActions = false
                                     selectedMessageForActions = null
                                 }
-                            ) { Text("SUPPRIMER POUR TOUT LE MONDE") }
+                            ) { AppText("SUPPRIMER POUR TOUT LE MONDE") }
                         }
                     },
                     confirmButton = {
@@ -7892,7 +7931,7 @@ private fun VoirPublicationsAccueil(
                                 showMessageActions = false
                                 selectedMessageForActions = null
                             }
-                        ) { Text("FERMER") }
+                        ) { AppText("FERMER") }
                     }
                 )
             }
@@ -7900,17 +7939,17 @@ private fun VoirPublicationsAccueil(
             if (showAttachmentOptions) {
                 AlertDialog(
                     onDismissRequest = { showAttachmentOptions = false },
-                    title = { Text("JOINDRE UN FICHIER") },
+                    title = { AppText("JOINDRE UN FICHIER") },
                     text = {
                         Column {
                             TextButton(onClick = {
                                 showAttachmentOptions = false
                                 photoFilePicker.launch(arrayOf("image/*"))
-                            }) { Text("📷 PHOTO") }
+                            }) { AppText("📷 PHOTO") }
                             TextButton(onClick = {
                                 showAttachmentOptions = false
                                 videoFilePicker.launch(arrayOf("video/*"))
-                            }) { Text("🎥 VIDÉO") }
+                            }) { AppText("🎥 VIDÉO") }
                             TextButton(onClick = {
                                 showAttachmentOptions = false
                                 documentFilePicker.launch(
@@ -7925,12 +7964,12 @@ private fun VoirPublicationsAccueil(
                                         "text/plain"
                                     )
                                 )
-                            }) { Text("📄 DOCUMENTS") }
+                            }) { AppText("📄 DOCUMENTS") }
                         }
                     },
                     confirmButton = {
                         TextButton(onClick = { showAttachmentOptions = false }) {
-                            Text("FERMER")
+                            AppText("FERMER")
                         }
                     }
                 )
@@ -7941,10 +7980,10 @@ private fun VoirPublicationsAccueil(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 OutlinedButton(onClick = { showAttachmentOptions = true }) {
-                    Text("+")
+                    AppText("+")
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
+                AppText(
                     if (editingMessageId.isBlank()) "Écrire un message…" else "Modifier le message",
                     color = blue,
                     fontSize = 12.sp
@@ -7955,7 +7994,7 @@ private fun VoirPublicationsAccueil(
                 value = messagingDraft,
                 onValueChange = { messagingDraft = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(if (editingMessageId.isBlank()) "Écrire un message…" else "Modifier le message…") },
+                label = { AppText(if (editingMessageId.isBlank()) "Écrire un message…" else "Modifier le message…") },
                 minLines = 1,
                 maxLines = 4,
                 enabled = !messagingBusy
@@ -7966,7 +8005,7 @@ private fun VoirPublicationsAccueil(
                 enabled = !messagingBusy && messagingDraft.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(containerColor = blue)
             ) {
-                Text(
+                AppText(
                     when {
                         messagingBusy -> "ENVOI…"
                         editingMessageId.isNotBlank() -> "ENREGISTRER LA MODIFICATION"
@@ -7979,7 +8018,7 @@ private fun VoirPublicationsAccueil(
                 value = messagingSearch,
                 onValueChange = { messagingSearch = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Rechercher une conversation ou un ami") },
+                label = { AppText("Rechercher une conversation ou un ami") },
                 singleLine = true
             )
 
@@ -7990,10 +8029,10 @@ private fun VoirPublicationsAccueil(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = blue)
             ) {
-                Text("✉️ ÉCRIRE À L'ADMINISTRATION")
+                AppText("✉️ ÉCRIRE À L'ADMINISTRATION")
             }
 
-            Text(
+            AppText(
                 "CONVERSATIONS",
                 color = blue,
                 fontWeight = FontWeight.Bold
@@ -8004,7 +8043,7 @@ private fun VoirPublicationsAccueil(
             }
 
             if (filteredConversations.isEmpty()) {
-                Text(
+                AppText(
                     "Aucune conversation trouvée.",
                     color = Color.DarkGray,
                     fontSize = 13.sp
@@ -8026,28 +8065,28 @@ private fun VoirPublicationsAccueil(
                                 .padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("💬", fontSize = 22.sp)
+                            AppText("💬", fontSize = 22.sp)
                             Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
+                                AppText(
                                     item.optString("title", "Conversation"),
                                     color = blue,
                                     fontWeight = FontWeight.Bold
                                 )
-                                Text(
+                                AppText(
                                     item.optString("conversation_type", "Discussion privée"),
                                     color = Color.DarkGray,
                                     fontSize = 12.sp
                                 )
                             }
-                            Text("›", color = blue, fontSize = 22.sp)
+                            AppText("›", color = blue, fontSize = 22.sp)
                         }
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-            Text(
+            AppText(
                 "MES AMIS",
                 color = blue,
                 fontWeight = FontWeight.Bold
@@ -8061,7 +8100,7 @@ private fun VoirPublicationsAccueil(
             }
 
             if (filteredFriends.isEmpty()) {
-                Text(
+                AppText(
                     "Aucun ami trouvé pour le moment.",
                     color = Color.DarkGray,
                     fontSize = 13.sp
@@ -8092,16 +8131,16 @@ private fun VoirPublicationsAccueil(
                                 .padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("👤", fontSize = 22.sp)
+                            AppText("👤", fontSize = 22.sp)
                             Spacer(modifier = Modifier.width(10.dp))
-                            Text(
+                            AppText(
                                 friendName,
                                 modifier = Modifier.weight(1f),
                                 color = Color.DarkGray,
                                 fontWeight = FontWeight.Medium
                             )
                             if (unreadCount > 0) {
-                                Text(
+                                AppText(
                                     "($unreadCount)",
                                     color = Color.White,
                                     fontWeight = FontWeight.Bold,
@@ -8111,14 +8150,14 @@ private fun VoirPublicationsAccueil(
                                         .padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }
-                            Text("MESSAGE ›", color = blue, fontSize = 12.sp)
+                            AppText("MESSAGE ›", color = blue, fontSize = 12.sp)
                         }
                     }
                 }
             }
 
             if (messagingLoading) {
-                Text("Chargement des discussions…", color = blue)
+                AppText("Chargement des discussions…", color = blue)
             }
 
             OutlinedButton(
@@ -8131,18 +8170,18 @@ private fun VoirPublicationsAccueil(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !messagingLoading
             ) {
-                Text("↻ ACTUALISER")
+                AppText("↻ ACTUALISER")
             }
         }
     }
                         "Paiements" -> {
-                            Text(
+                            AppText(
                                 "💳 CENTRE DE PAIEMENTS",
                                 color = blue,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 20.sp
                             )
-                            Text(
+                            AppText(
                                 "Consultez vos paiements et gérez vos tickets communautaires.",
                                 color = Color.DarkGray,
                                 fontSize = 13.sp
@@ -8157,7 +8196,7 @@ private fun VoirPublicationsAccueil(
                                     ),
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
-                                    Text(
+                                    AppText(
                                         communityPaymentNotice,
                                         modifier = Modifier.padding(12.dp),
                                         color = communityPaymentNoticeColor,
@@ -8176,42 +8215,42 @@ private fun VoirPublicationsAccueil(
                                     },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("‹ RETOUR AU CENTRE DE PAIEMENTS")
+                                    AppText("‹ RETOUR AU CENTRE DE PAIEMENTS")
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
                             }
 
                             when (paymentSection) {
                                 "menu" -> {
-                                    Text("SUIVI DE MES DEMANDES", color = blue, fontWeight = FontWeight.Bold)
+                                    AppText("SUIVI DE MES DEMANDES", color = blue, fontWeight = FontWeight.Bold)
 
                                     Button(
                                         onClick = { paymentSection = "validated" },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("🟢 DEMANDES VALIDÉES")
+                                        AppText("🟢 DEMANDES VALIDÉES")
                                     }
                                     Button(
                                         onClick = { paymentSection = "pending" },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("🔵 DEMANDES EN ATTENTE")
+                                        AppText("🔵 DEMANDES EN ATTENTE")
                                     }
                                     Button(
                                         onClick = { paymentSection = "refused" },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("🔴 DEMANDES REFUSÉES")
+                                        AppText("🔴 DEMANDES REFUSÉES")
                                     }
 
                                     Spacer(modifier = Modifier.height(12.dp))
-                                    Text("ACHETER UN TICKET", color = blue, fontWeight = FontWeight.Bold)
+                                    AppText("ACHETER UN TICKET", color = blue, fontWeight = FontWeight.Bold)
 
                                     Button(
                                         onClick = { paymentSection = "tickets" },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("🎟️ PAYEZ LES TICKETS")
+                                        AppText("🎟️ PAYEZ LES TICKETS")
                                     }
 
                                     OutlinedButton(
@@ -8219,12 +8258,12 @@ private fun VoirPublicationsAccueil(
                                         modifier = Modifier.fillMaxWidth(),
                                         enabled = !communityPaymentsLoading
                                     ) {
-                                        Text(if (communityPaymentsLoading) "ACTUALISATION…" else "↻ ACTUALISER")
+                                        AppText(if (communityPaymentsLoading) "ACTUALISATION…" else "↻ ACTUALISER")
                                     }
                                 }
 
                                 "tickets" -> {
-                                    Text("CHOISISSEZ VOTRE TYPE DE TICKET", color = blue, fontWeight = FontWeight.Bold)
+                                    AppText("CHOISISSEZ VOTRE TYPE DE TICKET", color = blue, fontWeight = FontWeight.Bold)
 
                                     val ticketCategories = listOf(
                                         Triple("videos", "🎬 TICKETS VIDÉOS", "Vidéos"),
@@ -8243,7 +8282,7 @@ private fun VoirPublicationsAccueil(
                                                 .fillMaxWidth()
                                                 .padding(vertical = 3.dp)
                                         ) {
-                                            Text(category.second)
+                                            AppText(category.second)
                                         }
                                     }
                                 }
@@ -8261,17 +8300,17 @@ private fun VoirPublicationsAccueil(
                                         else -> "TICKETS"
                                     }
 
-                                    Text(featureTitle, color = blue, fontWeight = FontWeight.Bold)
-                                    Text(
+                                    AppText(featureTitle, color = blue, fontWeight = FontWeight.Bold)
+                                    AppText(
                                         "Les forfaits et leurs prix sont chargés depuis le catalogue administré par ADM.",
                                         color = Color.DarkGray,
                                         fontSize = 12.sp
                                     )
 
                                     if (communityPaymentsLoading) {
-                                        Text("Chargement des forfaits…", color = blue)
+                                        AppText("Chargement des forfaits…", color = blue)
                                     } else if (featurePlans.isEmpty()) {
-                                        Text(
+                                        AppText(
                                             "Aucun forfait actif n'est actuellement disponible pour cette catégorie.",
                                             color = orange
                                         )
@@ -8296,19 +8335,19 @@ private fun VoirPublicationsAccueil(
                                                 shape = RoundedCornerShape(12.dp)
                                             ) {
                                                 Column(modifier = Modifier.padding(12.dp)) {
-                                                    Text(
+                                                    AppText(
                                                         "FORFAIT N° ${plan.optInt("plan_number")}",
                                                         color = blue,
                                                         fontWeight = FontWeight.Bold
                                                     )
-                                                    Text("Quantité : $quantity")
-                                                    Text("Bonus offert : $bonus", color = green)
-                                                    Text(
+                                                    AppText("Quantité : $quantity")
+                                                    AppText("Bonus offert : $bonus", color = green)
+                                                    AppText(
                                                         "TOTAL : $total",
                                                         color = Color(0xFF166534),
                                                         fontWeight = FontWeight.Bold
                                                     )
-                                                    Text(
+                                                    AppText(
                                                         "PRIX : ${String.format(java.util.Locale.FRANCE, "%,d", price)} FC",
                                                         color = Color.DarkGray,
                                                         fontWeight = FontWeight.Bold
@@ -8323,7 +8362,7 @@ private fun VoirPublicationsAccueil(
                                                         modifier = Modifier.fillMaxWidth(),
                                                         enabled = !communityPaymentBusy && plan.optBoolean("is_active", true)
                                                     ) {
-                                                        Text(if (communityPaymentBusy) "TRAITEMENT…" else "PAYEZ ICI")
+                                                        AppText(if (communityPaymentBusy) "TRAITEMENT…" else "PAYEZ ICI")
                                                     }
                                                 }
                                             }
@@ -8352,9 +8391,9 @@ private fun VoirPublicationsAccueil(
                                         else -> red
                                     }
 
-                                    Text(heading, color = headingColor, fontWeight = FontWeight.Bold)
+                                    AppText(heading, color = headingColor, fontWeight = FontWeight.Bold)
                                     if (filteredPayments.isEmpty()) {
-                                        Text("Aucune demande dans cette catégorie.", color = Color.DarkGray)
+                                        AppText("Aucune demande dans cette catégorie.", color = Color.DarkGray)
                                     } else {
                                         filteredPayments.forEach { request ->
                                             Card(
@@ -8364,23 +8403,23 @@ private fun VoirPublicationsAccueil(
                                                 shape = RoundedCornerShape(10.dp)
                                             ) {
                                                 Column(modifier = Modifier.padding(12.dp)) {
-                                                    Text(
+                                                    AppText(
                                                         request.optString("content_title")
                                                             .ifBlank { request.optString("purchase_type", "Paiement") },
                                                         color = blue,
                                                         fontWeight = FontWeight.Bold
                                                     )
-                                                    Text(
+                                                    AppText(
                                                         "Montant : ${request.optString("amount", "0")} ${request.optString("currency", "FC")}"
                                                     )
-                                                    Text("Statut : ${request.optString("status")}", color = headingColor)
-                                                    Text(
+                                                    AppText("Statut : ${request.optString("status")}", color = headingColor)
+                                                    AppText(
                                                         "Date : ${request.optString("created_at")}",
                                                         color = Color.DarkGray,
                                                         fontSize = 11.sp
                                                     )
                                                     if (request.optString("payment_reason").startsWith("community_ticket:")) {
-                                                        Text(
+                                                        AppText(
                                                             "Demande de ticket communautaire",
                                                             color = blue,
                                                             fontSize = 12.sp
@@ -8395,7 +8434,7 @@ private fun VoirPublicationsAccueil(
                                         modifier = Modifier.fillMaxWidth(),
                                         enabled = !communityPaymentsLoading
                                     ) {
-                                        Text("↻ ACTUALISER MES DEMANDES")
+                                        AppText("↻ ACTUALISER MES DEMANDES")
                                     }
                                 }
                             }
@@ -8408,13 +8447,13 @@ private fun VoirPublicationsAccueil(
                             }
 
                             if (friendshipPage == "menu") {
-                            Text(
+                            AppText(
                                 "👥 ESPACE AMIS",
                                 color = blue,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 20.sp
                             )
-                            Text(
+                            AppText(
                                 "20 amis gratuits au départ — maximum 500 amis par client.",
                                 color = orange,
                                 fontSize = 12.sp
@@ -8428,12 +8467,12 @@ private fun VoirPublicationsAccueil(
                                     onClick = { friendshipPage = "menu" },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("← RETOUR AU MENU AMIS")
+                                    AppText("← RETOUR AU MENU AMIS")
                                 }
                             }
 
                             if (friendshipPage == "menu") {
-                                Text(
+                                AppText(
                                     "MENU AMIS",
                                     color = blue,
                                     fontWeight = FontWeight.Bold
@@ -8448,7 +8487,7 @@ private fun VoirPublicationsAccueil(
                                     },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("TOUS LES MEMBRES")
+                                    AppText("TOUS LES MEMBRES")
                                 }
 
                                 Button(
@@ -8458,7 +8497,7 @@ private fun VoirPublicationsAccueil(
                                     },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("MES AMIS (${messagingFriends.size})")
+                                    AppText("MES AMIS (${messagingFriends.size})")
                                 }
 
                                 Button(
@@ -8468,11 +8507,11 @@ private fun VoirPublicationsAccueil(
                                     },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("DEMANDES D’AMITIÉ (${friendshipIncoming.size})")
+                                    AppText("DEMANDES D’AMITIÉ (${friendshipIncoming.size})")
                                 }
                             } else {
                                 if (friendshipNotice.isNotBlank()) {
-                                    Text(
+                                    AppText(
                                         friendshipNotice,
                                         color = friendshipNoticeColor,
                                         fontSize = 13.sp
@@ -8481,7 +8520,7 @@ private fun VoirPublicationsAccueil(
 
                                 when (friendshipPage) {
                                     "members" -> {
-                                        Text(
+                                        AppText(
                                             "TOUS LES MEMBRES INSCRITS",
                                             color = blue,
                                             fontWeight = FontWeight.Bold
@@ -8494,8 +8533,8 @@ private fun VoirPublicationsAccueil(
                                                 if (it.isBlank()) friendshipSearchResults.clear()
                                             },
                                             modifier = Modifier.fillMaxWidth(),
-                                            label = { Text("Rechercher un membre") },
-                                            placeholder = { Text("Nom du membre…") },
+                                            label = { AppText("Rechercher un membre") },
+                                            placeholder = { AppText("Nom du membre…") },
                                             singleLine = true
                                         )
 
@@ -8512,7 +8551,7 @@ private fun VoirPublicationsAccueil(
                                             enabled = !friendshipLoading &&
                                                 !friendshipBusy && !friendshipMembersLoading
                                         ) {
-                                            Text("🔎 RECHERCHER")
+                                            AppText("🔎 RECHERCHER")
                                         }
 
                                         val displayedMembers =
@@ -8523,7 +8562,7 @@ private fun VoirPublicationsAccueil(
                                         if (displayedMembers.isEmpty() &&
                                             !friendshipMembersLoading && !friendshipLoading
                                         ) {
-                                            Text(
+                                            AppText(
                                                 if (friendshipSearchQuery.isNotBlank())
                                                     "Aucun membre correspondant."
                                                 else "Aucun autre membre inscrit pour le moment.",
@@ -8557,10 +8596,10 @@ private fun VoirPublicationsAccueil(
                                                             modifier = Modifier.size(40.dp)
                                                         )
                                                     } else {
-                                                        Text("👤", fontSize = 25.sp)
+                                                        AppText("👤", fontSize = 25.sp)
                                                     }
                                                     Spacer(modifier = Modifier.width(8.dp))
-                                                    Text(
+                                                    AppText(
                                                         memberName,
                                                         modifier = Modifier.weight(1f),
                                                         color = Color.DarkGray,
@@ -8575,14 +8614,14 @@ private fun VoirPublicationsAccueil(
                                                         enabled = memberId.isNotBlank() &&
                                                             !friendshipBusy
                                                     ) {
-                                                        Text("AJOUTER", fontSize = 11.sp)
+                                                        AppText("AJOUTER", fontSize = 11.sp)
                                                     }
                                                 }
                                             }
                                         }
 
                                         if (friendshipMembersLoading || friendshipLoading) {
-                                            Text("Chargement…", color = blue, fontSize = 13.sp)
+                                            AppText("Chargement…", color = blue, fontSize = 13.sp)
                                         }
 
                                         if (friendshipSearchQuery.isBlank()) {
@@ -8602,9 +8641,9 @@ private fun VoirPublicationsAccueil(
                                                     enabled = friendshipMembersPage > 0 &&
                                                         !friendshipMembersLoading
                                                 ) {
-                                                    Text("PRÉCÉDENT")
+                                                    AppText("PRÉCÉDENT")
                                                 }
-                                                Text(
+                                                AppText(
                                                     "Page ${friendshipMembersPage + 1}",
                                                     color = Color.DarkGray
                                                 )
@@ -8619,21 +8658,21 @@ private fun VoirPublicationsAccueil(
                                                     enabled = friendshipMembersHasMore &&
                                                         !friendshipMembersLoading
                                                 ) {
-                                                    Text("SUIVANT")
+                                                    AppText("SUIVANT")
                                                 }
                                             }
                                         }
                                     }
 
                                     "friends" -> {
-                                        Text(
+                                        AppText(
                                             "MES AMIS CONFIRMÉS (${messagingFriends.size})",
                                             color = blue,
                                             fontWeight = FontWeight.Bold
                                         )
 
                                         if (messagingFriends.isEmpty()) {
-                                            Text(
+                                            AppText(
                                                 "Vous n'avez pas encore d'ami confirmé.",
                                                 color = Color.Gray,
                                                 fontSize = 13.sp
@@ -8667,10 +8706,10 @@ private fun VoirPublicationsAccueil(
                                                             modifier = Modifier.size(40.dp)
                                                         )
                                                     } else {
-                                                        Text("🟢", fontSize = 22.sp)
+                                                        AppText("🟢", fontSize = 22.sp)
                                                     }
                                                     Spacer(modifier = Modifier.width(8.dp))
-                                                    Text(
+                                                    AppText(
                                                         friendName,
                                                         modifier = Modifier.weight(1f),
                                                         color = Color.DarkGray,
@@ -8686,7 +8725,7 @@ private fun VoirPublicationsAccueil(
                                                         enabled = friendId.isNotBlank() &&
                                                             !messagingBusy
                                                     ) {
-                                                        Text("MESSAGE", fontSize = 11.sp)
+                                                        AppText("MESSAGE", fontSize = 11.sp)
                                                     }
                                                 }
                                             }
@@ -8699,7 +8738,7 @@ private fun VoirPublicationsAccueil(
                                             modifier = Modifier.fillMaxWidth(),
                                             enabled = !friendshipLoading && !friendshipBusy
                                         ) {
-                                            Text("↻ ACTUALISER MES AMIS")
+                                            AppText("↻ ACTUALISER MES AMIS")
                                         }
                                     }
 
@@ -8708,7 +8747,7 @@ private fun VoirPublicationsAccueil(
                                             modifier = Modifier.fillMaxWidth(),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text(
+                                            AppText(
                                                 "DEMANDES REÇUES (${friendshipIncoming.size})",
                                                 modifier = Modifier.weight(1f),
                                                 color = blue,
@@ -8723,13 +8762,13 @@ private fun VoirPublicationsAccueil(
                                                     },
                                                     enabled = !friendshipBusy
                                                 ) {
-                                                    Text("TOUTES", fontSize = 11.sp)
+                                                    AppText("TOUTES", fontSize = 11.sp)
                                                 }
                                             }
                                         }
 
                                         if (friendshipIncoming.isEmpty()) {
-                                            Text(
+                                            AppText(
                                                 "Aucune demande reçue.",
                                                 color = Color.Gray,
                                                 fontSize = 13.sp
@@ -8749,7 +8788,7 @@ private fun VoirPublicationsAccueil(
                                                 shape = RoundedCornerShape(10.dp)
                                             ) {
                                                 Column(modifier = Modifier.padding(9.dp)) {
-                                                    Text(
+                                                    AppText(
                                                         "👤 $memberName",
                                                         fontWeight = FontWeight.Medium
                                                     )
@@ -8769,7 +8808,7 @@ private fun VoirPublicationsAccueil(
                                                                 !friendshipBusy,
                                                             modifier = Modifier.weight(1f)
                                                         ) {
-                                                            Text("ACCEPTER")
+                                                            AppText("ACCEPTER")
                                                         }
                                                         OutlinedButton(
                                                             onClick = {
@@ -8783,7 +8822,7 @@ private fun VoirPublicationsAccueil(
                                                                 !friendshipBusy,
                                                             modifier = Modifier.weight(1f)
                                                         ) {
-                                                            Text("REFUSER")
+                                                            AppText("REFUSER")
                                                         }
                                                     }
                                                 }
@@ -8791,14 +8830,14 @@ private fun VoirPublicationsAccueil(
                                         }
 
                                         Spacer(modifier = Modifier.height(12.dp))
-                                        Text(
+                                        AppText(
                                             "DEMANDES ENVOYÉES (${friendshipOutgoing.size})",
                                             color = blue,
                                             fontWeight = FontWeight.Bold
                                         )
 
                                         if (friendshipOutgoing.isEmpty()) {
-                                            Text(
+                                            AppText(
                                                 "Aucune demande en attente.",
                                                 color = Color.Gray,
                                                 fontSize = 13.sp
@@ -8809,7 +8848,7 @@ private fun VoirPublicationsAccueil(
                                                     request.optJSONObject("member")
                                                         ?.optString("full_name")
                                                         ?.ifBlank { "Membre" } ?: "Membre"
-                                                Text(
+                                                AppText(
                                                     "🕓 $memberName — En attente",
                                                     color = Color.DarkGray
                                                 )
@@ -8823,7 +8862,7 @@ private fun VoirPublicationsAccueil(
                                             modifier = Modifier.fillMaxWidth(),
                                             enabled = !friendshipLoading && !friendshipBusy
                                         ) {
-                                            Text("↻ ACTUALISER LES DEMANDES")
+                                            AppText("↻ ACTUALISER LES DEMANDES")
                                         }
                                     }
                                 }
@@ -8835,7 +8874,7 @@ private fun VoirPublicationsAccueil(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
+                                AppText(
                                     "VIDÉOS TECHNONKJJEAN",
                                     color = blue,
                                     fontWeight = FontWeight.Bold
@@ -8845,14 +8884,14 @@ private fun VoirPublicationsAccueil(
                                         onClick = { videoMenuExpanded = true },
                                         enabled = !isPublishing
                                     ) {
-                                        Text("+", color = blue, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                                        AppText("+", color = blue, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                                     }
                                     DropdownMenu(
                                         expanded = videoMenuExpanded,
                                         onDismissRequest = { videoMenuExpanded = false }
                                     ) {
                                         DropdownMenuItem(
-                                            text = { Text("Intégrer une vidéo") },
+                                            text = { AppText("Intégrer une vidéo") },
                                             onClick = {
                                                 videoMenuExpanded = false
                                                 videoTabPicker.launch("video/*")
@@ -8876,13 +8915,13 @@ private fun VoirPublicationsAccueil(
                                             .padding(12.dp),
                                         verticalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
-                                        Text(
+                                        AppText(
                                             "APERÇU DE VOTRE VIDÉO",
                                             color = blue,
                                             fontWeight = FontWeight.Bold
                                         )
 
-                                        Text(
+                                        AppText(
                                             "$videoTabMime • ${"%.1f".format(videoTabSize / (1024.0 * 1024.0))} Mo",
                                             color = Color.DarkGray,
                                             fontSize = 12.sp
@@ -8914,7 +8953,7 @@ private fun VoirPublicationsAccueil(
                                             onValueChange = {
                                                 if (it.length <= 5000) videoTabDescription = it
                                             },
-                                            label = { Text("Description de la vidéo (facultatif)") },
+                                            label = { AppText("Description de la vidéo (facultatif)") },
                                             modifier = Modifier.fillMaxWidth(),
                                             minLines = 2,
                                             maxLines = 4,
@@ -8930,7 +8969,7 @@ private fun VoirPublicationsAccueil(
                                             modifier = Modifier.fillMaxWidth(),
                                             enabled = !isPublishing
                                         ) {
-                                            Text(
+                                            AppText(
                                                 if (isPublishing) "PUBLICATION EN COURS…"
                                                 else "PUBLIER LA VIDÉO"
                                             )
@@ -8945,11 +8984,11 @@ private fun VoirPublicationsAccueil(
                                             },
                                             enabled = !isPublishing
                                         ) {
-                                            Text("ANNULER LA SÉLECTION")
+                                            AppText("ANNULER LA SÉLECTION")
                                         }
 
                                         if (communityMessage.isNotBlank()) {
-                                            Text(
+                                            AppText(
                                                 communityMessage,
                                                 color = communityMessageColor
                                             )
@@ -8957,7 +8996,7 @@ private fun VoirPublicationsAccueil(
                                     }
                                 }
                             } else {
-                                Text(
+                                AppText(
                                     "Balayez vers le haut ou vers le bas pour changer de vidéo.",
                                     color = Color.DarkGray,
                                     fontSize = 12.sp
@@ -8970,13 +9009,13 @@ private fun VoirPublicationsAccueil(
                                     modifier = Modifier.fillMaxWidth(),
                                     enabled = !isLoadingFeed
                                 ) {
-                                    Text(
+                                    AppText(
                                         if (isLoadingFeed) "CHARGEMENT…" else "↻ ACTUALISER LES VIDÉOS"
                                     )
                                 }
 
                                 if (isLoadingFeed) {
-                                    Text("Chargement des vidéos…", color = blue)
+                                    AppText("Chargement des vidéos…", color = blue)
                                 }
 
                                 val tiktokPattern = Regex(
@@ -9054,7 +9093,7 @@ fun recordWebVideoView(videoId: String, external: Boolean, stopPlayback: () -> U
 }
 
 if (videoItems.isEmpty()) {
-                                    Text(
+                                    AppText(
                                         "Aucune vidéo publiée pour le moment.",
                                         color = Color.Gray
                                     )
@@ -9114,7 +9153,7 @@ if (videoItems.isEmpty()) {
                                                 modifier = Modifier.fillMaxSize(),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Text(
+                                                AppText(
                                                     "Vidéo ${page + 1}",
                                                     color = Color.Gray
                                                 )
@@ -9142,19 +9181,19 @@ Column(
                                                         val description = item.optString("description", "")
                                                         val embedUrl = item.optString("embed_url", "").trim()
 
-                                                        Text(
+                                                        AppText(
                                                             "ADM • ${source.uppercase()}",
                                                             color = blue,
                                                             fontWeight = FontWeight.Bold
                                                         )
-                                                        Text(
+                                                        AppText(
                                                             title,
                                                             color = Color.DarkGray,
                                                             fontWeight = FontWeight.SemiBold
                                                         )
 
                                                         if (description.isNotBlank()) {
-                                                            Text(
+                                                            AppText(
                                                                 description,
                                                                 color = Color.DarkGray,
                                                                 fontSize = 12.sp
@@ -9224,7 +9263,7 @@ Column(
                                                                 },
                                                                 modifier = Modifier.fillMaxWidth()
                                                             ) {
-                                                                Text("⛶ Plein écran")
+                                                                AppText("⛶ Plein écran")
                                                             }
                                                         } else {
                                                             Box(
@@ -9233,7 +9272,7 @@ Column(
                                                                       .aspectRatio(9f / 16f),
                                                                 contentAlignment = Alignment.Center
                                                             ) {
-                                                                Text(
+                                                                AppText(
                                                                     "Vidéo ADM en attente de son fichier vidéo Supabase.",
                                                                     color = Color.Gray
                                                                 )
@@ -9247,14 +9286,14 @@ Column(
                                                             item.optString("author_name", "Membre")
                                                         val videoText = item.optString("content_text", "")
 
-                                                        Text(
+                                                        AppText(
                                                             videoAuthor,
                                                             color = blue,
                                                             fontWeight = FontWeight.Bold
                                                         )
 
                                                         if (videoText.isNotBlank()) {
-                                                            Text(
+                                                            AppText(
                                                                 videoText,
                                                                 color = Color.DarkGray,
                                                                 fontSize = 12.sp
@@ -9320,7 +9359,7 @@ Column(
                                                                 },
                                                                 modifier = Modifier.fillMaxWidth()
                                                             ) {
-                                                                Text("⛶ Plein écran")
+                                                                AppText("⛶ Plein écran")
                                                             }
                                                         } else {
                                                             Box(
@@ -9329,7 +9368,7 @@ Column(
                                                                       .aspectRatio(9f / 16f),
                                                                 contentAlignment = Alignment.Center
                                                             ) {
-                                                                Text(
+                                                                AppText(
                                                                     "Lecteur vidéo indisponible.",
                                                                     color = Color.Gray
                                                                 )
@@ -9359,7 +9398,7 @@ Column(
                                                         verticalArrangement =
                                                             Arrangement.spacedBy(10.dp)
                                                     ) {
-                                                        Text(
+                                                        AppText(
                                                             "COMMENTAIRES",
                                                             color = blue,
                                                             fontWeight = FontWeight.Bold
@@ -9382,7 +9421,7 @@ Column(
                                                                 ""
                                                             )
                                                             if (message.isNotBlank()) {
-                                                                Text(
+                                                                AppText(
                                                                     "$author : $message",
                                                                     color = Color.DarkGray
                                                                 )
@@ -9399,7 +9438,7 @@ Column(
                                                             },
                                                             modifier = Modifier.fillMaxWidth(),
                                                             label = {
-                                                                Text("Écrire un commentaire…")
+                                                                AppText("Écrire un commentaire…")
                                                             },
                                                             minLines = 1,
                                                             maxLines = 3,
@@ -9418,7 +9457,7 @@ Column(
                                                                 !commentDrafts[actionVideoId]
                                                                     .isNullOrBlank()
                                                         ) {
-                                                            Text(
+                                                            AppText(
                                                                 if (commentBusy[actionVideoId] == true)
                                                                     "ENVOI…"
                                                                 else
@@ -9434,7 +9473,7 @@ Column(
                                                             },
                                                             modifier = Modifier.fillMaxWidth()
                                                         ) {
-                                                            Text("FERMER")
+                                                            AppText("FERMER")
                                                         }
                                                     }
                                                 }
@@ -9482,13 +9521,13 @@ Column(
                                                                         .align(Alignment.TopEnd)
                                                                         .padding(16.dp)
                                                                 ) {
-                                                                    Text("FERMER")
+                                                                    AppText("FERMER")
                                                                 }
                                                             }
                                                         }
                                                     }
 
-                                                    Text(
+                                                    AppText(
                                                         "${page + 1} / ${videoItems.size}",
                                                         modifier = Modifier
                                                             .fillMaxWidth()
@@ -9516,7 +9555,7 @@ Column(
                                                 enabled = videoKind == "member" &&
                                                     reactionBusy[actionVideoId] != true
                                             ) {
-                                                Text(
+                                                AppText(
                                                     if (item.optBoolean("liked_by_me", false)) "❤️"
                                                     else "♡",
                                                     fontSize = 25.sp
@@ -9532,7 +9571,7 @@ Column(
                                                 },
                                                 enabled = videoKind == "member"
                                             ) {
-                                                Text("💌", fontSize = 25.sp)
+                                                AppText("💌", fontSize = 25.sp)
                                             }
 
                                             TextButton(
@@ -9546,7 +9585,7 @@ Column(
                                                 enabled = actionVideoUrl.startsWith("https://") ||
                                                     actionVideoUrl.startsWith("http://")
                                             ) {
-                                                Text("📤", fontSize = 25.sp)
+                                                AppText("📤", fontSize = 25.sp)
                                             }
                                         }
 }
@@ -9572,7 +9611,7 @@ Column(
                                 enabled = !notificationsLoading && notificationsUnreadCount > 0,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("TOUT MARQUER COMME LU")
+                                AppText("TOUT MARQUER COMME LU")
                             }
 
 
@@ -9580,7 +9619,7 @@ Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Text(
+                                AppText(
                                     "🔔 MES NOTIFICATIONS",
                                     color = blue,
                                     fontWeight = FontWeight.ExtraBold
@@ -9591,7 +9630,7 @@ Column(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
+                                    AppText(
                                         "$notificationsUnreadCount non lue(s)",
                                         color = if (notificationsUnreadCount > 0) red else green,
                                         fontWeight = FontWeight.Bold
@@ -9602,12 +9641,12 @@ Column(
                                         },
                                         enabled = !notificationsLoading
                                     ) {
-                                        Text("ACTUALISER")
+                                        AppText("ACTUALISER")
                                     }
                                 }
 
                                 if (notificationsNotice.isNotBlank()) {
-                                    Text(
+                                    AppText(
                                         notificationsNotice,
                                         color = notificationsNoticeColor
                                     )
@@ -9618,7 +9657,7 @@ Column(
                                 }
 
                                 if (!notificationsLoading && communityNotifications.isEmpty()) {
-                                    Text(
+                                    AppText(
                                         "Vous n'avez pas encore de notification.",
                                         color = Color.DarkGray
                                     )
@@ -9656,14 +9695,14 @@ Column(
                                             modifier = Modifier.padding(12.dp),
                                             verticalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
-                                            Text(
+                                            AppText(
                                                 notificationMessage,
                                                 color = Color(0xFF173B70),
                                                 fontWeight = if (readAt.isBlank())
                                                     FontWeight.Bold else FontWeight.Normal
                                             )
                                             if (createdAt.isNotBlank()) {
-                                                Text(
+                                                AppText(
                                                     createdAt,
                                                     color = Color.Gray,
                                                     fontSize = 12.sp
@@ -9679,10 +9718,10 @@ Column(
                                                         }
                                                     }
                                                 ) {
-                                                    Text("MARQUER COMME LUE")
+                                                    AppText("MARQUER COMME LUE")
                                                 }
                                             } else {
-                                                Text(
+                                                AppText(
                                                     "Déjà lue",
                                                     color = green,
                                                     fontSize = 12.sp
@@ -9698,8 +9737,8 @@ Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Text("⭐ MON ESPACE SUIVIS", color = blue, fontWeight = FontWeight.ExtraBold)
-                                Text(
+                                AppText("⭐ MON ESPACE SUIVIS", color = blue, fontWeight = FontWeight.ExtraBold)
+                                AppText(
                                     "Découvrez les membres, suivez leurs profils et consultez vos abonnements.",
                                     color = Color.DarkGray
                                 )
@@ -9708,7 +9747,7 @@ Column(
                                     onValueChange = { followSearchQuery = it },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    label = { Text("Nom ou profil du membre") }
+                                    label = { AppText("Nom ou profil du membre") }
                                 )
                                 Button(
                                     onClick = { scope.launch { searchFollowMembers() } },
@@ -9716,11 +9755,11 @@ Column(
                                     enabled = !followLoading,
                                     colors = ButtonDefaults.buttonColors(containerColor = blue)
                                 ) {
-                                    Text("🔎 RECHERCHER UN MEMBRE")
+                                    AppText("🔎 RECHERCHER UN MEMBRE")
                                 }
 
                                 if (followSearchResults.isNotEmpty()) {
-                                    Text("RÉSULTATS DE RECHERCHE", color = green, fontWeight = FontWeight.Bold)
+                                    AppText("RÉSULTATS DE RECHERCHE", color = green, fontWeight = FontWeight.Bold)
                                     followSearchResults.forEach { member ->
                                         val memberId = member.optString("id")
                                         val memberName = member.optString("full_name").ifBlank { "Membre TECHNONKJJEAN" }
@@ -9732,7 +9771,7 @@ Column(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text("👤 $memberName", modifier = Modifier.weight(1f), color = Color(0xFF173B70))
+                                            AppText("👤 $memberName", modifier = Modifier.weight(1f), color = Color(0xFF173B70))
                                             Button(
                                                 onClick = { scope.launch { changeMemberFollow(memberId, !isFollowing) } },
                                                 enabled = !followBusy && memberId.isNotBlank(),
@@ -9740,7 +9779,7 @@ Column(
                                                     containerColor = if (isFollowing) red else green
                                                 )
                                             ) {
-                                                Text(if (isFollowing) "SUIVI ✓" else "SUIVRE")
+                                                AppText(if (isFollowing) "SUIVI ✓" else "SUIVRE")
                                             }
                                         }
                                     }
@@ -9757,7 +9796,7 @@ Column(
                                             containerColor = if (followListMode == "following") blue else Color(0xFF78909C)
                                         )
                                     ) {
-                                        Text("⭐ ABONNEMENTS (${followingMembers.size})")
+                                        AppText("⭐ ABONNEMENTS (${followingMembers.size})")
                                     }
                                     Button(
                                         onClick = { followListMode = "followers" },
@@ -9766,7 +9805,7 @@ Column(
                                             containerColor = if (followListMode == "followers") green else Color(0xFF78909C)
                                         )
                                     ) {
-                                        Text("👥 ABONNÉS (${followerMembers.size})")
+                                        AppText("👥 ABONNÉS (${followerMembers.size})")
                                     }
                                 }
 
@@ -9775,7 +9814,7 @@ Column(
                                     modifier = Modifier.fillMaxWidth(),
                                     enabled = !followLoading
                                 ) {
-                                    Text("↻ ACTUALISER MES LISTES")
+                                    AppText("↻ ACTUALISER MES LISTES")
                                 }
 
                                 if (followLoading) {
@@ -9785,17 +9824,17 @@ Column(
                                     )
                                 }
                                 if (followNotice.isNotBlank()) {
-                                    Text(followNotice, color = followNoticeColor, fontWeight = FontWeight.SemiBold)
+                                    AppText(followNotice, color = followNoticeColor, fontWeight = FontWeight.SemiBold)
                                 }
 
                                 val visibleMembers = if (followListMode == "following") followingMembers else followerMembers
-                                Text(
+                                AppText(
                                     if (followListMode == "following") "PERSONNES QUE JE SUIS" else "PERSONNES QUI ME SUIVENT",
                                     color = blue,
                                     fontWeight = FontWeight.Bold
                                 )
                                 if (visibleMembers.isEmpty()) {
-                                    Text(
+                                    AppText(
                                         if (followListMode == "following")
                                             "Vous ne suivez encore aucun membre. Recherchez un profil pour commencer."
                                         else "Aucun abonné à afficher pour le moment.",
@@ -9813,7 +9852,7 @@ Column(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text("👤 $memberName", modifier = Modifier.weight(1f), color = Color(0xFF263746))
+                                            AppText("👤 $memberName", modifier = Modifier.weight(1f), color = Color(0xFF263746))
                                             Button(
                                                 onClick = { scope.launch { changeMemberFollow(memberId, !isFollowing) } },
                                                 enabled = !followBusy && memberId.isNotBlank(),
@@ -9821,7 +9860,7 @@ Column(
                                                     containerColor = if (isFollowing) red else green
                                                 )
                                             ) {
-                                                Text(if (isFollowing) "NE PLUS SUIVRE" else "SUIVRE")
+                                                AppText(if (isFollowing) "NE PLUS SUIVRE" else "SUIVRE")
                                             }
                                         }
                                     }
@@ -9848,7 +9887,7 @@ Column(
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text("MON PROFIL", fontWeight = FontWeight.Bold)
+                                AppText("MON PROFIL", fontWeight = FontWeight.Bold)
                                 if (profileBitmap != null) {
                                     Image(
                                         bitmap = profileBitmap.asImageBitmap(),
@@ -9859,27 +9898,27 @@ Column(
                                         contentScale = ContentScale.Crop
                                     )
                                 } else {
-                                    Text("👤", fontSize = 64.sp)
+                                    AppText("👤", fontSize = 64.sp)
                                 }
 
-                                Text(
+                                AppText(
                                     profileFullName.ifBlank { "Nom non renseigné" },
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 20.sp
                                 )
-                                Text("INFORMATIONS DU COMPTE", fontWeight = FontWeight.Bold)
-                                Text("Nom complet : ${profileFullName.ifBlank { "Non renseigné" }}")
-                                Text("Téléphone : ${profilePhone.ifBlank { "Non renseigné" }}")
-                                Text("Identifiant client : ${profileUserId.ifBlank { "Non disponible" }}")
-                                Text(
+                                AppText("INFORMATIONS DU COMPTE", fontWeight = FontWeight.Bold)
+                                AppText("Nom complet : ${profileFullName.ifBlank { "Non renseigné" }}")
+                                AppText("Téléphone : ${profilePhone.ifBlank { "Non renseigné" }}")
+                                AppText("Identifiant client : ${profileUserId.ifBlank { "Non disponible" }}")
+                                AppText(
                                     if (sessionToken.isNotBlank()) "Session : connectée"
                                     else "Session : non connectée"
                                 )
-                                Text(
+                                AppText(
                                     "Ce profil utilise votre compte TECHNONKJJEAN existant. " +
                                         "Aucune deuxième inscription n'est nécessaire."
                                 )
-                                Text(
+                                AppText(
                                     "Votre photo déjà enregistrée sur cet appareil reste visible hors connexion.",
                                     fontSize = 12.sp
                                 )
@@ -10084,7 +10123,7 @@ private fun LettersPage(
             .background(LightBackground)
             .padding(16.dp)
     ) {
-        Text(
+        AppText(
             text = "📝 TYPE DES LETTRES 🧾",
             style = MaterialTheme.typography.headlineSmall,
             color = Blue,
@@ -10094,24 +10133,24 @@ private fun LettersPage(
 
         when (stage) {
             0 -> {
-                Text("Choisissez un type de lettre publié par l'administration.")
+                AppText("Choisissez un type de lettre publié par l'administration.")
                 Spacer(modifier = Modifier.height(8.dp))
 
                 OutlinedTextField(
                     value = searchText,
                     onValueChange = { searchText = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("🔎 Rechercher une lettre") },
+                    label = { AppText("🔎 Rechercher une lettre") },
                     singleLine = true
                 )
 
                 if (letterUpdateAvailable) {
-                    Text(
+                    AppText(
                         text = "🔴 NOUVEAUX TYPES DE LETTRES DISPONIBLES",
                         color = Red,
                         fontWeight = FontWeight.ExtraBold
                     )
-                    Text(
+                    AppText(
                         text = "Les types de lettres publiés sont vérifiés automatiquement au retour d'Internet.",
                         color = Blue,
                         style = MaterialTheme.typography.bodySmall
@@ -10123,7 +10162,7 @@ private fun LettersPage(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
+                    AppText(
                         text = statusMessage,
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall
@@ -10132,7 +10171,7 @@ private fun LettersPage(
                         onClick = { refreshKey++ },
                         enabled = !loading
                     ) {
-                        Text(if (loading) "Actualisation..." else "🔄 Mise à jour")
+                        AppText(if (loading) "Actualisation..." else "🔄 Mise à jour")
                     }
                 }
 
@@ -10141,7 +10180,7 @@ private fun LettersPage(
                 }
 
                 if (!loading && filteredLetters.isEmpty()) {
-                    Text(
+                    AppText(
                         text = if (letterItems.isEmpty()) {
                             "Aucune lettre à afficher."
                         } else {
@@ -10178,13 +10217,13 @@ private fun LettersPage(
                                 modifier = Modifier.padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("✉️ ")
-                                Text(
+                                AppText("✉️ ")
+                                AppText(
                                     text = item.title,
                                     modifier = Modifier.weight(1f),
                                     fontWeight = FontWeight.SemiBold
                                 )
-                                Text("›", color = Blue)
+                                AppText("›", color = Blue)
                             }
                         }
                     }
@@ -10195,18 +10234,18 @@ private fun LettersPage(
                     onClick = onBack,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Retour au menu principal")
+                    AppText("Retour au menu principal")
                 }
             }
 
             1 -> {
-                Text(
+                AppText(
                     text = selectedLetter?.title.orEmpty(),
                     style = MaterialTheme.typography.titleLarge,
                     color = Blue,
                     fontWeight = FontWeight.Bold
                 )
-                Text("Complétez les informations de votre lettre.")
+                AppText("Complétez les informations de votre lettre.")
 
                 Column(
                     modifier = Modifier
@@ -10217,47 +10256,47 @@ private fun LettersPage(
                 ) {
                     OutlinedTextField(
                         nom, { nom = it }, Modifier.fillMaxWidth(),
-                        label = { Text("Nom") }, singleLine = true
+                        label = { AppText("Nom") }, singleLine = true
                     )
                     OutlinedTextField(
                         postNom, { postNom = it }, Modifier.fillMaxWidth(),
-                        label = { Text("Post-nom") }, singleLine = true
+                        label = { AppText("Post-nom") }, singleLine = true
                     )
                     OutlinedTextField(
                         prenom, { prenom = it }, Modifier.fillMaxWidth(),
-                        label = { Text("Prénom") }, singleLine = true
+                        label = { AppText("Prénom") }, singleLine = true
                     )
                     OutlinedTextField(
                         adresse, { adresse = it }, Modifier.fillMaxWidth(),
-                        label = { Text("Adresse") }, singleLine = true
+                        label = { AppText("Adresse") }, singleLine = true
                     )
                     OutlinedTextField(
                         telephone, { telephone = it }, Modifier.fillMaxWidth(),
-                        label = { Text("Téléphone") }, singleLine = true
+                        label = { AppText("Téléphone") }, singleLine = true
                     )
                     OutlinedTextField(
                         destinataire, { destinataire = it }, Modifier.fillMaxWidth(),
-                        label = { Text("Destinataire / fonction") }, singleLine = true
+                        label = { AppText("Destinataire / fonction") }, singleLine = true
                     )
                     OutlinedTextField(
                         organisation, { organisation = it }, Modifier.fillMaxWidth(),
-                        label = { Text("Entreprise / institution") }, singleLine = true
+                        label = { AppText("Entreprise / institution") }, singleLine = true
                     )
                     OutlinedTextField(
                         lieu, { lieu = it }, Modifier.fillMaxWidth(),
-                        label = { Text("Lieu") }, singleLine = true
+                        label = { AppText("Lieu") }, singleLine = true
                     )
 OutlinedTextField(
                         email, { email = it }, Modifier.fillMaxWidth(),
-                        label = { Text("E-mail") }, singleLine = true
+                        label = { AppText("E-mail") }, singleLine = true
                     )
                     OutlinedTextField(
                         letterDate, { letterDate = it }, Modifier.fillMaxWidth(),
-                        label = { Text("Date de la lettre") }, singleLine = true
+                        label = { AppText("Date de la lettre") }, singleLine = true
                     )
                     OutlinedTextField(
                         salutation, { salutation = it }, Modifier.fillMaxWidth(),
-                        label = { Text("Formule d’appel (Monsieur ou Madame)") }, singleLine = true
+                        label = { AppText("Formule d’appel (Monsieur ou Madame)") }, singleLine = true
                     )
                     if (
                         selectedLetter?.title.orEmpty().contains("emploi", true) ||
@@ -10266,15 +10305,15 @@ OutlinedTextField(
                     ) {
                         OutlinedTextField(
                             profession, { profession = it }, Modifier.fillMaxWidth(),
-                            label = { Text("Métier ou profession") }, singleLine = true
+                            label = { AppText("Métier ou profession") }, singleLine = true
                         )
                         OutlinedTextField(
                             poste, { poste = it }, Modifier.fillMaxWidth(),
-                            label = { Text("Poste demandé") }, singleLine = true
+                            label = { AppText("Poste demandé") }, singleLine = true
                         )
                         OutlinedTextField(
                             experience, { experience = it }, Modifier.fillMaxWidth(),
-                            label = { Text("Durée de l’expérience (si applicable)") }, singleLine = true
+                            label = { AppText("Durée de l’expérience (si applicable)") }, singleLine = true
                         )
                     }
                     OutlinedTextField(
@@ -10282,7 +10321,7 @@ OutlinedTextField(
                         { details = it },
                         Modifier.fillMaxWidth(),
                         label = {
-                            Text(
+                            AppText(
                                 when {
                                     selectedLetter?.title.orEmpty().contains("stage", true) ->
                                         "Formation, période et objectif du stage"
@@ -10304,7 +10343,7 @@ OutlinedTextField(
                 }
 
                 if (statusMessage.isNotBlank()) {
-                    Text(statusMessage, color = Color(0xFFB3261E))
+                    AppText(statusMessage, color = Color(0xFFB3261E))
                 }
 
                 LetterSignaturePad(
@@ -10325,18 +10364,18 @@ OutlinedTextField(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Aperçu de la lettre")
+                    AppText("Aperçu de la lettre")
                 }
                 TextButton(
                     onClick = { stage = 0 },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Retour aux types de lettres")
+                    AppText("Retour aux types de lettres")
                 }
             }
 
             2 -> {
-                Text(
+                AppText(
                     "Aperçu du document",
                     style = MaterialTheme.typography.titleLarge,
                     color = Blue,
@@ -10348,7 +10387,7 @@ OutlinedTextField(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = Color.White)
                 ) {
-                    Text(
+                    AppText(
                         text = letterBody,
                         modifier = Modifier
                             .fillMaxSize()
@@ -10360,19 +10399,19 @@ OutlinedTextField(
                 }
 
                 if (statusMessage.isNotBlank()) {
-                    Text(statusMessage, color = Color(0xFFB3261E))
+                    AppText(statusMessage, color = Color(0xFFB3261E))
                 }
 
                 Button(
                     onClick = { stage = 1 },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Modifier les informations")
+                    AppText("Modifier les informations")
                 }
 
                 
                 Spacer(Modifier.height(12.dp))
-                Text(
+                AppText(
                     text = "Prix : ${selectedLetter?.price ?: 0} ${selectedLetter?.currency.orEmpty()}",
                     color = Orange,
                     fontWeight = FontWeight.ExtraBold,
@@ -10443,7 +10482,7 @@ OutlinedTextField(
                     enabled = !paymentChecking && !paymentWaiting && !paid,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
+                    AppText(
                         when {
                             paymentChecking -> "Enregistrement de la demande..."
                             paymentWaiting -> "Demande envoyée — attente de confirmation"
@@ -10460,7 +10499,7 @@ OutlinedTextField(
                 }
 
                 if (paymentMessage.isNotBlank()) {
-                    Text(
+                    AppText(
                         text = paymentMessage,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center,
@@ -10470,7 +10509,7 @@ OutlinedTextField(
                 }
 
                 if (!paid) {
-                    Text(
+                    AppText(
                         text = "🔒 La génération du PDF sera disponible après confirmation du paiement.",
                         color = Orange,
                         fontWeight = FontWeight.Bold
@@ -10500,7 +10539,7 @@ Button(
                     enabled = !generating && paid,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
+                    AppText(
                         if (generating) "Génération en cours…"
                         else "📄 Générer et télécharger le PDF"
                     )
@@ -10510,21 +10549,21 @@ Button(
                     onClick = { stage = 0 },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Annuler")
+                    AppText("Annuler")
                 }
             }
 
             else -> {
-                Text(
+                AppText(
                     "🎉 Félicitations !",
                     style = MaterialTheme.typography.headlineSmall,
                     color = Blue,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                Text("Votre lettre a été créée avec succès.")
-                Text("Fichier : $savedFileName")
-                Text("Emplacement : Téléchargements")
+                AppText("Votre lettre a été créée avec succès.")
+                AppText("Fichier : $savedFileName")
+                AppText("Emplacement : Téléchargements")
                 Spacer(modifier = Modifier.weight(1f))
 
                 Button(
@@ -10551,13 +10590,13 @@ Button(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Créer une autre lettre")
+                    AppText("Créer une autre lettre")
                 }
                 TextButton(
                     onClick = onBack,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Retour au menu")
+                    AppText("Retour au menu")
                 }
             }
         }
@@ -10814,7 +10853,7 @@ private fun LetterSignaturePad(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("Signature manuscrite")
+        AppText("Signature manuscrite")
 
         Canvas(
             modifier = Modifier
@@ -10876,7 +10915,7 @@ private fun LetterSignaturePad(
             currentStroke = emptyList()
             onStrokesChange(emptyList())
         }) {
-            Text("Effacer la signature")
+            AppText("Effacer la signature")
         }
     }
 }
@@ -11789,7 +11828,7 @@ private fun PracticalCategoriesPage(
                 verticalAlignment = Alignment.CenterVertically
             ) {
 
-                Text(
+                AppText(
                     text = "🛠️ Outils pratiques",
                     style = MaterialTheme.typography.headlineSmall,
                     color = Blue,
@@ -11801,7 +11840,7 @@ private fun PracticalCategoriesPage(
                         searchVisible = !searchVisible
                     }
                 ) {
-                    Text(
+                    AppText(
                         text = "🔎",
                         fontSize = 23.sp
                     )
@@ -11810,7 +11849,7 @@ private fun PracticalCategoriesPage(
 
             Spacer(Modifier.height(8.dp))
 
-            Text(
+            AppText(
                 text = "Choisissez une catégorie.",
                 color = Dark,
                 fontSize = 17.sp
@@ -11827,7 +11866,7 @@ private fun PracticalCategoriesPage(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     label = {
-                        Text("Rechercher une catégorie")
+                        AppText("Rechercher une catégorie")
                     }
                 )
 
@@ -11849,7 +11888,7 @@ private fun PracticalCategoriesPage(
                     shape = RoundedCornerShape(16.dp)
                 ) {
 
-                    Text(
+                    AppText(
                         text = category,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -11935,7 +11974,7 @@ private fun PracticalCategoriesPage(
                     .height(54.dp),
                 enabled = !updating
             ) {
-                Text(
+                AppText(
                     text = if (updating)
                         "🌀 MISE À JOUR..."
                     else
@@ -11950,7 +11989,7 @@ private fun PracticalCategoriesPage(
                     modifier = Modifier.height(12.dp)
                 )
 
-                Text(
+                AppText(
                     text = updateMessage,
                     modifier = Modifier.fillMaxWidth(),
                     color = Dark,
@@ -12263,7 +12302,7 @@ if (isInternetAvailable(context)) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
 
-                Text(
+                AppText(
                     text = category,
                     style = MaterialTheme.typography.headlineSmall,
                     color = Blue,
@@ -12275,7 +12314,7 @@ if (isInternetAvailable(context)) {
                         searchVisible = !searchVisible
                     }
                 ) {
-                    Text(
+                    AppText(
                         "🔎",
                         fontSize = 22.sp
                     )
@@ -12294,7 +12333,7 @@ if (isInternetAvailable(context)) {
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     label = {
-                        Text("Rechercher")
+                        AppText("Rechercher")
                     }
                 )
             }
@@ -12307,7 +12346,7 @@ if (isInternetAvailable(context)) {
 
             } else if (visibleTools.isEmpty()) {
 
-                Text(
+                AppText(
                     text =
                         "Aucun outil publié dans cette catégorie pour le moment.",
                     color = Dark,
@@ -12332,7 +12371,7 @@ if (isInternetAvailable(context)) {
                             modifier = Modifier.padding(16.dp)
                         ) {
 
-                            Text(
+                            AppText(
                                 text = tool.title,
                                 color = Blue,
                                 fontWeight = FontWeight.Bold,
@@ -12346,7 +12385,7 @@ if (isInternetAvailable(context)) {
                                     Modifier.height(6.dp)
                                 )
 
-                                Text(
+                                AppText(
                                     text = tool.description,
                                     color = Dark
                                 )
@@ -12356,7 +12395,7 @@ if (isInternetAvailable(context)) {
                                 Modifier.height(8.dp)
                             )
 
-                            Text(
+                            AppText(
                                 text =
                                     "Prix : ${tool.price} ${tool.currency}",
                                 color = Orange,
@@ -12374,7 +12413,7 @@ if (isInternetAvailable(context)) {
                                 modifier =
                                     Modifier.fillMaxWidth()
                             ) {
-                                Text(
+                                AppText(
                                     "Continuer"
                                 )
                             }
@@ -12483,7 +12522,7 @@ private fun PracticalAuthorizationPage(
                 .padding(16.dp)
         ) {
 
-            Text(
+            AppText(
                 text = "🔐 Autorisation d'accès",
                 style = MaterialTheme.typography.headlineSmall,
                 color = Blue,
@@ -12492,7 +12531,7 @@ private fun PracticalAuthorizationPage(
 
             Spacer(Modifier.height(16.dp))
 
-            Text(
+            AppText(
                 text = tool.title,
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Bold,
@@ -12501,7 +12540,7 @@ private fun PracticalAuthorizationPage(
 
             Spacer(Modifier.height(10.dp))
 
-            Text(
+            AppText(
                 text =
                     "Pour utiliser cet outil, veuillez accepter le paiement. " +
                         "Après confirmation, vous pourrez accéder à l'interface professionnelle.",
@@ -12511,7 +12550,7 @@ private fun PracticalAuthorizationPage(
 
             Spacer(Modifier.height(18.dp))
 
-            Text(
+            AppText(
                 text =
                     "Prix : ${tool.price} ${tool.currency}",
                 fontSize = 23.sp,
@@ -12597,7 +12636,7 @@ private fun PracticalAuthorizationPage(
                     Modifier.fillMaxWidth()
             ) {
 
-                Text(
+                AppText(
                     when {
                         checking -> "Enregistrement de la demande..."
                         paymentWaiting -> "Demande envoyée — attente de confirmation"
@@ -12615,7 +12654,7 @@ private fun PracticalAuthorizationPage(
 
             Spacer(Modifier.height(16.dp))
 
-            Text(
+            AppText(
                 text =
                     if (paid)
                         "✅ Paiement accepté"
@@ -12638,7 +12677,7 @@ private fun PracticalAuthorizationPage(
 
                 Spacer(Modifier.height(12.dp))
 
-                Text(
+                AppText(
                     text = message,
                     modifier =
                         Modifier.fillMaxWidth(),
@@ -14131,7 +14170,7 @@ $field8
                 .padding(16.dp)
         ) {
 
-            Text(
+            AppText(
                 text = title,
                 style = MaterialTheme.typography.headlineSmall,
                 color = Blue,
@@ -14149,7 +14188,7 @@ $field8
 
             if (isInvoice) {
 
-                Text(
+                AppText(
                     "FACTURE",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -14158,7 +14197,7 @@ $field8
 
                 Spacer(Modifier.height(8.dp))
 
-                Text(
+                AppText(
                     "INFORMATIONS DE LA FACTURE",
                     fontWeight = FontWeight.Bold,
                     color = Green
@@ -14174,7 +14213,7 @@ $field8
                 }
 
                 Spacer(Modifier.height(8.dp))
-                Text("ÉMETTEUR — TECHNOKJJEAN", fontWeight = FontWeight.Bold)
+                AppText("ÉMETTEUR — TECHNOKJJEAN", fontWeight = FontWeight.Bold)
                 PracticalFieldBox("Nom de l'entreprise", invoiceSellerName) {
                     invoiceSellerName = it
                 }
@@ -14192,7 +14231,7 @@ $field8
                 }
 
                 Spacer(Modifier.height(8.dp))
-                Text("INFORMATIONS DU CLIENT", fontWeight = FontWeight.Bold)
+                AppText("INFORMATIONS DU CLIENT", fontWeight = FontWeight.Bold)
                 PracticalFieldBox("Nom du client / entreprise", invoiceClientName) {
                     invoiceClientName = it
                 }
@@ -14204,7 +14243,7 @@ $field8
                 }
 
                 Spacer(Modifier.height(8.dp))
-                Text("PARAMÈTRES FINANCIERS", fontWeight = FontWeight.Bold)
+                AppText("PARAMÈTRES FINANCIERS", fontWeight = FontWeight.Bold)
                 PracticalFieldBox("Devise (ex. USD, CDF)", invoiceCurrency) {
                     invoiceCurrency = it
                 }
@@ -14216,7 +14255,7 @@ $field8
                 }
 
                 Spacer(Modifier.height(8.dp))
-                Text("PAIEMENT", fontWeight = FontWeight.Bold)
+                AppText("PAIEMENT", fontWeight = FontWeight.Bold)
                 PracticalFieldBox("Mode de paiement (Espèces, M-Pesa, Orange Money, Airtel Money, banque)", invoicePaymentMethod) {
                     invoicePaymentMethod = it
                 }
@@ -14225,7 +14264,7 @@ $field8
                 }
 
                 Spacer(Modifier.height(12.dp))
-                Text(
+                AppText(
                     "Tableau professionnel — 10 lignes",
                     color = Dark
                 )
@@ -14236,35 +14275,35 @@ $field8
                     Modifier.fillMaxWidth()
                 ) {
 
-                    Text(
+                    AppText(
                         "N°",
                         Modifier.weight(.5f),
                         fontWeight =
                             FontWeight.Bold
                     )
 
-                    Text(
+                    AppText(
                         "Désignation",
                         Modifier.weight(2f),
                         fontWeight =
                             FontWeight.Bold
                     )
 
-                    Text(
+                    AppText(
                         "Qté",
                         Modifier.weight(1f),
                         fontWeight =
                             FontWeight.Bold
                     )
 
-                    Text(
+                    AppText(
                         "Prix",
                         Modifier.weight(1.4f),
                         fontWeight =
                             FontWeight.Bold
                     )
 
-                    Text(
+                    AppText(
                         "Total",
                         Modifier.weight(1.4f),
                         fontWeight =
@@ -14288,7 +14327,7 @@ $field8
                             )
                     ) {
 
-                        Text(
+                        AppText(
                             "${i + 1}",
                             Modifier.weight(.5f)
                         )
@@ -14356,7 +14395,7 @@ $field8
                             singleLine = true
                         )
 
-                        Text(
+                        AppText(
                             if (
                                 invoiceQuantities[i].isNotBlank() ||
                                 invoiceUnitPrices[i].isNotBlank()
@@ -14377,30 +14416,30 @@ $field8
 
                 Spacer(Modifier.height(8.dp))
 
-                Text(
+                AppText(
                     "RÉCAPITULATIF FINANCIER",
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 )
 
-                Text(
+                AppText(
                     "SOUS-TOTAL : ${format(invoiceSubtotal)} ${invoiceCurrency}",
                     fontWeight = FontWeight.SemiBold
                 )
 
                 if (invoiceDiscount.isNotBlank()) {
-                    Text(
+                    AppText(
                         "REMISE : -${format(invoiceDiscountValue)} ${invoiceCurrency}"
                     )
                 }
 
                 if (invoiceTaxAmount.isNotBlank()) {
-                    Text(
+                    AppText(
                         "TAXES : +${format(invoiceTaxValue)} ${invoiceCurrency}"
                     )
                 }
 
-                Text(
+                AppText(
                     "NET À PAYER : ${format(invoiceNetAmount)} ${invoiceCurrency}",
                     color = Orange,
                     fontWeight = FontWeight.ExtraBold,
@@ -14452,7 +14491,7 @@ $field8
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("📑 Voir les modèles")
+                    AppText("📑 Voir les modèles")
                 }
 
                 if (showModels) {
@@ -14532,7 +14571,7 @@ $field8
                                     .padding(14.dp)
                             ) {
 
-                                Text(
+                                AppText(
                                     text = model,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -14541,7 +14580,7 @@ $field8
                                     modifier = Modifier.height(6.dp)
                                 )
 
-                                Text(
+                                AppText(
                                     text = "Modèle professionnel disponible"
                                 )
 
@@ -14556,7 +14595,7 @@ $field8
                                     },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("✓ Utiliser ce modèle")
+                                    AppText("✓ Utiliser ce modèle")
                                 }
                             }
                         }
@@ -14650,7 +14689,7 @@ $field8
                     cvProfessionalEmail = it
                 }
 
-                Text(
+                AppText(
                     "PHOTO DU CANDIDAT",
                     fontWeight = FontWeight.Bold,
                     color = Blue
@@ -14659,7 +14698,7 @@ $field8
                 Button(
                     onClick = { cvPhotoPicker.launch("image/*") }
                 ) {
-                    Text("Ajouter / choisir ma photo")
+                    AppText("Ajouter / choisir ma photo")
                 }
 
                 cvPhoto?.let { photo ->
@@ -14672,7 +14711,7 @@ $field8
                     )
                 }
 
-                Text(
+                AppText(
                     "SIGNATURE MANUSCRITE",
                     fontWeight = FontWeight.Bold,
                     color = Blue
@@ -14988,7 +15027,7 @@ $field8
 
             if (isConverter) {
 
-                Text(
+                AppText(
                     "🔄 Convertisseur",
                     fontSize = 20.sp,
                     fontWeight =
@@ -15100,7 +15139,7 @@ $field8
                         Modifier.fillMaxWidth()
                 ) {
 
-                    Text(
+                    AppText(
                         "🧮 CALCULER"
                     )
                 }
@@ -15121,7 +15160,7 @@ $field8
                             )
                     ) {
 
-                        Text(
+                        AppText(
                             text = result,
                             modifier =
                                 Modifier.padding(15.dp),
@@ -15156,7 +15195,7 @@ $field8
                     Modifier.fillMaxWidth()
             ) {
 
-                Text(
+                AppText(
                     "👁️ Aperçu"
                 )
             }
@@ -15204,7 +15243,7 @@ private fun PracticalFieldBox(
                 vertical = 4.dp
             ),
         label = {
-            Text(label)
+            AppText(label)
         },
         minLines = 1
     )
@@ -15266,7 +15305,7 @@ Veuillez vérifier les informations avant utilisation et compléter, lorsque cel
                 .padding(16.dp)
         ) {
 
-            Text(
+            AppText(
                 "PAGE 1 — DOCUMENT",
                 style =
                     MaterialTheme.typography.titleLarge,
@@ -15289,7 +15328,7 @@ Veuillez vérifier les informations avant utilisation et compléter, lorsque cel
                     )
             ) {
 
-                Text(
+                AppText(
                     text = document,
                     modifier =
                         Modifier.padding(15.dp),
@@ -15304,7 +15343,7 @@ Veuillez vérifier les informations avant utilisation et compléter, lorsque cel
             )
 
 
-            Text(
+            AppText(
                 "PAGE 2 — EXPLICATION",
                 style =
                     MaterialTheme.typography.titleLarge,
@@ -15318,7 +15357,7 @@ Veuillez vérifier les informations avant utilisation et compléter, lorsque cel
             )
 
 
-            Text(
+            AppText(
                 text =
                     "Monsieur $userName, veuillez trouver ci-joint votre document. " +
                         "Votre document a été préparé avec succès.",
@@ -15334,7 +15373,7 @@ Veuillez vérifier les informations avant utilisation et compléter, lorsque cel
             )
 
 
-            Text(
+            AppText(
                 explanation,
                 color = Dark,
                 lineHeight = 23.sp
@@ -15346,7 +15385,7 @@ Veuillez vérifier les informations avant utilisation et compléter, lorsque cel
             )
 
 
-            Text(
+            AppText(
                 "🌹 FÉLICITATIONS 🌸",
                 fontSize = 24.sp,
                 fontWeight =
@@ -15358,7 +15397,7 @@ Veuillez vérifier les informations avant utilisation et compléter, lorsque cel
                 Modifier.height(5.dp)
             )
 
-            Text(
+            AppText(
                 "Monsieur NGWAKALA JEAN",
                 fontWeight =
                     FontWeight.Bold,
@@ -15369,7 +15408,7 @@ Veuillez vérifier les informations avant utilisation et compléter, lorsque cel
                 Modifier.height(5.dp)
             )
 
-            Text(
+            AppText(
                 "Mr NGWAKALA JEAN 💻 vous dit sincèrement " +
                     "félicitations 🎉 et vous jette des bouquets " +
                     "de fleurs 🌹🌸🪷.",
@@ -15383,17 +15422,17 @@ Veuillez vérifier les informations avant utilisation et compléter, lorsque cel
             )
 
 
-            Text(
+            AppText(
                 "📧 Gmail : ngwakalajean01@gmail.com",
                 color = Dark
             )
 
-            Text(
+            AppText(
                 "💬 WhatsApp : 992049808",
                 color = Dark
             )
 
-            Text(
+            AppText(
                 "📞 Appel : 814620569",
                 color = Dark
             )
@@ -15402,7 +15441,7 @@ Veuillez vérifier les informations avant utilisation et compléter, lorsque cel
                 Modifier.height(5.dp)
             )
 
-            Text(
+            AppText(
                 "L'informatique c'est notre métier préféré 💻",
                 color = Green,
                 fontWeight =
@@ -15472,7 +15511,7 @@ Veuillez vérifier les informations avant utilisation et compléter, lorsque cel
                     Modifier.fillMaxWidth()
             ) {
 
-                Text(
+                AppText(
                     if (downloading)
                         "Téléchargement en cours..."
                     else
@@ -15487,7 +15526,7 @@ Veuillez vérifier les informations avant utilisation et compléter, lorsque cel
                     Modifier.height(10.dp)
                 )
 
-                Text(
+                AppText(
                     message,
                     color =
                         if (
@@ -16414,7 +16453,7 @@ private fun DigitalToolDetailPage(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
         ) {
-            Text(
+            AppText(
                 "🔒 Ce module n'est pas encore publié ou disponible.",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
@@ -16485,7 +16524,7 @@ private fun DigitalToolDetailPage(
                 .padding(16.dp)
         ) {
 
-            Text(
+            AppText(
                 "TECHNONKJJEAN",
                 fontSize = 22.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -16494,7 +16533,7 @@ private fun DigitalToolDetailPage(
 
             Spacer(Modifier.height(12.dp))
 
-            Text(
+            AppText(
                 content.title.replace("_", " "),
                 fontSize = 27.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -16505,7 +16544,7 @@ private fun DigitalToolDetailPage(
 
             if (!showModule) {
 
-                Text(
+                AppText(
                     "Merci d'avoir sélectionné le module.",
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
@@ -16516,7 +16555,7 @@ private fun DigitalToolDetailPage(
 
                 Spacer(Modifier.height(16.dp))
 
-                Text(
+                AppText(
                     "Pour télécharger/voir ce module, veuillez accepter le paiement.",
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
@@ -16528,7 +16567,7 @@ private fun DigitalToolDetailPage(
 
                 Spacer(Modifier.height(20.dp))
 
-                Text(
+                AppText(
                     "Prix : ${content.price} ${content.currency}",
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
@@ -16615,7 +16654,7 @@ private fun DigitalToolDetailPage(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !checkingPayment && !paymentWaiting && !paid
                 ) {
-                    Text(
+                    AppText(
                         when {
                             checkingPayment -> "Enregistrement de la demande..."
                             paymentWaiting -> "Demande envoyée — attente de confirmation"
@@ -16633,7 +16672,7 @@ private fun DigitalToolDetailPage(
 
                 Spacer(Modifier.height(18.dp))
 
-                Text(
+                AppText(
                     if (paid)
                         "✅ Paiement accepté"
                     else
@@ -16647,7 +16686,7 @@ private fun DigitalToolDetailPage(
                 if (message.isNotBlank()) {
                     Spacer(Modifier.height(16.dp))
 
-                    Text(
+                    AppText(
                         message,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center,
@@ -16664,7 +16703,7 @@ private fun DigitalToolDetailPage(
 
             } else {
 
-                Text(
+                AppText(
                     "📖 CONTENU DU MODULE",
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
@@ -16676,14 +16715,14 @@ private fun DigitalToolDetailPage(
                 Spacer(Modifier.height(18.dp))
 
                 if (content.description.isNotBlank()) {
-                    Text(
+                    AppText(
                         content.description,
                         fontSize = 17.sp,
                         color = Dark,
                         lineHeight = 26.sp
                     )
                 } else {
-                    Text(
+                    AppText(
                         "Le contenu de ce module n'est pas encore disponible.",
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center,
@@ -16845,7 +16884,7 @@ private fun DigitalToolsPage(
                     .padding(16.dp)
             ) {
 
-                Text(
+                AppText(
                     text = if (selectedGuideFolder.isEmpty())
                         "   🧰 Outils numériques"
                     else
@@ -16865,7 +16904,7 @@ private fun DigitalToolsPage(
                     enabled = !synchronizing,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
+                    AppText(
                         if (synchronizing)
                             "⏳ Mise à jour..."
                         else
@@ -16933,7 +16972,7 @@ private fun DigitalToolsPage(
                         emptyList()
                     }
 
-                    Text(
+                    AppText(
                         text = "📚 Modules disponibles : ${modules.size}",
                         style = MaterialTheme.typography.titleMedium,
                         color = Purple
@@ -16996,7 +17035,7 @@ private fun CategoryButton(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Text(
+        AppText(
             text = if (selected) "✓ $title" else title
         )
     }
@@ -17356,7 +17395,7 @@ private fun InscriptionScreen(
         )
 
         Spacer(Modifier.height(12.dp))
-        Text(
+        AppText(
             "Prenez une photo (obligatoire)",
             color = Red,
             fontWeight = FontWeight.Bold
@@ -17367,7 +17406,7 @@ private fun InscriptionScreen(
             modifier = Modifier.fillMaxWidth(),
             enabled = !loading
         ) {
-            Text(
+            AppText(
                 if (photoBitmap == null) "Choisir ou prendre une photo"
                 else "Changer la photo"
             )
@@ -17383,7 +17422,7 @@ private fun InscriptionScreen(
                     .clip(RoundedCornerShape(12.dp)),
                 contentScale = ContentScale.Crop
             )
-            Text(
+            AppText(
                 "Photo sélectionnée et recadrée au format carré.",
                 color = Green,
                 fontWeight = FontWeight.SemiBold
@@ -17393,16 +17432,16 @@ private fun InscriptionScreen(
         if (afficherChoixPhoto) {
             AlertDialog(
                 onDismissRequest = { afficherChoixPhoto = false },
-                title = { Text("Prenez une photo") },
+                title = { AppText("Prenez une photo") },
                 text = {
-                    Text("Choisissez une photo existante ou prenez-en une nouvelle avec l'appareil photo.")
+                    AppText("Choisissez une photo existante ou prenez-en une nouvelle avec l'appareil photo.")
                 },
                 confirmButton = {
                     TextButton(onClick = {
                         afficherChoixPhoto = false
                         galerieLauncher.launch("image/*")
                     }) {
-                        Text("Choisir une photo")
+                        AppText("Choisir une photo")
                     }
                 },
                 dismissButton = {
@@ -17410,7 +17449,7 @@ private fun InscriptionScreen(
                         afficherChoixPhoto = false
                         cameraLauncher.launch(null)
                     }) {
-                        Text("Prendre une photo")
+                        AppText("Prendre une photo")
                     }
                 }
             )
@@ -17464,7 +17503,7 @@ private fun InscriptionScreen(
             enabled = !loading,
             colors = ButtonDefaults.buttonColors(containerColor = Red)
         ) {
-            Text(
+            AppText(
                 if (loading) "Inscription..." else "S'inscrire",
                 fontWeight = FontWeight.Bold
             )
@@ -17475,12 +17514,12 @@ private fun InscriptionScreen(
             onClick = onGoLogin,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("J'ai déjà un compte", color = Blue)
+            AppText("J'ai déjà un compte", color = Blue)
         }
 
         if (message.isNotBlank()) {
             Spacer(Modifier.height(12.dp))
-            Text(
+            AppText(
                 message,
                 color = if (message.contains("succès")) Green else Red,
                 fontWeight = FontWeight.Bold
@@ -17550,7 +17589,7 @@ private fun ConnexionScreen(
                 containerColor = Blue
             )
         ) {
-            Text(
+            AppText(
                 if (loading) "Connexion..." else "Se connecter",
                 fontWeight = FontWeight.Bold
             )
@@ -17562,12 +17601,12 @@ private fun ConnexionScreen(
             onClick = onGoRegister,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Créer un compte", color = Red)
+            AppText("Créer un compte", color = Red)
         }
 
         if (message.isNotBlank()) {
             Spacer(Modifier.height(12.dp))
-            Text(
+            AppText(
                 message,
                 color = Red,
                 fontWeight = FontWeight.Bold
@@ -17591,7 +17630,7 @@ private fun AuthContainer(
     ) {
         Spacer(Modifier.height(35.dp))
 
-        Text(
+        AppText(
             "TECHNONKJJEAN",
             fontSize = 28.sp,
             fontWeight = FontWeight.ExtraBold,
@@ -17600,7 +17639,7 @@ private fun AuthContainer(
 
         Spacer(Modifier.height(18.dp))
 
-        Text(
+        AppText(
             title,
             fontSize = 25.sp,
             fontWeight = FontWeight.Bold,
@@ -17627,7 +17666,7 @@ private fun AuthField(
         value = value,
         onValueChange = onValueChange,
         label = {
-            Text(label)
+            AppText(label)
         },
         modifier = Modifier
             .fillMaxWidth()
@@ -17647,7 +17686,7 @@ private fun AuthField(
                         passwordVisible = !passwordVisible
                     }
                 ) {
-                    Text(
+                    AppText(
                         if (passwordVisible) "Masquer" else "Afficher"
                     )
                 }
@@ -17691,7 +17730,7 @@ private fun PresentationPage(
             .background(LightBackground)
             .padding(16.dp)
     ) {
-        Text(
+        AppText(
             "TECHNONKJJEAN",
             modifier = Modifier.fillMaxWidth(),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -17714,7 +17753,7 @@ private fun PresentationPage(
 
         Spacer(Modifier.height(12.dp))
 
-        Text(
+        AppText(
             "BIENVENUE DANS L'APPLICATION TECHNONKJJEAN",
             fontSize = 21.sp,
             fontWeight = FontWeight.Bold,
@@ -17723,7 +17762,7 @@ private fun PresentationPage(
 
         Spacer(Modifier.height(7.dp))
 
-        Text(
+        AppText(
             "TECHNONKJJEAN est un espace conçu pour vous permettre de découvrir, apprendre et accéder facilement à différents cours, applications, outils et informations utiles. Notre objectif est de vous proposer des contenus pratiques et accessibles, réunis dans une seule application.",
             fontSize = 16.sp,
             color = Dark,
@@ -17744,7 +17783,7 @@ private fun PresentationPage(
 
         Spacer(Modifier.height(12.dp))
 
-        Text(
+        AppText(
             "NOUS SOMMES HEUREUX DE VOUS VOIR PARMI NOUS",
             fontSize = 21.sp,
             fontWeight = FontWeight.Bold,
@@ -17753,7 +17792,7 @@ private fun PresentationPage(
 
         Spacer(Modifier.height(7.dp))
 
-        Text(
+        AppText(
             "Merci de nous faire confiance et de suivre TECHNONKJJEAN. Nous travaillons pour vous proposer des contenus utiles, des outils pratiques et une expérience simple et agréable. Explorez nos différents espaces et profitez pleinement des ressources mises à votre disposition.",
             fontSize = 16.sp,
             color = Dark,
@@ -17774,7 +17813,7 @@ private fun PresentationPage(
                 onClick = onLogout,
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Retour", color = Red)
+                AppText("Retour", color = Red)
             }
 
             Button(
@@ -17784,7 +17823,7 @@ private fun PresentationPage(
                     containerColor = Green
                 )
             ) {
-                Text(
+                AppText(
                     "Suivant",
                     fontWeight = FontWeight.Bold
                 )
@@ -17805,7 +17844,7 @@ private fun HelpBlock() {
         Column(
             modifier = Modifier.padding(16.dp)
         ) {
-            Text(
+            AppText(
                 "besoin d’aide, veuillez nous contacter ici",
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
@@ -17814,19 +17853,19 @@ private fun HelpBlock() {
 
             Spacer(Modifier.height(10.dp))
 
-            Text(
+            AppText(
                 "Gmail : ngwakalajean01@gmail.com",
                 color = Blue,
                 fontWeight = FontWeight.Bold
             )
 
-            Text(
+            AppText(
                 "WhatsApp : +243 992 049 808",
                 color = Green,
                 fontWeight = FontWeight.Bold
             )
 
-            Text(
+            AppText(
                 "Appel : +243 815 648 335",
                 color = Blue,
                 fontWeight = FontWeight.Bold
@@ -17834,13 +17873,13 @@ private fun HelpBlock() {
 
             Spacer(Modifier.height(8.dp))
 
-            Text(
+            AppText(
                 "Merci de nous avoir suivis.",
                 color = Purple,
                 fontWeight = FontWeight.Bold
             )
 
-            Text(
+            AppText(
                 "➡️ Pour en savoir plus, contactez-nous à l’adresse ci-dessus.",
                 color = Dark
             )
@@ -18107,7 +18146,7 @@ private fun ContentPage(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
+                AppText(
                     "TECHNONKJJEAN",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -18120,7 +18159,7 @@ private fun ContentPage(
                             searchOpen = !searchOpen
                         }
                     ) {
-                        Text("🔍", fontSize = 22.sp)
+                        AppText("🔍", fontSize = 22.sp)
                     }
 
                     TextButton(
@@ -18141,9 +18180,9 @@ private fun ContentPage(
                                     contentScale = ContentScale.Crop
                                 )
                             } else {
-                                Text("👤", fontSize = 24.sp)
+                                AppText("👤", fontSize = 24.sp)
                             }
-                            Text(
+                            AppText(
                                 "⚙️ Paramètres",
                                 color = Blue,
                                 fontWeight = FontWeight.Bold,
@@ -18165,7 +18204,7 @@ private fun ContentPage(
                         onValueChange = { searchText = it },
                         modifier = Modifier.weight(1f),
                         label = {
-                            Text("Rechercher")
+                            AppText("Rechercher")
                         },
                         singleLine = true,
                         trailingIcon = {
@@ -18174,7 +18213,7 @@ private fun ContentPage(
                                     searchQuery = searchText.trim()
                                 }
                             ) {
-                                Text(
+                                AppText(
                                     "🔎",
                                     fontSize = 22.sp
                                 )
@@ -18186,7 +18225,7 @@ private fun ContentPage(
                 Spacer(Modifier.height(10.dp))
             }
 
-            Text(
+            AppText(
                 menuTitle,
                 fontSize = 27.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -18201,19 +18240,19 @@ private fun ContentPage(
             Spacer(Modifier.height(6.dp))
 
             if (loading) {
-                Text(
+                AppText(
                     "Chargement des contenus...",
                     color = Blue
                 )
             } else if (loadMessage.isNotBlank()) {
-                Text(
+                AppText(
                     loadMessage,
                     color = Red,
                     fontWeight = FontWeight.Bold
                 )
             }
 
-            Text(
+            AppText(
                 "${filtered.size} contenu(s) disponible(s)",
                 color = Purple,
                 fontWeight = FontWeight.Bold
@@ -18232,7 +18271,7 @@ private fun ContentPage(
                     Column(
                         modifier = Modifier.padding(16.dp)
                     ) {
-                        Text(
+                        AppText(
                             if (selectedCategory == "Annonces")
                                 "Aucune annonce n'est encore publiée."
                             else
@@ -18244,7 +18283,7 @@ private fun ContentPage(
 
                         Spacer(Modifier.height(8.dp))
 
-                        Text(
+                        AppText(
                             "Les contenus publiés apparaîtront ici.",
                             color = Dark
                         )
@@ -18295,14 +18334,14 @@ private fun ContentPage(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (updateAvailable && !updating) {
-                    Text(
+                    AppText(
                         "🔴 NOUVEAU CONTENU DISPONIBLE",
                         color = Red,
                         fontWeight = FontWeight.ExtraBold,
                         modifier = Modifier.alpha(pulseAlpha)
                     )
 
-                    Text(
+                    AppText(
                         "⚡ Mise à jour automatique dès la connexion Internet",
                         color = Blue,
                         fontWeight = FontWeight.Bold,
@@ -18349,7 +18388,7 @@ private fun ContentPage(
                     },
                     enabled = !updating
                 ) {
-                    Text(
+                    AppText(
                         if (updating) "Mise à jour en cours..."
                         else "🔄 Mise à jour"
                     )
@@ -18423,7 +18462,7 @@ private fun ContentCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
+                AppText(
                     item.title,
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
@@ -18436,7 +18475,7 @@ private fun ContentCard(
             if (item.description.isNotBlank()) {
                 Spacer(Modifier.height(5.dp))
 
-                Text(
+                AppText(
                     item.description,
                     color = Dark,
                     maxLines = 4
@@ -18446,7 +18485,7 @@ private fun ContentCard(
             if (showPrice) {
                 Spacer(Modifier.height(8.dp))
 
-                Text(
+                AppText(
                     "Prix : ${item.price} ${item.currency}",
                     color = Orange,
                     fontWeight = FontWeight.Bold
@@ -18454,7 +18493,7 @@ private fun ContentCard(
 
                 Spacer(Modifier.height(5.dp))
 
-                Text(
+                AppText(
                     "Appuyez pour consulter",
                     color = Green,
                     fontWeight = FontWeight.Bold
@@ -18526,7 +18565,7 @@ private fun ContentDetailPage(
                 .verticalScroll(rememberScrollState())
         ) {
 
-            Text(
+            AppText(
                 "TECHNONKJJEAN",
                 fontSize = 22.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -18535,7 +18574,7 @@ private fun ContentDetailPage(
 
             Spacer(Modifier.height(12.dp))
 
-            Text(
+            AppText(
                 content.title,
                 fontSize = 27.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -18545,7 +18584,7 @@ private fun ContentDetailPage(
             Spacer(Modifier.height(12.dp))
 
             if (content.description.isNotBlank()) {
-                Text(
+                AppText(
                     content.description,
                     fontSize = 17.sp,
                     color = Dark,
@@ -18557,7 +18596,7 @@ private fun ContentDetailPage(
 
                 Spacer(Modifier.height(18.dp))
 
-                Text(
+                AppText(
                     "Prix : ${content.price} ${content.currency}",
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
@@ -18577,7 +18616,7 @@ private fun ContentDetailPage(
                         contentScale = ContentScale.Fit
                     )
                 } else {
-                    Text(
+                    AppText(
                         if (
                             type == "application" ||
                             type == "applications" ||
@@ -18596,7 +18635,7 @@ private fun ContentDetailPage(
 
                 Spacer(Modifier.height(14.dp))
 
-                Text(
+                AppText(
                     if (
                         type == "application" ||
                         type == "applications" ||
@@ -18615,7 +18654,7 @@ private fun ContentDetailPage(
 
                 Spacer(Modifier.height(16.dp))
 
-                Text(
+                AppText(
                     "TÉLÉCHARGEMENT",
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
@@ -18703,7 +18742,7 @@ private fun ContentDetailPage(
                         containerColor = Green
                     )
                 ) {
-                    Text(
+                    AppText(
                         if (downloading)
                             "Traitement en cours..."
                         else
@@ -18727,7 +18766,7 @@ private fun ContentDetailPage(
                     label = "finger_offset"
                 )
 
-                Text(
+                AppText(
                     "☝️",
                     modifier = Modifier
                         .fillMaxWidth()
@@ -18743,7 +18782,7 @@ private fun ContentDetailPage(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
+                        AppText(
                             "INFORMATION IMPORTANTE",
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.Center,
@@ -18751,7 +18790,7 @@ private fun ContentDetailPage(
                             fontWeight = FontWeight.ExtraBold
                         )
 
-                        Text(
+                        AppText(
                             "Veuillez patienter pendant que le traitement du téléchargement est en cours.",
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.Center,
@@ -18759,7 +18798,7 @@ private fun ContentDetailPage(
                             fontWeight = FontWeight.Bold
                         )
 
-                        Text(
+                        AppText(
                             "Vous recevrez dans quelques instants un message pour confirmer le paiement, et le téléchargement démarrera automatiquement après confirmation.",
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.Center,
@@ -18767,7 +18806,7 @@ private fun ContentDetailPage(
                             fontWeight = FontWeight.Bold
                         )
 
-                        Text(
+                        AppText(
                             "Traitement en cours....",
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.Center,
@@ -18778,7 +18817,7 @@ private fun ContentDetailPage(
                 } else if (message.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
 
-                    Text(
+                    AppText(
                         message,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center,
@@ -18800,7 +18839,7 @@ private fun ContentDetailPage(
                 onClick = onBack,
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Retour", color = Red)
+                AppText("Retour", color = Red)
             }
 
             Button(
@@ -18810,7 +18849,7 @@ private fun ContentDetailPage(
                     containerColor = Green
                 )
             ) {
-                Text("Suivant")
+                AppText("Suivant")
             }
         }
     }
@@ -21043,11 +21082,11 @@ private fun PrivateGroupEphemeralDialog(
         androidx.compose.material3.AlertDialog(
             onDismissRequest = onDismiss,
             title = {
-                androidx.compose.material3.Text("MESSAGES ÉPHÉMÈRES")
+                androidx.compose.material3.AppText("MESSAGES ÉPHÉMÈRES")
             },
             text = {
                 Column {
-                    androidx.compose.material3.Text(
+                    androidx.compose.material3.AppText(
                         "Choisissez après combien de temps les messages du groupe doivent disparaître."
                     )
                     Spacer(modifier = Modifier.height(10.dp))
@@ -21059,18 +21098,18 @@ private fun PrivateGroupEphemeralDialog(
                                 onClick = { onSecondsSelected(seconds) },
                                 enabled = !saving
                             )
-                            androidx.compose.material3.Text(label)
+                            androidx.compose.material3.AppText(label)
                         }
                     }
 
                     if (saving) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        androidx.compose.material3.Text("Enregistrement en cours…")
+                        androidx.compose.material3.AppText("Enregistrement en cours…")
                     }
 
                     if (feedback.isNotBlank()) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        androidx.compose.material3.Text(
+                        androidx.compose.material3.AppText(
                             feedback,
                             color = Color(0xFFB3261E)
                         )
@@ -21082,7 +21121,7 @@ private fun PrivateGroupEphemeralDialog(
                     enabled = !saving,
                     onClick = onConfirm
                 ) {
-                    androidx.compose.material3.Text("ENREGISTRER")
+                    androidx.compose.material3.AppText("ENREGISTRER")
                 }
             },
             dismissButton = {
@@ -21090,7 +21129,7 @@ private fun PrivateGroupEphemeralDialog(
                     enabled = !saving,
                     onClick = onDismiss
                 ) {
-                    androidx.compose.material3.Text("ANNULER")
+                    androidx.compose.material3.AppText("ANNULER")
                 }
             }
         )
@@ -21110,11 +21149,11 @@ private fun PrivateGroupLeaveDialog(
         androidx.compose.material3.AlertDialog(
             onDismissRequest = onDismiss,
             title = {
-                androidx.compose.material3.Text("QUITTER LE GROUPE ?")
+                androidx.compose.material3.AppText("QUITTER LE GROUPE ?")
             },
             text = {
                 Column {
-                    androidx.compose.material3.Text(
+                    androidx.compose.material3.AppText(
                         "Voulez-vous vraiment quitter le groupe " +
                             conversationTitle +
                             " ? Vous ne pourrez plus participer à ses discussions."
@@ -21122,14 +21161,14 @@ private fun PrivateGroupLeaveDialog(
 
                     if (saving) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        androidx.compose.material3.Text(
+                        androidx.compose.material3.AppText(
                             "Départ du groupe en cours…"
                         )
                     }
 
                     if (feedback.isNotBlank()) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        androidx.compose.material3.Text(
+                        androidx.compose.material3.AppText(
                             feedback,
                             color = Color(0xFFB3261E)
                         )
@@ -21141,7 +21180,7 @@ private fun PrivateGroupLeaveDialog(
                     enabled = !saving,
                     onClick = onConfirm
                 ) {
-                    androidx.compose.material3.Text("QUITTER LE GROUPE")
+                    androidx.compose.material3.AppText("QUITTER LE GROUPE")
                 }
             },
             dismissButton = {
@@ -21149,7 +21188,7 @@ private fun PrivateGroupLeaveDialog(
                     enabled = !saving,
                     onClick = onDismiss
                 ) {
-                    androidx.compose.material3.Text("ANNULER")
+                    androidx.compose.material3.AppText("ANNULER")
                 }
             }
         )
@@ -21170,10 +21209,10 @@ private fun PrivateGroupClearDialog(
         androidx.compose.material3.AlertDialog(
             onDismissRequest = onDismiss,
             title = {
-                androidx.compose.material3.Text("EFFACER LES DISCUSSIONS")
+                androidx.compose.material3.AppText("EFFACER LES DISCUSSIONS")
             },
             text = {
-                androidx.compose.material3.Text(
+                androidx.compose.material3.AppText(
                     "Voulez-vous masquer les messages de cette discussion sur cet appareil ? " +
                         "Cette action ne supprime pas les messages sur le serveur ni chez les autres membres. " +
                         "Les messages en attente d'envoi restent conservés."
@@ -21236,14 +21275,14 @@ private fun PrivateGroupClearDialog(
                         }
                     }
                 ) {
-                    androidx.compose.material3.Text("EFFACER")
+                    androidx.compose.material3.AppText("EFFACER")
                 }
             },
             dismissButton = {
                 androidx.compose.material3.TextButton(
                     onClick = onDismiss
                 ) {
-                    androidx.compose.material3.Text("ANNULER")
+                    androidx.compose.material3.AppText("ANNULER")
                 }
             }
         )
@@ -21266,7 +21305,7 @@ private fun PrivateGroupInfoDialog(
                 onDismiss()
             },
             title = {
-                androidx.compose.material3.Text("INFOS DU GROUPE")
+                androidx.compose.material3.AppText("INFOS DU GROUPE")
             },
             text = {
                 Column(
@@ -21278,7 +21317,7 @@ private fun PrivateGroupInfoDialog(
                     val groupInfo = activeGroupSettings
 
                     if (groupInfo == null) {
-                        androidx.compose.material3.Text(
+                        androidx.compose.material3.AppText(
                             if (activeGroupSettingsLoading) {
                                 "Chargement des informations du groupe..."
                             } else {
@@ -21313,52 +21352,52 @@ private fun PrivateGroupInfoDialog(
                             activeGroupMembers.size
                         )
 
-                        androidx.compose.material3.Text(
+                        androidx.compose.material3.AppText(
                             "Nom du groupe : $groupName"
                         )
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        androidx.compose.material3.Text(
+                        androidx.compose.material3.AppText(
                             "Description : $description"
                         )
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        androidx.compose.material3.Text(
+                        androidx.compose.material3.AppText(
                             "Membres : $memberCount"
                         )
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        androidx.compose.material3.Text(
+                        androidx.compose.material3.AppText(
                             "Messages éphémères : $disappearingLabel"
                         )
                         Spacer(modifier = Modifier.height(14.dp))
 
-                        androidx.compose.material3.Text(
+                        androidx.compose.material3.AppText(
                             "AUTORISATIONS DU GROUPE",
                             fontWeight = FontWeight.Bold
                         )
 
-                        androidx.compose.material3.Text(
+                        androidx.compose.material3.AppText(
                             "Modifier les paramètres : " +
                                 if (groupInfo.optBoolean("members_can_edit_settings", true))
                                     "Autorisé" else "Interdit"
                         )
-                        androidx.compose.material3.Text(
+                        androidx.compose.material3.AppText(
                             "Ajouter des membres : " +
                                 if (groupInfo.optBoolean("members_can_add_members", true))
                                     "Autorisé" else "Interdit"
                         )
-                        androidx.compose.material3.Text(
+                        androidx.compose.material3.AppText(
                             "Inviter des personnes externes : " +
                                 if (groupInfo.optBoolean("members_can_invite_external", true))
                                     "Autorisé" else "Interdit"
                         )
-                        androidx.compose.material3.Text(
+                        androidx.compose.material3.AppText(
                             "Approbation d'un administrateur : " +
                                 if (groupInfo.optBoolean("admin_approval_required", false))
                                     "Obligatoire" else "Non obligatoire"
                         )
-                        androidx.compose.material3.Text(
+                        androidx.compose.material3.AppText(
                             "Écrire et appeler : " +
                                 if (groupInfo.optBoolean("members_can_write_and_call", true))
                                     "Autorisé" else "Interdit"
@@ -21366,13 +21405,13 @@ private fun PrivateGroupInfoDialog(
 
                         Spacer(modifier = Modifier.height(14.dp))
 
-                        androidx.compose.material3.Text(
+                        androidx.compose.material3.AppText(
                             "LISTE DES MEMBRES",
                             fontWeight = FontWeight.Bold
                         )
 
                         if (activeGroupMembers.isEmpty()) {
-                            androidx.compose.material3.Text(
+                            androidx.compose.material3.AppText(
                                 "Aucun membre disponible."
                             )
                         } else {
@@ -21392,10 +21431,10 @@ private fun PrivateGroupInfoDialog(
                                     member.optBoolean("can_write_and_call", true)
 
                                 Spacer(modifier = Modifier.height(7.dp))
-                                androidx.compose.material3.Text(
+                                androidx.compose.material3.AppText(
                                     "${index + 1}. $memberName — $memberRole"
                                 )
-                                androidx.compose.material3.Text(
+                                androidx.compose.material3.AppText(
                                     "Messages et appels : " +
                                         if (canWriteAndCall) "Autorisés" else "Bloqués",
                                     color = if (canWriteAndCall) {
@@ -21415,7 +21454,7 @@ private fun PrivateGroupInfoDialog(
                         onDismiss()
                     }
                 ) {
-                    androidx.compose.material3.Text("FERMER")
+                    androidx.compose.material3.AppText("FERMER")
                 }
             }
         )
@@ -21453,7 +21492,7 @@ private fun PrivateConversationMessagesList(
             error.isBlank()
         ) {
             item {
-                Text(
+                AppText(
                     if (allMessages.isEmpty()) {
                         "Aucun message dans cette conversation."
                     } else {
@@ -21516,7 +21555,7 @@ private fun PrivateConversationMessagesList(
                             .padding(10.dp)
                     ) {
                     if (!isMine) {
-                        Text(
+                        AppText(
                             message.optString("sender_name", "Contact"),
                             color = privateGreen,
                             fontWeight = FontWeight.SemiBold,
@@ -21524,7 +21563,7 @@ private fun PrivateConversationMessagesList(
                         )
                     }
 
-                    Text(
+                    AppText(
                         displayText.ifBlank { "Message sans texte" },
                         color = Color.DarkGray
                     )
@@ -21536,7 +21575,7 @@ private fun PrivateConversationMessagesList(
                             enabled = openingAttachmentId != attachmentMessageId,
                             onClick = { onOpenAttachment(message) }
                         ) {
-                            Text(
+                            AppText(
                                 if (openingAttachmentId == attachmentMessageId) {
                                     "Ouverture..."
                                 } else {
@@ -21553,7 +21592,7 @@ private fun PrivateConversationMessagesList(
                     }
 
                     if (message.optString("edited_at").isNotBlank()) {
-                        Text(
+                        AppText(
                             "Modifié",
                             color = Color.Gray,
                             fontSize = 9.sp,
@@ -21561,7 +21600,7 @@ private fun PrivateConversationMessagesList(
                         )
                     }
 
-                    Text(
+                    AppText(
                         message.optString("created_at").replace("T", " ").take(16),
                         color = Color.Gray,
                         fontSize = 10.sp,
@@ -21576,21 +21615,21 @@ private fun PrivateConversationMessagesList(
                 ) {
                     if (canOpenActions) {
                         DropdownMenuItem(
-                            text = { Text("Supprimer pour moi seul") },
+                            text = { AppText("Supprimer pour moi seul") },
                             onClick = { onDeleteMessage(message, false) }
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("Supprimer pour tout le monde") },
+                        text = { AppText("Supprimer pour tout le monde") },
                         onClick = { onDeleteMessage(message, true) }
                     )
                     DropdownMenuItem(
-                        text = { Text("Modifier") },
+                        text = { AppText("Modifier") },
                         enabled = canOpenActions && type == "text",
                         onClick = { onEditMessage(message) }
                     )
                     DropdownMenuItem(
-                        text = { Text("Copier le texte") },
+                        text = { AppText("Copier le texte") },
                         enabled = message.optString("body").isNotBlank(),
                         onClick = { onCopyMessage(message.optString("body")) }
                     )
@@ -21621,7 +21660,7 @@ private fun AjGroupCandidatesList(
     ) {
         if (frequent.isNotEmpty()) {
             item {
-                Text(
+                AppText(
                     "CONTACTS FRÉQUENTS",
                     color = privateGreen,
                     fontWeight = FontWeight.Bold,
@@ -21645,13 +21684,13 @@ private fun AjGroupCandidatesList(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.size(40.dp)
                         )
-                    } ?: Text("👤", fontSize = 24.sp)
+                    } ?: AppText("👤", fontSize = 24.sp)
 
-                    Text(
+                    AppText(
                         candidate.optString("full_name", "Membre"),
                         modifier = Modifier.weight(1f)
                     )
-                    Text(
+                    AppText(
                         if (selected) "✓" else "○",
                         color = if (selected) privateGreen else Color.Gray,
                         fontSize = 23.sp
@@ -21662,7 +21701,7 @@ private fun AjGroupCandidatesList(
         }
 
         item {
-            Text(
+            AppText(
                 "CONTACTS SUR TECHNONKJJEAN",
                 color = privateGreen,
                 fontWeight = FontWeight.Bold,
@@ -21686,13 +21725,13 @@ private fun AjGroupCandidatesList(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.size(40.dp)
                     )
-                } ?: Text("👤", fontSize = 24.sp)
+                } ?: AppText("👤", fontSize = 24.sp)
 
-                Text(
+                AppText(
                     candidate.optString("full_name", "Membre"),
                     modifier = Modifier.weight(1f)
                 )
-                Text(
+                AppText(
                     if (selected) "✓" else "○",
                     color = if (selected) privateGreen else Color.Gray,
                     fontSize = 23.sp
@@ -21703,7 +21742,7 @@ private fun AjGroupCandidatesList(
 
         if (!loading && frequent.isEmpty() && others.isEmpty()) {
             item {
-                Text(
+                AppText(
                     if (searchQuery.trim().length == 1)
                         "Saisissez au moins deux caractères."
                     else "Aucun membre disponible.",
@@ -21732,7 +21771,7 @@ private fun AjContactsList(
         contentPadding = PaddingValues(vertical = 8.dp)
     ) {
         item {
-            Text(
+            AppText(
                 "CONTACTS SUR TECHNONKJJEAN",
                 color = privateGreen,
                 fontWeight = FontWeight.Bold,
@@ -21749,10 +21788,10 @@ private fun AjContactsList(
                         .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("👤", fontSize = 24.sp)
+                    AppText("👤", fontSize = 24.sp)
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(clientName, fontWeight = FontWeight.SemiBold)
-                        Text("Vous", color = Color.Gray, fontSize = 12.sp)
+                        AppText(clientName, fontWeight = FontWeight.SemiBold)
+                        AppText("Vous", color = Color.Gray, fontSize = 12.sp)
                     }
                 }
             }
@@ -21776,28 +21815,28 @@ private fun AjContactsList(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.size(40.dp)
                     )
-                } ?: Text(" 👤", fontSize = 24.sp)
+                } ?: AppText(" 👤", fontSize = 24.sp)
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    AppText(
                         contact.optString("full_name", "Contact"),
                         fontWeight = FontWeight.Medium
                     )
-                    Text(
+                    AppText(
                         contact.optString("phone"),
                         color = Color.Gray,
                         fontSize = 12.sp
                     )
                 }
                 TextButton(onClick = { onOpenContact(contact) }) {
-                    Text("Discuter", color = privateGreen)
+                    AppText("Discuter", color = privateGreen)
                 }
             }
             HorizontalDivider(color = Color(0xFFEFEFEF))
         }
 
         item {
-            Text(
+            AppText(
                 "CONTACTS DU TÉLÉPHONE",
                 color = privateGreen,
                 fontWeight = FontWeight.Bold,
@@ -21813,13 +21852,13 @@ private fun AjContactsList(
                     .padding(vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("👤", fontSize = 24.sp)
+                AppText("👤", fontSize = 24.sp)
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(phoneContact.first, fontWeight = FontWeight.Medium)
-                    Text(phoneContact.second, color = Color.Gray, fontSize = 12.sp)
+                    AppText(phoneContact.first, fontWeight = FontWeight.Medium)
+                    AppText(phoneContact.second, color = Color.Gray, fontSize = 12.sp)
                 }
                 TextButton(onClick = { onInvitePhoneContact(phoneContact) }) {
-                    Text("Inviter", color = privateGreen)
+                    AppText("Inviter", color = privateGreen)
                 }
             }
             HorizontalDivider(color = Color(0xFFEFEFEF))
@@ -21888,7 +21927,7 @@ private fun PrivateSecondaryPages(
                 .padding(16.dp)
         ) {
             TextButton(onClick = { onNavigatePage("Discussions") }) {
-                Text("← Retour", color = privateGreen)
+                AppText("← Retour", color = privateGreen)
             }
 
             Box(
@@ -21901,7 +21940,7 @@ private fun PrivateSecondaryPages(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
-                    Text(
+                    AppText(
                         "AUTORISATIONS",
                         color = privateGreen,
                         fontWeight = FontWeight.Bold,
@@ -21912,7 +21951,7 @@ private fun PrivateSecondaryPages(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
+                        AppText(
                             "Autoriser les nouveaux membres à écrire",
                             modifier = Modifier.weight(1f).padding(end = 12.dp),
                             color = Color.DarkGray
@@ -21931,7 +21970,7 @@ private fun PrivateSecondaryPages(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
+                        AppText(
                             "Autoriser les autres à m’ajouter à leurs groupes",
                             modifier = Modifier.weight(1f).padding(end = 12.dp),
                             color = Color.DarkGray
@@ -21950,7 +21989,7 @@ private fun PrivateSecondaryPages(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
+                        AppText(
                             "Autoriser les amis à écrire même hors ligne",
                             modifier = Modifier.weight(1f).padding(end = 12.dp),
                             color = Color.DarkGray
@@ -21969,7 +22008,7 @@ private fun PrivateSecondaryPages(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
+                        AppText(
                             "Autoriser les groupes ADM et leur création",
                             modifier = Modifier.weight(1f).padding(end = 12.dp),
                             color = Color.DarkGray
@@ -21985,7 +22024,7 @@ private fun PrivateSecondaryPages(
                     }
 
                     if (privateAuthFeedback.isNotBlank()) {
-                        Text(
+                        AppText(
                             privateAuthFeedback,
                             color = when {
                                 privateAuthLoading || privateAuthSaving -> Color.Gray
@@ -22026,12 +22065,12 @@ private fun PrivateSecondaryPages(
                     })
                 }
             ) {
-                Text("← Retour", color = privateGreen)
+                AppText("← Retour", color = privateGreen)
             }
 
             when {
                 activePage == "Paramètres" -> {
-                    Text(
+                    AppText(
                         "PARAMÈTRES",
                         color = privateGreen,
                         fontWeight = FontWeight.Bold,
@@ -22068,7 +22107,7 @@ private fun PrivateSecondaryPages(
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(
+                                AppText(
                                     clientName.firstOrNull()?.uppercase() ?: "?",
                                     color = privateGreen,
                                     fontSize = 32.sp,
@@ -22079,7 +22118,7 @@ private fun PrivateSecondaryPages(
                     }
 
                     Spacer(Modifier.height(10.dp))
-                    Text(
+                    AppText(
                         clientName,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center,
@@ -22094,7 +22133,7 @@ private fun PrivateSecondaryPages(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Voir la photo agrandie", color = privateGreen)
+                        AppText("Voir la photo agrandie", color = privateGreen)
                     }
 
                     if (privatePhotoDialog && privatePhotoBitmap != null) {
@@ -22104,7 +22143,7 @@ private fun PrivateSecondaryPages(
                                 TextButton(
                                     onClick = { onPhotoDialogChange(false) }
                                 ) {
-                                    Text("Fermer")
+                                    AppText("Fermer")
                                 }
                             },
                             text = {
@@ -22128,13 +22167,13 @@ private fun PrivateSecondaryPages(
                             containerColor = privateGreen
                         )
                     ) {
-                        Text(
+                        AppText(
                             if (privatePhotoSending) "Enregistrement…" else "CHANGER PHOTO"
                         )
                     }
 
                     if (privatePhotoMessage.isNotBlank()) {
-                        Text(
+                        AppText(
                             privatePhotoMessage,
                             color = if (
                                 privatePhotoMessage.contains("succès", true)
@@ -22152,7 +22191,7 @@ private fun PrivateSecondaryPages(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
+                        AppText(
                             "Gérer les personnes et les groupes",
                             color = Color.DarkGray
                         )
@@ -22162,12 +22201,12 @@ private fun PrivateSecondaryPages(
                         onClick = { onNavigatePage("Paiement privé") },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("PAIEMENT", color = privateGreen)
+                        AppText("PAIEMENT", color = privateGreen)
                     }
                 }
 
                 activePage == "Paiement privé" -> {
-                    Text(
+                    AppText(
                         "PAIEMENT",
                         color = privateGreen,
                         fontWeight = FontWeight.Bold,
@@ -22181,18 +22220,18 @@ private fun PrivateSecondaryPages(
                             containerColor = privateGreen
                         )
                     ) {
-                        Text("Quotas /tickets")
+                        AppText("Quotas /tickets")
                     }
                     OutlinedButton(
                         onClick = { onNavigatePage("Demande de paiement") },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Initié/demande un paiement")
+                        AppText("Initié/demande un paiement")
                     }
                 }
 
                 activePage == "Quotas /tickets" -> {
-                    Text(
+                    AppText(
                         "QUOTAS /TICKETS",
                         color = privateGreen,
                         fontWeight = FontWeight.Bold,
@@ -22225,21 +22264,21 @@ private fun PrivateSecondaryPages(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
+                                AppText(
                                     quota,
                                     color = Color.DarkGray,
                                     fontWeight = FontWeight.SemiBold
                                 )
-                                Text("›", color = privateGreen, fontSize = 24.sp)
+                                AppText("›", color = privateGreen, fontSize = 24.sp)
                             }
                         }
                     }
 
                     if (privateTicketLoading) {
-                        Text("Chargement des tickets…", color = Color.Gray)
+                        AppText("Chargement des tickets…", color = Color.Gray)
                     }
                     if (privateTicketError.isNotBlank()) {
-                        Text(privateTicketError, color = Color(0xFFB3261E))
+                        AppText(privateTicketError, color = Color(0xFFB3261E))
                     }
                 }
 
@@ -22256,23 +22295,23 @@ private fun PrivateSecondaryPages(
                         it.optString("category") == categoryKey
                     }
 
-                    Text(
+                    AppText(
                         quota,
                         color = privateGreen,
                         fontWeight = FontWeight.Bold,
                         fontSize = 19.sp
                     )
                     Spacer(Modifier.height(8.dp))
-                    Text(
+                    AppText(
                         "Choisissez votre ticket et appuyez sur INITIER.",
                         color = Color.DarkGray
                     )
                     Spacer(Modifier.height(10.dp))
 
                     if (privateTicketLoading) {
-                        Text("Chargement des tickets…", color = Color.Gray)
+                        AppText("Chargement des tickets…", color = Color.Gray)
                     } else if (privateTicketError.isNotBlank()) {
-                        Text(privateTicketError, color = Color(0xFFB3261E))
+                        AppText(privateTicketError, color = Color(0xFFB3261E))
                     } else {
                         LazyColumn(
                             modifier = Modifier.weight(1f),
@@ -22295,20 +22334,20 @@ private fun PrivateSecondaryPages(
                                         Column(
                                             modifier = Modifier.weight(1f)
                                         ) {
-                                            Text(
+                                            AppText(
                                                 "NUMÉRO : $ticketNumber",
                                                 color = Color.DarkGray,
                                                 fontWeight = FontWeight.Bold
                                             )
-                                            Text(
+                                            AppText(
                                                 "BONUS : ${plan.optInt("bonus_quantity")}",
                                                 color = Color(0xFF128C4A)
                                             )
-                                            Text(
+                                            AppText(
                                                 "INITIAL : ${plan.optInt("initial_quantity")}",
                                                 color = Color.DarkGray
                                             )
-                                            Text(
+                                            AppText(
                                                 "PRIX : ${plan.optInt("price_fc")} FC",
                                                 color = Color.Gray,
                                                 fontSize = 12.sp
@@ -22357,7 +22396,7 @@ private fun PrivateSecondaryPages(
                                                 containerColor = privateGreen
                                             )
                                         ) {
-                                            Text(
+                                            AppText(
                                                 if (privateTicketSending == ticketNumber)
                                                     "ENVOI…"
                                                 else
@@ -22371,7 +22410,7 @@ private fun PrivateSecondaryPages(
                     }
 
                     if (privateTicketFeedback.isNotBlank()) {
-                        Text(
+                        AppText(
                             privateTicketFeedback,
                             color = if (
                                 privateTicketFeedback.contains("transmise", true)
@@ -22385,9 +22424,9 @@ private fun PrivateSecondaryPages(
                             onDismissRequest = {
                                 onTicketLoginPromptChange(false)
                             },
-                            title = { Text("Connexion requise") },
+                            title = { AppText("Connexion requise") },
                             text = {
-                                Text(
+                                AppText(
                                     "Connectez-vous à votre compte pour initier une demande de ticket. Les tickets restent consultables sans connexion."
                                 )
                             },
@@ -22397,7 +22436,7 @@ private fun PrivateSecondaryPages(
                                         onTicketLoginPromptChange(false)
                                     }
                                 ) {
-                                    Text("J'ai compris")
+                                    AppText("J'ai compris")
                                 }
                             }
                         )
@@ -22405,14 +22444,14 @@ private fun PrivateSecondaryPages(
                 }
 
                 activePage == "Demande de paiement" -> {
-                    Text(
+                    AppText(
                         "INITIER / DEMANDER UN PAIEMENT",
                         color = privateGreen,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp
                     )
                     Spacer(Modifier.height(12.dp))
-                    Text(
+                    AppText(
                         "Le traitement des paiements privés doit être raccordé à son propre service sécurisé. Aucun paiement public ou communautaire n'est utilisé ici.",
                         color = Color.DarkGray
                     )
@@ -22449,15 +22488,15 @@ private fun PrivateSecondaryPages(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(onClick = { onNavigatePage("Discussions") }) {
-                    Text("← Retour", color = privateGreen)
+                    AppText("← Retour", color = privateGreen)
                 }
-                Text(
+                AppText(
                     activePage,
                     color = privateGreen,
                     fontWeight = FontWeight.Bold
                 )
             }
-            Text(
+            AppText(
                 "Cette page sera développée dans son étape dédiée.",
                 modifier = Modifier.padding(20.dp),
                 color = Color.Gray
@@ -22987,7 +23026,7 @@ private fun PrivateGroupFinalizeScreen(
                                         onDismissRequest = {
                                             ajGroupShowEphemeralOptions = false
                                         },
-                                        title = { Text("Messages éphémères") },
+                                        title = { AppText("Messages éphémères") },
                                         text = {
                                             Column {
                                                 listOf(
@@ -23004,7 +23043,7 @@ private fun PrivateGroupFinalizeScreen(
                                                         },
                                                         modifier = Modifier.fillMaxWidth()
                                                     ) {
-                                                        Text(
+                                                        AppText(
                                                             (if (ajGroupDisappearingSeconds == option.first) "✓  " else "") +
                                                                 option.second,
                                                             color = privateGreen
@@ -23018,7 +23057,7 @@ private fun PrivateGroupFinalizeScreen(
                                                 onClick = {
                                                     ajGroupShowEphemeralOptions = false
                                                 }
-                                            ) { Text("Fermer") }
+                                            ) { AppText("Fermer") }
                                         }
                                     )
                                 }
@@ -23028,7 +23067,7 @@ private fun PrivateGroupFinalizeScreen(
                                         onDismissRequest = {
                                             ajGroupShowEmojiOptions = false
                                         },
-                                        title = { Text("Choisir un symbole") },
+                                        title = { AppText("Choisir un symbole") },
                                         text = {
                                             Column {
                                                 listOf(
@@ -23046,7 +23085,7 @@ private fun PrivateGroupFinalizeScreen(
                                                                     ajGroupShowEmojiOptions = false
                                                                 }
                                                             ) {
-                                                                Text(emoji, fontSize = 25.sp)
+                                                                AppText(emoji, fontSize = 25.sp)
                                                             }
                                                         }
                                                     }
@@ -23058,7 +23097,7 @@ private fun PrivateGroupFinalizeScreen(
                                                 onClick = {
                                                     ajGroupShowEmojiOptions = false
                                                 }
-                                            ) { Text("Fermer") }
+                                            ) { AppText("Fermer") }
                                         }
                                     )
                                 }
@@ -23069,7 +23108,7 @@ private fun PrivateGroupFinalizeScreen(
                                         .verticalScroll(rememberScrollState()),
                                     verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Text(
+                                    AppText(
                                         "Photo et identité du groupe",
                                         fontWeight = FontWeight.Bold,
                                         color = privateGreen
@@ -23091,7 +23130,7 @@ private fun PrivateGroupFinalizeScreen(
                                                 contentScale = ContentScale.Crop
                                             )
                                         } else {
-                                            Text(ajGroupEmoji, fontSize = 42.sp)
+                                            AppText(ajGroupEmoji, fontSize = 42.sp)
                                         }
                                     }
 
@@ -23104,7 +23143,7 @@ private fun PrivateGroupFinalizeScreen(
                                             containerColor = privateGreen
                                         )
                                     ) {
-                                        Text("Choisir une photo", color = Color.White)
+                                        AppText("Choisir une photo", color = Color.White)
                                     }
 
                                     OutlinedTextField(
@@ -23112,19 +23151,19 @@ private fun PrivateGroupFinalizeScreen(
                                         onValueChange = { ajGroupName = it },
                                         modifier = Modifier.fillMaxWidth(),
                                         singleLine = true,
-                                        label = { Text("Nom du groupe") },
-                                        placeholder = { Text("Nouveau groupe") }
+                                        label = { AppText("Nom du groupe") },
+                                        placeholder = { AppText("Nouveau groupe") }
                                     )
 
                                     OutlinedTextField(
                                         value = ajGroupDescription,
                                         onValueChange = { ajGroupDescription = it },
                                         modifier = Modifier.fillMaxWidth(),
-                                        label = { Text("Description (facultative)") },
-                                        placeholder = { Text("Présentez votre groupe") }
+                                        label = { AppText("Description (facultative)") },
+                                        placeholder = { AppText("Présentez votre groupe") }
                                     )
 
-                                    Text("Symbole", fontWeight = FontWeight.SemiBold)
+                                    AppText("Symbole", fontWeight = FontWeight.SemiBold)
                                     Button(
                                         onClick = {
                                             ajGroupShowEmojiOptions = true
@@ -23133,16 +23172,16 @@ private fun PrivateGroupFinalizeScreen(
                                             containerColor = privateGreen
                                         )
                                     ) {
-                                        Text("$ajGroupEmoji  Choisir un symbole", color = Color.White)
+                                        AppText("$ajGroupEmoji  Choisir un symbole", color = Color.White)
                                     }
 
-                                    Text("Couleur du groupe", fontWeight = FontWeight.SemiBold)
+                                    AppText("Couleur du groupe", fontWeight = FontWeight.SemiBold)
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceEvenly
                                     ) {
                                         groupColors.forEachIndexed { index, color ->
-                                            Text(
+                                            AppText(
                                                 if (ajGroupColorIndex == index) "●" else "○",
                                                 color = color,
                                                 fontSize = 30.sp,
@@ -23153,12 +23192,12 @@ private fun PrivateGroupFinalizeScreen(
                                         }
                                     }
 
-                                    Text(
+                                    AppText(
                                         "Membres (${ajGroupSelectedMembers.size})",
                                         fontWeight = FontWeight.Bold
                                     )
                                     ajGroupSelectedMembers.forEach { member ->
-                                        Text("• ${member.optString("full_name", "Membre")}")
+                                        AppText("• ${member.optString("full_name", "Membre")}")
                                     }
 
                                     OutlinedButton(
@@ -23167,10 +23206,10 @@ private fun PrivateGroupFinalizeScreen(
                                         },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("← Modifier les membres")
+                                        AppText("← Modifier les membres")
                                     }
 
-                                    Text("Durée des messages", fontWeight = FontWeight.Bold)
+                                    AppText("Durée des messages", fontWeight = FontWeight.Bold)
                                     OutlinedButton(
                                         onClick = {
                                             ajGroupShowEphemeralOptions = true
@@ -23184,7 +23223,7 @@ private fun PrivateGroupFinalizeScreen(
                                             7776000 -> "90 jours"
                                             else -> "Désactivés"
                                         }
-                                        Text("Messages éphémères : $durationLabel")
+                                        AppText("Messages éphémères : $durationLabel")
                                     }
 
                                     Button(
@@ -23196,11 +23235,11 @@ private fun PrivateGroupFinalizeScreen(
                                             containerColor = privateGreen
                                         )
                                     ) {
-                                        Text("Autorisations du groupe  →", color = Color.White)
+                                        AppText("Autorisations du groupe  →", color = Color.White)
                                     }
 
                                     if (ajGroupFeedback.isNotBlank()) {
-                                        Text(
+                                        AppText(
                                             ajGroupFeedback,
                                             color = Color(0xFFB3261E),
                                             fontSize = 13.sp
@@ -23285,7 +23324,7 @@ private fun PrivateGroupFinalizeScreen(
                                             containerColor = privateGreen
                                         )
                                     ) {
-                                        Text(if (ajGroupCreateLoading) "Création du groupe..." else "Créer le groupe", color = Color.White)
+                                        AppText(if (ajGroupCreateLoading) "Création du groupe..." else "Créer le groupe", color = Color.White)
                                     }
                                 }
 }
@@ -25559,13 +25598,13 @@ privateCallStatus = "ringing"
         androidx.compose.material3.AlertDialog(
             onDismissRequest = {},
             title = {
-                androidx.compose.material3.Text(
+                androidx.compose.material3.AppText(
                     if (privateIncomingCallType == "video") "APPEL VIDÉO ENTRANT"
                     else "APPEL AUDIO ENTRANT"
                 )
             },
             text = {
-                androidx.compose.material3.Text(
+                androidx.compose.material3.AppText(
                     "Votre correspondant vous appelle sur TECHNONKJJEAN."
                 )
             },
@@ -25573,7 +25612,7 @@ privateCallStatus = "ringing"
                 androidx.compose.material3.TextButton(
                     onClick = { requestIncomingPrivateCall() }
                 ) {
-                    androidx.compose.material3.Text("ACCEPTER")
+                    androidx.compose.material3.AppText("ACCEPTER")
                 }
             },
             dismissButton = {
@@ -25596,7 +25635,7 @@ privateCallStatus = "ringing"
                         }
                     }
                 ) {
-                    androidx.compose.material3.Text("REFUSER")
+                    androidx.compose.material3.AppText("REFUSER")
                 }
             }
         )
@@ -25895,7 +25934,7 @@ privateCallStatus = "ringing"
                                 },
                                 modifier = Modifier.weight(1f),
                                 singleLine = true,
-                                label = { Text("Rechercher dans les messages") }
+                                label = { AppText("Rechercher dans les messages") }
                             )
                             androidx.compose.material3.TextButton(
                                 onClick = {
@@ -25903,7 +25942,7 @@ privateCallStatus = "ringing"
                                     activeGroupMenuAction = ""
                                 }
                             ) {
-                                Text("FERMER")
+                                AppText("FERMER")
                             }
                         }
                     }
@@ -25916,7 +25955,7 @@ privateCallStatus = "ringing"
                     }
         
                     if (conversationError.isNotBlank()) {
-                        Text(
+                        AppText(
                             conversationError,
                             color = Color(0xFFB3261E),
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -26226,7 +26265,7 @@ if (activePage == "Conversation") {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
+                AppText(
                     text = "TECHNONKJJEAN",
                     color = privateGreen,
                     fontSize = 20.sp,
@@ -26234,28 +26273,28 @@ if (activePage == "Conversation") {
                 )
                 Box {
                     TextButton(onClick = { menuExpanded = true }) {
-                        Text("⋮", color = Color.DarkGray, fontSize = 28.sp)
+                        AppText("⋮", color = Color.DarkGray, fontSize = 28.sp)
                     }
                     DropdownMenu(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false }
                     ) {
                         DropdownMenuItem(
-                            text = { Text("Paramètres") },
+                            text = { AppText("Paramètres") },
                             onClick = {
                                 menuExpanded = false
                                 activePage = "Paramètres"
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("Écrit A ADM") },
+                            text = { AppText("Écrit A ADM") },
                             onClick = {
                                 menuExpanded = false
                                 activePage = "Écrit A ADM"
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("AUTORISATIONS") },
+                            text = { AppText("AUTORISATIONS") },
                             onClick = {
                                 menuExpanded = false
                                 activePage = "AUTORISATIONS"
@@ -26272,8 +26311,8 @@ if (activePage == "Conversation") {
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
                 singleLine = true,
-                label = { Text("Rechercher") },
-                placeholder = { Text("Ami, message, photo ou fichier") }
+                label = { AppText("Rechercher") },
+                placeholder = { AppText("Ami, message, photo ou fichier") }
             )
             }
 
@@ -26321,10 +26360,10 @@ if (activePage == "Conversation") {
                                         }
                                     }
                                 }) {
-                                    Text("←", color = privateGreen, fontSize = 24.sp)
+                                    AppText("←", color = privateGreen, fontSize = 24.sp)
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(
+                                    AppText(
                                         when (ajScreen) {
                                             "add" -> "Ajouter un contact"
                                             "first_message" -> "Nouveau message privé"
@@ -26338,7 +26377,7 @@ if (activePage == "Conversation") {
                                         fontSize = 18.sp
                                     )
                                     if (ajScreen == "list") {
-                                        Text(
+                                        AppText(
                                             "${ajContacts.size + 1} contacts sur TECHNONKJJEAN",
                                             color = Color.Gray,
                                             fontSize = 12.sp
@@ -26354,8 +26393,8 @@ if (activePage == "Conversation") {
                                     onValueChange = { ajPhoneNumber = it },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    label = { Text("Numéro de téléphone") },
-                                    placeholder = { Text("+243...") },
+                                    label = { AppText("Numéro de téléphone") },
+                                    placeholder = { AppText("+243...") },
                                     keyboardOptions = KeyboardOptions(
                                         keyboardType = KeyboardType.Phone
                                     )
@@ -26440,20 +26479,20 @@ if (activePage == "Conversation") {
                                         containerColor = privateGreen
                                     )
                                 ) {
-                                    Text("Ajouter", color = Color.White)
+                                    AppText("Ajouter", color = Color.White)
                                 }
                              } else if (ajScreen == "first_message") {
                                 val target = ajFirstMessageContact
                                 if (target == null) {
                                     ajScreen = "list"
                                 } else {
-                                    Text(
+                                    AppText(
                                         "Destinataire : ${target.optString("full_name", "Contact")}",
                                         color = privateGreen,
                                         fontWeight = FontWeight.SemiBold,
                                         modifier = Modifier.padding(vertical = 10.dp)
                                     )
-                                    Text(
+                                    AppText(
                                         "Votre premier message sera envoyé comme demande d’accès. " +
                                             "Le destinataire ne pourra lire son contenu qu’après avoir accepté.",
                                         color = Color.DarkGray,
@@ -26468,13 +26507,13 @@ if (activePage == "Conversation") {
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .weight(1f, fill = false),
-                                        label = { Text("Votre premier message") },
-                                        placeholder = { Text("Écrivez votre message ici...") },
+                                        label = { AppText("Votre premier message") },
+                                        placeholder = { AppText("Écrivez votre message ici...") },
                                         minLines = 4,
                                         maxLines = 8
                                     )
                                     if (ajFeedback.isNotBlank()) {
-                                        Text(
+                                        AppText(
                                             ajFeedback,
                                             color = Color(0xFFB3261E),
                                             fontSize = 12.sp,
@@ -26529,7 +26568,7 @@ if (activePage == "Conversation") {
                                             containerColor = privateGreen
                                         )
                                     ) {
-                                        Text(
+                                        AppText(
                                             if (ajFirstMessageSending) "Envoi en cours..." else "Envoyer la demande",
                                             color = Color.White
                                         )
@@ -26541,18 +26580,18 @@ if (activePage == "Conversation") {
                                     onValueChange = { ajGroupName = it },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    label = { Text("Nom du groupe") },
-                                    placeholder = { Text("Écrit le nom de votre groupe") }
+                                    label = { AppText("Nom du groupe") },
+                                    placeholder = { AppText("Écrit le nom de votre groupe") }
                                 )
                                 OutlinedTextField(
                                     value = ajGroupSearchQuery,
                                     onValueChange = { ajGroupSearchQuery = it },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    label = { Text("Rechercher un membre") },
-                                    placeholder = { Text("Nom du contact") }
+                                    label = { AppText("Rechercher un membre") },
+                                    placeholder = { AppText("Nom du contact") }
                                 )
-                                Text(
+                                AppText(
                                     "Membres sélectionnés : ${ajGroupSelectedMembers.size}",
                                     color = privateGreen,
                                     fontWeight = FontWeight.SemiBold,
@@ -26592,7 +26631,7 @@ if (activePage == "Conversation") {
                                                         )
                                                         Spacer(modifier = Modifier.width(5.dp))
                                                     }
-                                                    Text(
+                                                    AppText(
                                                         member.optString("full_name", "Membre").take(16) + " ×",
                                                         fontSize = 12.sp
                                                     )
@@ -26609,7 +26648,7 @@ if (activePage == "Conversation") {
                                     )
                                 }
                                 if (ajGroupFeedback.isNotBlank()) {
-                                    Text(
+                                    AppText(
                                         ajGroupFeedback,
                                         color = Color(0xFFB3261E),
                                         fontSize = 12.sp
@@ -26661,7 +26700,7 @@ if (activePage == "Conversation") {
                                         containerColor = privateGreen
                                     )
                                 ) {
-                                    Text("Continuer  →", color = Color.White)
+                                    AppText("Continuer  →", color = Color.White)
                                 }
 
                             } else if (ajScreen == "group_finalize") {
@@ -26708,7 +26747,7 @@ PrivateGroupFinalizeScreen(
                                         .verticalScroll(rememberScrollState()),
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    Text(
+                                    AppText(
                                         "Définissez ce que les membres peuvent faire.",
                                         color = Color.Gray
                                     )
@@ -26718,8 +26757,8 @@ PrivateGroupFinalizeScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(Modifier.weight(1f)) {
-                                            Text("Modifier les paramètres")
-                                            Text(
+                                            AppText("Modifier les paramètres")
+                                            AppText(
                                                 "Nom, photo, description et durée des messages",
                                                 color = Color.Gray,
                                                 fontSize = 12.sp
@@ -26740,14 +26779,14 @@ PrivateGroupFinalizeScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(Modifier.weight(1f)) {
-                                            Text("Envoyer des messages")
-                                            Text(
+                                            AppText("Envoyer des messages")
+                                            AppText(
                                                 "Autorisé pour les membres",
                                                 color = Color.Gray,
                                                 fontSize = 12.sp
                                             )
                                         }
-                                        Text("Activé", color = privateGreen)
+                                        AppText("Activé", color = privateGreen)
                                     }
 
                                     Divider()
@@ -26757,8 +26796,8 @@ PrivateGroupFinalizeScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(Modifier.weight(1f)) {
-                                            Text("Ajouter des membres")
-                                            Text(
+                                            AppText("Ajouter des membres")
+                                            AppText(
                                                 "Autoriser les membres à ajouter des personnes",
                                                 color = Color.Gray,
                                                 fontSize = 12.sp
@@ -26779,8 +26818,8 @@ PrivateGroupFinalizeScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(Modifier.weight(1f)) {
-                                            Text("Inviter des personnes externes")
-                                            Text(
+                                            AppText("Inviter des personnes externes")
+                                            AppText(
                                                 "Fonction désactivée pour le moment",
                                                 color = Color.Gray,
                                                 fontSize = 12.sp
@@ -26800,8 +26839,8 @@ PrivateGroupFinalizeScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(Modifier.weight(1f)) {
-                                            Text("Approbation d'un administrateur")
-                                            Text(
+                                            AppText("Approbation d'un administrateur")
+                                            AppText(
                                                 "Les demandes d'ajout doivent être approuvées",
                                                 color = Color.Gray,
                                                 fontSize = 12.sp
@@ -26824,7 +26863,7 @@ PrivateGroupFinalizeScreen(
                                             containerColor = privateGreen
                                         )
                                     ) {
-                                        Text("Terminer", color = Color.White)
+                                        AppText("Terminer", color = Color.White)
                                     }
                                 }
                             } else {
@@ -26839,7 +26878,7 @@ PrivateGroupFinalizeScreen(
                                         containerColor = privateGreen
                                     )
                                 ) {
-                                    Text("＋  Ajouter un contact", color = Color.White)
+                                    AppText("＋  Ajouter un contact", color = Color.White)
                                 }
 
                                 Spacer(modifier = Modifier.height(8.dp))
@@ -26858,7 +26897,7 @@ PrivateGroupFinalizeScreen(
                                         containerColor = privateGreen
                                     )
                                 ) {
-                                    Text("＋  Créer un groupe", color = Color.White)
+                                    AppText("＋  Créer un groupe", color = Color.White)
                                 }
 
                                 Spacer(modifier = Modifier.height(10.dp))
@@ -26867,8 +26906,8 @@ PrivateGroupFinalizeScreen(
                                     onValueChange = { ajSearchQuery = it },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    label = { Text("Rechercher un compte") },
-                                    placeholder = { Text("Nom ou numéro de téléphone") }
+                                    label = { AppText("Rechercher un compte") },
+                                    placeholder = { AppText("Nom ou numéro de téléphone") }
                                 )
 
                                 if (ajLoading) {
@@ -26881,7 +26920,7 @@ PrivateGroupFinalizeScreen(
                                 }
 
                                 if (ajFeedback.isNotBlank()) {
-                                    Text(
+                                    AppText(
                                         ajFeedback,
                                         color = if (ajFeedback.startsWith("Demande envoyée")) {
                                             privateGreen
@@ -26946,7 +26985,7 @@ PrivateGroupFinalizeScreen(
                             )
                         ) {
                             item {
-                                Text(
+                                AppText(
                                     "Bienvenue, $clientName",
                                     color = Color.DarkGray,
                                     fontWeight = FontWeight.SemiBold
@@ -26961,7 +27000,7 @@ PrivateGroupFinalizeScreen(
                                 }
 
                                 if (discussionsError.isNotBlank()) {
-                                    Text(
+                                    AppText(
                                         discussionsError,
                                         color = Color(0xFFB3261E),
                                         modifier = Modifier.padding(vertical = 12.dp)
@@ -26980,7 +27019,7 @@ PrivateGroupFinalizeScreen(
 
                             if (groupInvitationsError.isNotBlank()) {
                                 item {
-                                    Text(
+                                    AppText(
                                         groupInvitationsError,
                                         color = Color(0xFFB3261E),
                                         modifier = Modifier.padding(vertical = 8.dp)
@@ -26990,7 +27029,7 @@ PrivateGroupFinalizeScreen(
 
                             if (groupInvitationsFeedback.isNotBlank()) {
                                 item {
-                                    Text(
+                                    AppText(
                                         groupInvitationsFeedback,
                                         color = privateGreen,
                                         modifier = Modifier.padding(vertical = 8.dp)
@@ -27010,12 +27049,12 @@ PrivateGroupFinalizeScreen(
                                             )
                                             .padding(12.dp)
                                     ) {
-                                        Text(
+                                        AppText(
                                             "✉️ INVITATIONS DE GROUPE",
                                             color = privateGreen,
                                             fontWeight = FontWeight.Bold
                                         )
-                                        Text(
+                                        AppText(
                                             "Rejoignez un groupe après avoir accepté son invitation.",
                                             color = Color.DarkGray,
                                             fontSize = 12.sp
@@ -27036,12 +27075,12 @@ PrivateGroupFinalizeScreen(
                                                     .fillMaxWidth()
                                                     .padding(top = 12.dp)
                                             ) {
-                                                Text(
+                                                AppText(
                                                     groupName,
                                                     color = Color.DarkGray,
                                                     fontWeight = FontWeight.Bold
                                                 )
-                                                Text(
+                                                AppText(
                                                     "$inviterName vous invite à rejoindre ce groupe.",
                                                     color = Color.DarkGray
                                                 )
@@ -27117,7 +27156,7 @@ PrivateGroupFinalizeScreen(
                                                             containerColor = privateGreen
                                                         )
                                                     ) {
-                                                        Text("Accepter", color = Color.White)
+                                                        AppText("Accepter", color = Color.White)
                                                     }
 
                                                     Button(
@@ -27166,7 +27205,7 @@ PrivateGroupFinalizeScreen(
                                                             containerColor = Color(0xFFB3261E)
                                                         )
                                                     ) {
-                                                        Text("Refuser", color = Color.White)
+                                                        AppText("Refuser", color = Color.White)
                                                     }
                                                 }
                                             }
@@ -27186,7 +27225,7 @@ if (pendingAccessLoading) {
 
                             if (pendingAccessError.isNotBlank()) {
                                 item {
-                                    Text(
+                                    AppText(
                                         pendingAccessError,
                                         color = Color(0xFFB3261E),
                                         modifier = Modifier.padding(vertical = 8.dp)
@@ -27196,7 +27235,7 @@ if (pendingAccessLoading) {
 
                             if (pendingAccessFeedback.isNotBlank()) {
                                 item {
-                                    Text(
+                                    AppText(
                                         pendingAccessFeedback,
                                         color = privateGreen,
                                         modifier = Modifier.padding(vertical = 8.dp)
@@ -27216,13 +27255,13 @@ if (pendingAccessLoading) {
                                             )
                                             .padding(12.dp)
                                     ) {
-                                        Text(
+                                        AppText(
                                             "🛑 ALERTE ET DEMANDE D'ACCÈS",
                                             color = Color(0xFFB3261E),
                                             fontWeight = FontWeight.Bold
                                         )
                                         Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
+                                        AppText(
                                             "TECHNONKJJEAN",
                                             color = privateGreen,
                                             fontWeight = FontWeight.Bold
@@ -27239,7 +27278,7 @@ if (pendingAccessLoading) {
                                                     .fillMaxWidth()
                                                     .padding(top = 10.dp)
                                             ) {
-                                                Text(
+                                                AppText(
                                                     "$senderName souhaite discuter avec vous.",
                                                     color = Color.DarkGray
                                                 )
@@ -27311,7 +27350,7 @@ if (pendingAccessLoading) {
                                                             containerColor = privateGreen
                                                         )
                                                     ) {
-                                                        Text("Accepter", color = Color.White)
+                                                        AppText("Accepter", color = Color.White)
                                                     }
 
                                                     Button(
@@ -27358,7 +27397,7 @@ if (pendingAccessLoading) {
                                                             containerColor = Color(0xFFB3261E)
                                                         )
                                                     ) {
-                                                        Text("Refuser", color = Color.White)
+                                                        AppText("Refuser", color = Color.White)
                                                     }
                                                 }
                                             }
@@ -27375,7 +27414,7 @@ if (pendingAccessLoading) {
                                 !pendingAccessLoading &&
                                 !groupInvitationsLoading) {
                                 item {
-                                    Text(
+                                    AppText(
                                         "Aucune discussion privée pour le moment.",
                                         color = Color.Gray,
                                         modifier = Modifier.padding(vertical = 24.dp)
@@ -27414,9 +27453,9 @@ if (pendingAccessLoading) {
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Text(activeTab, fontWeight = FontWeight.Bold)
+                            AppText(activeTab, fontWeight = FontWeight.Bold)
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text(
+                            AppText(
                                 "Cette section sera configurée séparément, " +
                                     "conformément aux prochaines étapes."
                             )
@@ -27435,7 +27474,7 @@ if (pendingAccessLoading) {
                             containerColor = privateGreen
                         )
                     ) {
-                        Text("A/J", color = Color.White, fontWeight = FontWeight.Bold)
+                        AppText("A/J", color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -27452,7 +27491,7 @@ if (pendingAccessLoading) {
                         activeTab = tab
                         contactsOpen = false
                     }) {
-                        Text(
+                        AppText(
                             tab,
                             color = if (activeTab == tab) privateGreen else Color.Gray,
                             fontWeight = if (activeTab == tab) {
@@ -27556,7 +27595,7 @@ private fun PrivateCallScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
+        AppText(
             if (privateCallType == "video") "APPEL VIDÉO PRIVÉ" else "APPEL AUDIO PRIVÉ",
             color = privateGreen,
             fontWeight = FontWeight.Bold,
@@ -27580,13 +27619,13 @@ private fun PrivateCallScreen(
                     contentScale = ContentScale.Crop
                 )
             } else {
-                Text("👤", fontSize = 48.sp)
+                AppText("👤", fontSize = 48.sp)
             }
         }
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        Text(
+        AppText(
             activeConversationTitle,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
@@ -27595,7 +27634,7 @@ private fun PrivateCallScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        Text(
+        AppText(
             privateCallMessage.ifBlank {
                 when (privateCallStatus) {
                     "starting" -> "Préparation de l'appel..."
@@ -27688,7 +27727,7 @@ private fun PrivateCallScreen(
                     containerColor = Color(0xFF455A64)
                 )
             ) {
-                Text(if (privateCallMicEnabled) "Micro activé" else "Micro coupé")
+                AppText(if (privateCallMicEnabled) "Micro activé" else "Micro coupé")
             }
 
             if (privateCallType == "video") {
@@ -27702,7 +27741,7 @@ private fun PrivateCallScreen(
                         containerColor = Color(0xFF455A64)
                     )
                 ) {
-                    Text(if (privateCallCameraEnabled) "Caméra active" else "Caméra coupée")
+                    AppText(if (privateCallCameraEnabled) "Caméra active" else "Caméra coupée")
                 }
             }
         }
@@ -27756,7 +27795,7 @@ private fun PrivateCallScreen(
             ),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("RACCROCHER")
+            AppText("RACCROCHER")
         }
     }
 }
@@ -27805,10 +27844,10 @@ var admAudioPreviewPlaying by remember { mutableStateOf(false) }
                     privateAdmMessage = ""
                 }
             ) {
-                Text("← Retour", color = privateGreen)
+                AppText("← Retour", color = privateGreen)
             }
 
-            Text(
+            AppText(
                 "ÉCRIT ICI POUR QUE ADM VOUS LIS ET ÉCOUTE",
                 color = privateGreen,
                 fontWeight = FontWeight.Bold,
@@ -27824,7 +27863,7 @@ var admAudioPreviewPlaying by remember { mutableStateOf(false) }
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f, fill = false),
-                placeholder = { Text("Écrivez votre message à ADM…") },
+                placeholder = { AppText("Écrivez votre message à ADM…") },
                 minLines = 4,
                 maxLines = 8
             )
@@ -27836,7 +27875,7 @@ var admAudioPreviewPlaying by remember { mutableStateOf(false) }
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Message audio")
+                AppText("Message audio")
             }
 
             Button(
@@ -27867,7 +27906,7 @@ var admAudioPreviewPlaying by remember { mutableStateOf(false) }
                     } else privateGreen
                 )
             ) {
-                Text(if (privateAudioRecording) "Arrêter le Micro" else "Micro")
+                AppText(if (privateAudioRecording) "Arrêter le Micro" else "Micro")
             }
 
             OutlinedButton(
@@ -27899,11 +27938,11 @@ var admAudioPreviewPlaying by remember { mutableStateOf(false) }
                 enabled = !privateAudioRecording && privateAudioFile?.exists() == true,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Lire votre Audio")
+                AppText("Lire votre Audio")
             }
 
             if (privateAudioMessage.isNotBlank()) {
-                Text(
+                AppText(
                     privateAudioMessage,
                     color = Color.Gray,
                     modifier = Modifier.padding(vertical = 6.dp)
@@ -27936,7 +27975,7 @@ var admAudioPreviewPlaying by remember { mutableStateOf(false) }
                     },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Supprimer")
+                    AppText("Supprimer")
                 }
 
                 Button(
@@ -28033,12 +28072,12 @@ var admAudioPreviewPlaying by remember { mutableStateOf(false) }
                         containerColor = privateGreen
                     )
                 ) {
-                    Text(if (privateAdmSending) "Envoi..." else "Envoyer")
+                    AppText(if (privateAdmSending) "Envoi..." else "Envoyer")
                 }
             }
 
             if (privateAdmMessage.isNotBlank()) {
-                Text(
+                AppText(
                     privateAdmMessage,
                     color = Color(0xFFB3261E),
                     modifier = Modifier.padding(vertical = 8.dp)
@@ -28047,14 +28086,14 @@ var admAudioPreviewPlaying by remember { mutableStateOf(false) }
 
             Spacer(Modifier.height(12.dp))
             HorizontalDivider()
-            Text("Votre confiance est notre priorité 🙏", color = Color.DarkGray)
-            Text("Pour plus d'aide Contactsz nous ici", color = Color.DarkGray)
-            Text("TECHNONKJJEAN", color = privateGreen, fontWeight = FontWeight.Bold)
-            Text("NGWAKALA KUMABOLA JEAN", color = Color.DarkGray)
-            Text("WHATSAPP 0992049808", color = Color.DarkGray)
-            Text("TEL. 081462056.", color = Color.DarkGray)
-            Text("E-MAIL ngwakalajean01@gmail.com", color = Color.DarkGray)
-            Text("OUTLOOK ngwakalajean@outlook.com", color = Color.DarkGray)
+            AppText("Votre confiance est notre priorité 🙏", color = Color.DarkGray)
+            AppText("Pour plus d'aide Contactsz nous ici", color = Color.DarkGray)
+            AppText("TECHNONKJJEAN", color = privateGreen, fontWeight = FontWeight.Bold)
+            AppText("NGWAKALA KUMABOLA JEAN", color = Color.DarkGray)
+            AppText("WHATSAPP 0992049808", color = Color.DarkGray)
+            AppText("TEL. 081462056.", color = Color.DarkGray)
+            AppText("E-MAIL ngwakalajean01@gmail.com", color = Color.DarkGray)
+            AppText("OUTLOOK ngwakalajean@outlook.com", color = Color.DarkGray)
         }
 }
 
@@ -28118,14 +28157,14 @@ private fun PrivateDiscussionItem(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.size(48.dp)
                         )
-                    } ?: Text(
+                    } ?: AppText(
                         title.firstOrNull()?.uppercase() ?: "?",
                         color = privateGreen,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     )
                 } else {
-                    Text(
+                    AppText(
                         title.firstOrNull()?.uppercase() ?: "?",
                         color = privateGreen,
                         fontWeight = FontWeight.Bold,
@@ -28142,14 +28181,14 @@ private fun PrivateDiscussionItem(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
+                    AppText(
                         title,
                         color = Color.DarkGray,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f),
                         maxLines = 1
                     )
-                    Text(date, color = Color.Gray, fontSize = 11.sp)
+                    AppText(date, color = Color.Gray, fontSize = 11.sp)
                 }
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -28159,7 +28198,7 @@ private fun PrivateDiscussionItem(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
+                    AppText(
                         preview,
                         color = Color.Gray,
                         fontSize = 13.sp,
@@ -28172,7 +28211,7 @@ private fun PrivateDiscussionItem(
                                 .background(privateGreen, RoundedCornerShape(50))
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
-                            Text(
+                            AppText(
                                 unread.toString(),
                                 color = Color.White,
                                 fontSize = 11.sp
@@ -28246,7 +28285,7 @@ private fun PrivateConversationComposer(
                         .padding(horizontal = 12.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
+                    AppText(
                         text = privateAttachmentName,
                         modifier = Modifier.weight(1f),
                         color = privateGreen,
@@ -28260,7 +28299,7 @@ private fun PrivateConversationComposer(
                             privateAttachmentMime = ""
                         }
                     ) {
-                        Text("Annuler", color = Color.Red)
+                        AppText("Annuler", color = Color.Red)
                     }
                 }
             }
@@ -28279,7 +28318,7 @@ private fun PrivateConversationComposer(
                         ),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
                     ) {
-                        Text("+", fontSize = 23.sp)
+                        AppText("+", fontSize = 23.sp)
                     }
 
                     DropdownMenu(
@@ -28289,21 +28328,21 @@ private fun PrivateConversationComposer(
                         }
                     ) {
                         DropdownMenuItem(
-                            text = { Text("📄 DOCUMENTS") },
+                            text = { AppText("📄 DOCUMENTS") },
                             onClick = {
                                 privateAttachmentMenuExpanded = false
                                 onPickDocument()
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("🖼️ IMAGES") },
+                            text = { AppText("🖼️ IMAGES") },
                             onClick = {
                                 privateAttachmentMenuExpanded = false
                                 onPickImage()
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("🎥 VIDÉO") },
+                            text = { AppText("🎥 VIDÉO") },
                             onClick = {
                                 privateAttachmentMenuExpanded = false
                                 onPickVideo()
@@ -28326,14 +28365,14 @@ private fun PrivateConversationComposer(
                         }
                     )
                 ) {
-                    Text(if (privateChatAudioRecording) "⏹" else "🎙")
+                    AppText(if (privateChatAudioRecording) "⏹" else "🎙")
                 }
 
                 OutlinedTextField(
                     value = messageDraft,
                     onValueChange = { if (it.length <= 4000) messageDraft = it },
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text(if (editingPrivateMessageId.isNotBlank()) "Modifier le message..." else "Écrire un message...") },
+                    placeholder = { AppText(if (editingPrivateMessageId.isNotBlank()) "Modifier le message..." else "Écrire un message...") },
                     maxLines = 4
                 )
 
@@ -28344,7 +28383,7 @@ private fun PrivateConversationComposer(
                         modifier = Modifier.widthIn(max = 150.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(
+                        AppText(
                             privateChatAudioMessage,
                             color = privateGreen,
                             fontSize = 10.sp
@@ -28391,7 +28430,7 @@ private fun PrivateConversationComposer(
                                 containerColor = privateGreen
                             )
                         ) {
-                            Text(
+                            AppText(
                                 if (privateChatAudioSending) "Envoi…"
                                 else "Envoyer audio"
                             )
@@ -28407,7 +28446,7 @@ private fun PrivateConversationComposer(
                                 privateChatAudioMessage = ""
                             }
                         ) {
-                            Text("Annuler", color = Color.Red)
+                            AppText("Annuler", color = Color.Red)
                         }
                     }
                 }
@@ -28419,7 +28458,7 @@ private fun PrivateConversationComposer(
                             messageDraft = ""
                         }
                     ) {
-                        Text("Annuler", color = Color.Red)
+                        AppText("Annuler", color = Color.Red)
                     }
                 }
 
@@ -28458,7 +28497,7 @@ private fun PrivateConversationComposer(
                             containerColor = privateGreen
                         )
                     ) {
-                        Text(if (privateAttachmentSending) "Envoi..." else "Envoyer le fichier")
+                        AppText(if (privateAttachmentSending) "Envoi..." else "Envoyer le fichier")
                     }
                 }
 
@@ -28617,7 +28656,7 @@ private fun PrivateConversationComposer(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = privateGreen)
                 ) {
-                    Text(
+                    AppText(
                         when {
                             sendingMessage -> "..."
                             editingPrivateMessageId.isNotBlank() -> "Enregistrer"
@@ -28649,7 +28688,7 @@ private fun PrivateConversationHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         TextButton(onClick = onBack) {
-            Text("←", color = privateGreen, fontSize = 22.sp)
+            AppText("←", color = privateGreen, fontSize = 22.sp)
         }
 
         Box(
@@ -28667,13 +28706,13 @@ private fun PrivateConversationHeader(
                     contentScale = ContentScale.Crop
                 )
             } else {
-                Text("👤", fontSize = 27.sp)
+                AppText("👤", fontSize = 27.sp)
             }
         }
 
         Spacer(modifier = Modifier.width(8.dp))
 
-        Text(
+        AppText(
             title,
             color = privateGreen,
             fontWeight = FontWeight.Bold,
@@ -28684,11 +28723,11 @@ private fun PrivateConversationHeader(
 
         if (conversationType == "direct" && calleeUserId.isNotBlank()) {
             TextButton(onClick = { onCall("audio") }) {
-                Text("📞", fontSize = 20.sp)
+                AppText("📞", fontSize = 20.sp)
             }
 
             TextButton(onClick = { onCall("video") }) {
-                Text("🎥", fontSize = 20.sp)
+                AppText("🎥", fontSize = 20.sp)
             }
         }
 
@@ -28697,7 +28736,7 @@ private fun PrivateConversationHeader(
                 TextButton(
                     onClick = { onGroupMenuExpandedChange(true) }
                 ) {
-                    Text("⋮", color = privateGreen, fontSize = 25.sp)
+                    AppText("⋮", color = privateGreen, fontSize = 25.sp)
                 }
 
                 DropdownMenu(
@@ -28707,35 +28746,35 @@ private fun PrivateConversationHeader(
                     }
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Infos du groupe") },
+                        text = { AppText("Infos du groupe") },
                         onClick = {
                             onGroupMenuExpandedChange(false)
                             onGroupMenuAction("info")
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Recherche") },
+                        text = { AppText("Recherche") },
                         onClick = {
                             onGroupMenuExpandedChange(false)
                             onGroupMenuAction("search")
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Messages éphémères") },
+                        text = { AppText("Messages éphémères") },
                         onClick = {
                             onGroupMenuExpandedChange(false)
                             onGroupMenuAction("ephemeral")
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Effacer discussions") },
+                        text = { AppText("Effacer discussions") },
                         onClick = {
                             onGroupMenuExpandedChange(false)
                             onGroupMenuAction("clear")
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Quittez le groupe") },
+                        text = { AppText("Quittez le groupe") },
                         onClick = {
                             onGroupMenuExpandedChange(false)
                             onGroupMenuAction("leave")
@@ -28766,7 +28805,7 @@ private fun ClientMessageBlock(
         Column(
             modifier = Modifier.padding(15.dp)
         ) {
-            Text(
+            AppText(
                 "CHERS UTILISATEURS, VEUILLEZ NOUS ÉCRIRE ET NOUS DIRE LES DIFFICULTÉS QUE VOUS RENCONTREZ ICI",
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
@@ -28775,7 +28814,7 @@ private fun ClientMessageBlock(
 
             Spacer(Modifier.height(6.dp))
 
-            Text(
+            AppText(
                 "➡️ Écrivez votre message ci-dessous :",
                 color = Blue,
                 fontWeight = FontWeight.Bold
@@ -28789,7 +28828,7 @@ private fun ClientMessageBlock(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 110.dp),
-                label = { Text("Votre message") }
+                label = { AppText("Votre message") }
             )
 
             Spacer(Modifier.height(8.dp))
@@ -28826,7 +28865,7 @@ private fun ClientMessageBlock(
                     containerColor = Blue
                 )
             ) {
-                Text(
+                AppText(
                     if (sending) "Envoi..." else "Envoyer"
                 )
             }
@@ -28834,7 +28873,7 @@ private fun ClientMessageBlock(
             if (status.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
 
-                Text(
+                AppText(
                     status,
                     color =
                         if (status.contains("succès"))
@@ -28950,14 +28989,14 @@ private fun ClientVoiceMessageBlock(
         shape = RoundedCornerShape(16.dp)
     ) {
         Column(Modifier.padding(15.dp)) {
-            Text(
+            AppText(
                 "🎙️ ENVOYER UN MESSAGE VOCAL",
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 color = Orange
             )
             Spacer(Modifier.height(6.dp))
-            Text(
+            AppText(
                 "Enregistrez votre voix pour expliquer votre demande. " +
                     "Durée maximale : 5 minutes.",
                 color = Dark
@@ -29038,7 +29077,7 @@ private fun ClientVoiceMessageBlock(
                     containerColor = if (recording) Red else Blue
                 )
             ) {
-                Text(
+                AppText(
                     when {
                         sending -> "Envoi..."
                         recording -> "Arrêter et envoyer le vocal"
@@ -29049,7 +29088,7 @@ private fun ClientVoiceMessageBlock(
 
             if (status.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
-                Text(
+                AppText(
                     status,
                     color = if (
                         status.contains("succès") ||
@@ -29113,7 +29152,7 @@ private fun AccountPage(
             .background(LightBackground)
             .padding(18.dp)
     ) {
-        Text(
+        AppText(
             "Mon compte",
             fontSize = 28.sp,
             fontWeight = FontWeight.ExtraBold,
@@ -29146,7 +29185,7 @@ private fun AccountPage(
             onClick = onLogout,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(
+            AppText(
                 "Se déconnecter",
                 color = Red
             )
@@ -29162,7 +29201,7 @@ private fun AccountPage(
                 onClick = onBack,
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Retour", color = Red)
+                AppText("Retour", color = Red)
             }
 
             Button(
@@ -29172,7 +29211,7 @@ private fun AccountPage(
                     containerColor = Green
                 )
             ) {
-                Text("Suivant")
+                AppText("Suivant")
             }
         }
     }
@@ -29192,7 +29231,7 @@ private fun AccountRow(
         Column(
             modifier = Modifier.padding(15.dp)
         ) {
-            Text(
+            AppText(
                 label,
                 color = color,
                 fontWeight = FontWeight.Bold
@@ -29200,7 +29239,7 @@ private fun AccountRow(
 
             Spacer(Modifier.height(4.dp))
 
-            Text(
+            AppText(
                 value,
                 color = Dark,
                 fontSize = 17.sp
@@ -29322,7 +29361,7 @@ private fun EndPage(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
+        AppText(
             "Félicitations !",
             fontSize = 30.sp,
             fontWeight = FontWeight.ExtraBold,
@@ -29332,7 +29371,7 @@ private fun EndPage(
 
         Spacer(Modifier.height(20.dp))
 
-        Text(
+        AppText(
             "Vous êtes arrivé à la fin de la page.",
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
@@ -29342,7 +29381,7 @@ private fun EndPage(
 
         Spacer(Modifier.height(18.dp))
 
-        Text(
+        AppText(
             "Pour trouver des contenus, veuillez retourner derrière.",
             fontSize = 17.sp,
             color = Dark,
@@ -29359,7 +29398,7 @@ private fun EndPage(
                 containerColor = Blue
             )
         ) {
-            Text("← Retour")
+            AppText("← Retour")
         }
 
         Spacer(Modifier.height(8.dp))
@@ -29368,7 +29407,7 @@ private fun EndPage(
             onClick = onLogout,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(
+            AppText(
                 "Se déconnecter",
                 color = Red
             )
@@ -29384,7 +29423,7 @@ private fun LocationConfirmationDialog(
     AlertDialog(
         onDismissRequest = { },
         title = {
-            Text(
+            AppText(
                 text = "📍 Bien arrivé dans l’interface TECHNONKJJEAN",
                 fontWeight = FontWeight.Bold
             )
@@ -29402,20 +29441,20 @@ private fun LocationConfirmationDialog(
                     contentScale = ContentScale.Fit
                 )
 
-                Text(
+                AppText(
                     "Pour plus d’informations ou d’assistance, contactez-nous :"
                 )
 
-                Text("📧 Gmail : ngwakalajean01@gmail.com")
-                Text("💬 WhatsApp : 0992049808")
-                Text("📞 Téléphone : 0814620569")
+                AppText("📧 Gmail : ngwakalajean01@gmail.com")
+                AppText("💬 WhatsApp : 0992049808")
+                AppText("📞 Téléphone : 0814620569")
 
-                Text(
+                AppText(
                     "Veuillez confirmer votre localisation pour continuer."
                 )
 
                 if (message.isNotBlank()) {
-                    Text(
+                    AppText(
                         text = message,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -29426,7 +29465,7 @@ private fun LocationConfirmationDialog(
             Button(
                 onClick = onConfirm
             ) {
-                Text("Confirmez votre localisation")
+                AppText("Confirmez votre localisation")
             }
         }
     )
@@ -29441,7 +29480,7 @@ private fun BackgroundLocationOptionalDialog(
     AlertDialog(
         onDismissRequest = { },
         title = {
-            Text(
+            AppText(
                 text = "📍 Suivi GPS permanent (facultatif)",
                 fontWeight = FontWeight.Bold
             )
@@ -29459,17 +29498,17 @@ private fun BackgroundLocationOptionalDialog(
                     contentScale = ContentScale.Fit
                 )
 
-                Text(
+                AppText(
                     "Votre première position a été confirmée. Vous pouvez utiliser TECHNONKJJEAN sans activer le suivi permanent."
                 )
-                Text(
+                AppText(
                     "Si vous souhaitez partager votre position lorsque l'application est fermée, choisissez « Continuer » et autorisez « Autoriser tout le temps » dans les paramètres Android."
                 )
-                Text(
+                AppText(
                     "Vous pouvez choisir « Ignorer ». Votre première position sera conservée et les autres fonctionnalités resteront accessibles."
                 )
                 if (message.isNotBlank()) {
-                    Text(
+                    AppText(
                         text = message,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -29478,12 +29517,12 @@ private fun BackgroundLocationOptionalDialog(
         },
         confirmButton = {
             Button(onClick = onContinue) {
-                Text("Continuer")
+                AppText("Continuer")
             }
         },
         dismissButton = {
             androidx.compose.material3.TextButton(onClick = onIgnore) {
-                Text("Ignorer")
+                AppText("Ignorer")
             }
         }
     )
@@ -29507,7 +29546,12 @@ private fun SettingsPage(
     var confirmPassword by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
-    var selectedLanguage by remember { mutableStateOf(prefs.getString("app_language", "Français") ?: "Français") }
+    var selectedLanguage by remember {
+        mutableStateOf(
+            prefs.getString("app_language", "Français")
+                ?.takeIf { it == "Français" || it == "English" } ?: "Français"
+        )
+    }
     var displayTextScale by remember { mutableStateOf(prefs.getFloat("display_text_scale", 1.0f).coerceIn(0.85f, 1.30f)) }
     var largeTextEnabled by remember { mutableStateOf(prefs.getBoolean("large_text_enabled", false)) }
     var highContrastEnabled by remember { mutableStateOf(prefs.getBoolean("high_contrast_enabled", false)) }
@@ -29618,7 +29662,7 @@ private fun SettingsPage(
             .padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
+        AppText(
             when (currentPage) {
                 "menu" -> "⚙️ Paramètres"
                 "profile" -> "Mon profil"
@@ -29642,7 +29686,7 @@ private fun SettingsPage(
         Spacer(Modifier.height(16.dp))
 
         if (currentPage == "menu") {
-            Text(
+            AppText(
                 "Choisissez la page que vous souhaitez ouvrir.",
                 color = Dark,
                 textAlign = TextAlign.Center
@@ -29671,7 +29715,7 @@ private fun SettingsPage(
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Blue)
                 ) {
-                    Text(label, textAlign = TextAlign.Center)
+                    AppText(label, textAlign = TextAlign.Center)
                 }
                 Spacer(Modifier.height(8.dp))
             }
@@ -29689,7 +29733,7 @@ private fun SettingsPage(
                     contentScale = ContentScale.Crop
                 )
             } else {
-                Text("👤", fontSize = 64.sp)
+                AppText("👤", fontSize = 64.sp)
             }
 
             Row(
@@ -29699,11 +29743,11 @@ private fun SettingsPage(
                 OutlinedButton(
                     onClick = { profileGalleryLauncher.launch("image/*") },
                     modifier = Modifier.weight(1f)
-                ) { Text("Galerie") }
+                ) { AppText("Galerie") }
                 OutlinedButton(
                     onClick = { profileCameraLauncher.launch(null) },
                     modifier = Modifier.weight(1f)
-                ) { Text("Appareil photo") }
+                ) { AppText("Appareil photo") }
             }
 
             if (editedProfilePhoto != null) {
@@ -29789,19 +29833,19 @@ private fun SettingsPage(
                     enabled = !sending,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(if (sending) "Envoi en cours…" else "Enregistrer la photo")
+                    AppText(if (sending) "Envoi en cours…" else "Enregistrer la photo")
                 }
             }
 
             if (message.isNotBlank()) {
-                Text(
+                AppText(
                     message,
                     color = if (message.contains("succès", true)) Green else Red
                 )
             }
 
             Spacer(Modifier.height(12.dp))
-            Text(
+            AppText(
                 "Informations personnelles",
                 fontWeight = FontWeight.Bold,
                 color = Blue
@@ -29809,7 +29853,7 @@ private fun SettingsPage(
             OutlinedTextField(
                 value = editedFullName,
                 onValueChange = { editedFullName = it },
-                label = { Text("Nom complet") },
+                label = { AppText("Nom complet") },
                 singleLine = true,
                 enabled = !sending,
                 modifier = Modifier.fillMaxWidth()
@@ -29818,7 +29862,7 @@ private fun SettingsPage(
             OutlinedTextField(
                 value = editedPhone,
                 onValueChange = { editedPhone = it.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' } },
-                label = { Text("Numéro de téléphone") },
+                label = { AppText("Numéro de téléphone") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 singleLine = true,
                 enabled = !sending,
@@ -29879,14 +29923,14 @@ private fun SettingsPage(
                 enabled = !sending,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (sending) "Enregistrement…" else "Enregistrer les modifications")
+                AppText(if (sending) "Enregistrement…" else "Enregistrer les modifications")
             }
             if (message.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
-                Text(message, color = if (message.contains("succès", true) || message.contains("mis à jour", true)) Green else Red)
+                AppText(message, color = if (message.contains("succès", true) || message.contains("mis à jour", true)) Green else Red)
             }
             Spacer(Modifier.height(20.dp))
-            Text(
+            AppText(
                 "Modifier le mot de passe",
                 fontWeight = FontWeight.Bold,
                 color = Blue
@@ -29895,7 +29939,7 @@ private fun SettingsPage(
             OutlinedTextField(
                 value = currentPassword,
                 onValueChange = { currentPassword = it },
-                label = { Text("Mot de passe actuel") },
+                label = { AppText("Mot de passe actuel") },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 modifier = Modifier.fillMaxWidth()
@@ -29903,7 +29947,7 @@ private fun SettingsPage(
             OutlinedTextField(
                 value = newPassword,
                 onValueChange = { newPassword = it },
-                label = { Text("Nouveau mot de passe (6 à 8 chiffres)") },
+                label = { AppText("Nouveau mot de passe (6 à 8 chiffres)") },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 modifier = Modifier.fillMaxWidth()
@@ -29911,7 +29955,7 @@ private fun SettingsPage(
             OutlinedTextField(
                 value = confirmPassword,
                 onValueChange = { confirmPassword = it },
-                label = { Text("Confirmer le nouveau mot de passe") },
+                label = { AppText("Confirmer le nouveau mot de passe") },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 modifier = Modifier.fillMaxWidth()
@@ -29968,17 +30012,17 @@ private fun SettingsPage(
                 enabled = !sending,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (sending) "Veuillez patienter…" else "Modifier le mot de passe")
+                AppText(if (sending) "Veuillez patienter…" else "Modifier le mot de passe")
             }
             if (message.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
-                Text(message, color = if (message.contains("succès", true)) Green else Red)
+                AppText(message, color = if (message.contains("succès", true)) Green else Red)
             }
         }
 
         if (currentPage == "contacts") {
-            Text("ADMINISTRATEUR", color = Blue, fontWeight = FontWeight.Bold)
-            Text("NGWAKALA JEAN", color = Dark)
+            AppText("ADMINISTRATEUR", color = Blue, fontWeight = FontWeight.Bold)
+            AppText("NGWAKALA JEAN", color = Dark)
             Spacer(Modifier.height(12.dp))
             TextButton(onClick = {
                 try {
@@ -29988,7 +30032,7 @@ private fun SettingsPage(
                 } catch (_: Exception) {
                     message = "Impossible d’ouvrir l’application Téléphone."
                 }
-            }) { Text("Téléphone : 0814620569") }
+            }) { AppText("Téléphone : 0814620569") }
 
             TextButton(onClick = {
                 try {
@@ -29998,7 +30042,7 @@ private fun SettingsPage(
                 } catch (_: Exception) {
                     message = "Impossible d’ouvrir WhatsApp."
                 }
-            }) { Text("WhatsApp : 099204980") }
+            }) { AppText("WhatsApp : 099204980") }
 
             TextButton(onClick = {
                 try {
@@ -30008,14 +30052,14 @@ private fun SettingsPage(
                 } catch (_: Exception) {
                     message = "Impossible d’ouvrir l’application e-mail."
                 }
-            }) { Text("E-mail : ngwakalajean01@gmail.com") }
+            }) { AppText("E-mail : ngwakalajean01@gmail.com") }
 
-            if (message.isNotBlank()) Text(message, color = Red)
+            if (message.isNotBlank()) AppText(message, color = Red)
         }
 
         if (currentPage == "suggestion" || currentPage == "report") {
             val isReport = currentPage == "report"
-            Text(
+            AppText(
                 if (isReport)
                     "Décrivez le problème rencontré dans l’application."
                 else
@@ -30026,7 +30070,7 @@ private fun SettingsPage(
             OutlinedTextField(
                 value = subject,
                 onValueChange = { subject = it },
-                label = { Text("Sujet") },
+                label = { AppText("Sujet") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -30035,7 +30079,7 @@ private fun SettingsPage(
                 OutlinedTextField(
                     value = reportType,
                     onValueChange = { reportType = it },
-                    label = { Text("Type de problème") },
+                    label = { AppText("Type de problème") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -30044,18 +30088,18 @@ private fun SettingsPage(
             OutlinedTextField(
                 value = description,
                 onValueChange = { description = it },
-                label = { Text(if (isReport) "Détails du problème" else "Description de la proposition") },
+                label = { AppText(if (isReport) "Détails du problème" else "Description de la proposition") },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 4
             )
 
             Spacer(Modifier.height(12.dp))
-            Text(
+            AppText(
                 "Photo facultative",
                 color = Blue,
                 fontWeight = FontWeight.Bold
             )
-            Text(
+            AppText(
                 "Vous pouvez joindre une photo pour illustrer votre demande.",
                 color = Dark
             )
@@ -30069,14 +30113,14 @@ private fun SettingsPage(
                     enabled = !sending,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Galerie")
+                    AppText("Galerie")
                 }
                 OutlinedButton(
                     onClick = { feedbackCameraLauncher.launch(null) },
                     enabled = !sending,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Appareil photo")
+                    AppText("Appareil photo")
                 }
             }
 
@@ -30097,7 +30141,7 @@ private fun SettingsPage(
                     },
                     enabled = !sending
                 ) {
-                    Text("Supprimer la photo")
+                    AppText("Supprimer la photo")
                 }
             }
 
@@ -30163,11 +30207,11 @@ private fun SettingsPage(
                 enabled = !sending,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (sending) "Envoi en cours…" else if (isReport) "Envoyer le signalement" else "Envoyer la proposition")
+                AppText(if (sending) "Envoi en cours…" else if (isReport) "Envoyer le signalement" else "Envoyer la proposition")
             }
             if (message.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
-                Text(
+                AppText(
                     message,
                     color = if (
                         message.contains("envoyée", true) ||
@@ -30183,7 +30227,7 @@ private fun SettingsPage(
         }
 
         if (currentPage == "help") {
-            Text(
+            AppText(
                 """PAGE D’AIDE — TECHNONKJJEAN
 
 Chèr(e) utilisateur(trice),
@@ -30233,25 +30277,14 @@ Jean Ngwakala — Administrateur""",
                 } catch (_: Exception) {
                     message = "Impossible d’ouvrir l’application e-mail."
                 }
-            }) { Text("Écrire à l’administrateur") }
+            }) { AppText("Écrire à l’administrateur") }
         }
 
 
         if (currentPage == "language") {
-            Text("Langue de l’application", fontWeight = FontWeight.Bold, color = Blue)
-            Text("Choisissez votre préférence. Les traductions de l’interface seront activées progressivement.")
-            val languageOptions = listOf(
-                "Français", "Lingala", "Kikongo", "Kiswahili", "Tshiluba",
-                "English", "Português", "Español", "العربية", "中文", "Deutsch", "Italiano",
-                "Nederlands", "Русский", "Türkçe", "日本語", "한국어", "हिन्दी", "বাংলা",
-                "اردو", "فارسی", "עברית", "Ελληνικά", "Polski", "Українська", "Română",
-                "Svenska", "Norsk", "Dansk", "Suomi", "Čeština", "Slovenčina", "Magyar",
-                "Български", "Српски", "Hrvatski", "Slovenščina", "Shona", "Kinyarwanda",
-                "Kirundi", "Luganda", "Kikuyu", "Somali", "Hausa", "Yorùbá", "Igbo",
-                "Akan", "Wolof", "Amharic", "Oromo", "Zulu", "Xhosa", "Afrikaans",
-                "Malagasy", "Chichewa", "Sesotho", "Setswana", "Bahasa Indonesia",
-                "Bahasa Melayu", "ไทย", "Tiếng Việt", "Filipino", "नेपाली"
-            )
+            AppText("Langue de l’application", fontWeight = FontWeight.Bold, color = Blue)
+            AppText("L’interface de l’application est actuellement disponible en français et en anglais. Les contenus publiés par l’administration restent dans leur langue d’origine.")
+            val languageOptions = listOf("Français", "English")
             languageOptions.forEach { language ->
                 OutlinedButton(
                     onClick = {
@@ -30260,20 +30293,20 @@ Jean Ngwakala — Administrateur""",
                         message = if (language == "Français") {
                             "Le français est sélectionné."
                         } else {
-                            "Votre préférence est enregistrée. La traduction complète de cette langue sera activée progressivement."
+                            "English interface selected."
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(if (selectedLanguage == language) "✓ " + language else language)
+                    AppText(if (selectedLanguage == language) "✓ " + language else language)
                 }
             }
-            if (message.isNotBlank()) Text(message, color = Blue)
+            if (message.isNotBlank()) AppText(message, color = Blue)
         }
 
         if (currentPage == "display") {
-            Text("Réglage de l’affichage", fontWeight = FontWeight.Bold, color = Blue)
-            Text("Taille du texte : " + (displayTextScale * 100).toInt() + " %")
+            AppText("Réglage de l’affichage", fontWeight = FontWeight.Bold, color = Blue)
+            AppText("Taille du texte : " + (displayTextScale * 100).toInt() + " %")
             Slider(
                 value = displayTextScale,
                 onValueChange = {
@@ -30282,47 +30315,47 @@ Jean Ngwakala — Administrateur""",
                 },
                 valueRange = 0.85f..1.30f
             )
-            Text("Le réglage est enregistré sur cet appareil. Il sera appliqué progressivement aux rubriques de l’application.")
+            AppText("Le réglage est appliqué immédiatement à la taille des textes dans toute l’application.")
         }
 
         if (currentPage == "accessibility") {
-            Text("Accessibilité", fontWeight = FontWeight.Bold, color = Blue)
+            AppText("Accessibilité", fontWeight = FontWeight.Bold, color = Blue)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Textes plus grands", modifier = Modifier.weight(1f))
+                AppText("Textes plus grands", modifier = Modifier.weight(1f))
                 Switch(checked = largeTextEnabled, onCheckedChange = {
                     largeTextEnabled = it
                     prefs.edit().putBoolean("large_text_enabled", it).apply()
                 })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Contraste renforcé", modifier = Modifier.weight(1f))
+                AppText("Contraste renforcé", modifier = Modifier.weight(1f))
                 Switch(checked = highContrastEnabled, onCheckedChange = {
                     highContrastEnabled = it
                     prefs.edit().putBoolean("high_contrast_enabled", it).apply()
                 })
             }
-            Text("Ces préférences sont enregistrées et seront appliquées progressivement aux éléments de l’interface.")
+            AppText("Le réglage « Textes plus grands » agrandit immédiatement les textes dans toute l’application.")
         }
 
         if (currentPage == "notifications") {
-            Text("Notifications en arrière-plan", fontWeight = FontWeight.Bold, color = Blue)
-            Text("Gérez les messages reçus lorsque TECHNONKJJEAN est en arrière-plan ou fermé.")
+            AppText("Notifications en arrière-plan", fontWeight = FontWeight.Bold, color = Blue)
+            AppText("Gérez les messages reçus lorsque TECHNONKJJEAN est en arrière-plan ou fermé.")
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Nouveaux services et mises à jour", modifier = Modifier.weight(1f))
+                AppText("Nouveaux services et mises à jour", modifier = Modifier.weight(1f))
                 Switch(checked = notifyServices, onCheckedChange = {
                     notifyServices = it
                     prefs.edit().putBoolean("notify_services", it).apply()
                 })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Demandes et validations par ADM", modifier = Modifier.weight(1f))
+                AppText("Demandes et validations par ADM", modifier = Modifier.weight(1f))
                 Switch(checked = notifyServiceStatus, onCheckedChange = {
                     notifyServiceStatus = it
                     prefs.edit().putBoolean("notify_service_status", it).apply()
                 })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Mises à jour de la Bible", modifier = Modifier.weight(1f))
+                AppText("Mises à jour de la Bible", modifier = Modifier.weight(1f))
                 Switch(checked = notifyBible, onCheckedChange = {
                     notifyBible = it
                     prefs.edit().putBoolean("notify_bible", it).apply()
@@ -30340,13 +30373,13 @@ Jean Ngwakala — Administrateur""",
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Autoriser les notifications Android") }
-            if (message.isNotBlank()) Text(message, color = Blue)
+            ) { AppText("Autoriser les notifications Android") }
+            if (message.isNotBlank()) AppText(message, color = Blue)
         }
 
         if (currentPage == "privacy") {
-            Text("Confidentialité et sécurité", fontWeight = FontWeight.Bold, color = Blue)
-            Text("Protégez votre compte et vérifiez les autorisations accordées à TECHNONKJJEAN.")
+            AppText("Confidentialité et sécurité", fontWeight = FontWeight.Bold, color = Blue)
+            AppText("Protégez votre compte et vérifiez les autorisations accordées à TECHNONKJJEAN.")
             OutlinedButton(
                 onClick = {
                     runCatching {
@@ -30358,25 +30391,25 @@ Jean Ngwakala — Administrateur""",
                     }.onFailure { message = "Impossible d’ouvrir les paramètres Android." }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Gérer les autorisations Android") }
+            ) { AppText("Gérer les autorisations Android") }
             TextButton(onClick = {
                 runCatching {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://ngwakalajean01-cell.github.io/technonkjjean/privacy.html")))
                 }.onFailure { message = "Impossible d’ouvrir la politique de confidentialité." }
-            }) { Text("Consulter la politique de confidentialité") }
-            if (message.isNotBlank()) Text(message, color = Blue)
+            }) { AppText("Consulter la politique de confidentialité") }
+            if (message.isNotBlank()) AppText(message, color = Blue)
         }
 
         if (currentPage == "navigation") {
-            Text("Préférences de navigation", fontWeight = FontWeight.Bold, color = Blue)
+            AppText("Préférences de navigation", fontWeight = FontWeight.Bold, color = Blue)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Mémoriser la dernière rubrique choisie", modifier = Modifier.weight(1f))
+                AppText("Mémoriser la dernière rubrique choisie", modifier = Modifier.weight(1f))
                 Switch(checked = rememberLastMenu, onCheckedChange = {
                     rememberLastMenu = it
                     prefs.edit().putBoolean("remember_last_menu", it).apply()
                 })
             }
-            Text("Votre préférence sera conservée sur cet appareil.")
+            AppText("Votre préférence sera conservée sur cet appareil.")
         }
 
         Spacer(Modifier.height(20.dp))
@@ -30388,14 +30421,14 @@ Jean Ngwakala — Administrateur""",
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Retour aux paramètres")
+                AppText("Retour aux paramètres")
             }
         } else {
             OutlinedButton(
                 onClick = onBack,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Retour à l’application")
+                AppText("Retour à l’application")
             }
         }
     }
