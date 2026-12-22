@@ -1086,6 +1086,39 @@ var selectedGuideFolder by remember { mutableStateOf("") }
     var selectedGuideTitle by remember { mutableStateOf("") }
     var selectedDigitalModule by remember { mutableStateOf("") }
 
+    // Android system Back: navigate through every main application level.
+    // More specific BackHandlers inside child screens (for example Discussions
+    // and Settings subpages) take precedence while those screens are active.
+    BackHandler(enabled = page != 1) {
+        when {
+            page == 6 -> page = 5
+            page == 5 -> page = 4
+            page == 4 && backgroundDialogOpen -> backgroundDialogOpen = false
+            page == 4 && locationDialogOpen -> locationDialogOpen = false
+            page == 4 && settingsOpen -> settingsOpen = false
+            page == 4 && tousLesServicesOpen -> tousLesServicesOpen = false
+            page == 4 && bibleOpen -> bibleOpen = false
+            page == 4 && digitalToolsOpen -> {
+                if (selectedDigitalModule.isNotBlank()) {
+                    selectedDigitalModule = ""
+                } else if (selectedGuideTitle.isNotBlank() || selectedGuideFolder.isNotBlank()) {
+                    selectedGuideTitle = ""
+                    selectedGuideFolder = ""
+                } else {
+                    digitalToolsOpen = false
+                }
+            }
+            page == 4 && practicalToolsOpen -> practicalToolsOpen = false
+            page == 4 && assistantOpen -> assistantOpen = false
+            page == 4 && lettersOpen -> lettersOpen = false
+            page == 4 && trouvezIciToutOpen -> trouvezIciToutOpen = false
+            page == 4 && voirPublicationsOpen -> voirPublicationsOpen = false
+            page == 4 -> page = 3
+            page == 3 || page == 2 -> page = 1
+            else -> page = 1
+        }
+    }
+
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
@@ -29539,6 +29572,13 @@ private fun SettingsPage(
     onBack: () -> Unit
 ) {
     var currentPage by remember { mutableStateOf("menu") }
+
+    // In Settings, Android Back returns to the settings menu before closing Settings.
+    BackHandler(enabled = currentPage != "menu") {
+        currentPage = "menu"
+        message = ""
+    }
+
     var subject by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var reportType by remember { mutableStateOf("Problème technique") }
