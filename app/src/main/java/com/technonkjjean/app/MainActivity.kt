@@ -21165,11 +21165,11 @@ private fun PrivateGroupEphemeralDialog(
         androidx.compose.material3.AlertDialog(
             onDismissRequest = onDismiss,
             title = {
-                androidx.compose.material3.AppText("MESSAGES ÉPHÉMÈRES")
+                AppText("MESSAGES ÉPHÉMÈRES")
             },
             text = {
                 Column {
-                    androidx.compose.material3.AppText(
+                    AppText(
                         "Choisissez après combien de temps les messages du groupe doivent disparaître."
                     )
                     Spacer(modifier = Modifier.height(10.dp))
@@ -21181,18 +21181,18 @@ private fun PrivateGroupEphemeralDialog(
                                 onClick = { onSecondsSelected(seconds) },
                                 enabled = !saving
                             )
-                            androidx.compose.material3.AppText(label)
+                            AppText(label)
                         }
                     }
 
                     if (saving) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        androidx.compose.material3.AppText("Enregistrement en cours…")
+                        AppText("Enregistrement en cours…")
                     }
 
                     if (feedback.isNotBlank()) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        androidx.compose.material3.AppText(
+                        AppText(
                             feedback,
                             color = Color(0xFFB3261E)
                         )
@@ -21204,7 +21204,7 @@ private fun PrivateGroupEphemeralDialog(
                     enabled = !saving,
                     onClick = onConfirm
                 ) {
-                    androidx.compose.material3.AppText("ENREGISTRER")
+                    AppText("ENREGISTRER")
                 }
             },
             dismissButton = {
@@ -21212,7 +21212,7 @@ private fun PrivateGroupEphemeralDialog(
                     enabled = !saving,
                     onClick = onDismiss
                 ) {
-                    androidx.compose.material3.AppText("ANNULER")
+                    AppText("ANNULER")
                 }
             }
         )
@@ -21232,11 +21232,11 @@ private fun PrivateGroupLeaveDialog(
         androidx.compose.material3.AlertDialog(
             onDismissRequest = onDismiss,
             title = {
-                androidx.compose.material3.AppText("QUITTER LE GROUPE ?")
+                AppText("QUITTER LE GROUPE ?")
             },
             text = {
                 Column {
-                    androidx.compose.material3.AppText(
+                    AppText(
                         "Voulez-vous vraiment quitter le groupe " +
                             conversationTitle +
                             " ? Vous ne pourrez plus participer à ses discussions."
@@ -21244,14 +21244,14 @@ private fun PrivateGroupLeaveDialog(
 
                     if (saving) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        androidx.compose.material3.AppText(
+                        AppText(
                             "Départ du groupe en cours…"
                         )
                     }
 
                     if (feedback.isNotBlank()) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        androidx.compose.material3.AppText(
+                        AppText(
                             feedback,
                             color = Color(0xFFB3261E)
                         )
@@ -21263,7 +21263,7 @@ private fun PrivateGroupLeaveDialog(
                     enabled = !saving,
                     onClick = onConfirm
                 ) {
-                    androidx.compose.material3.AppText("QUITTER LE GROUPE")
+                    AppText("QUITTER LE GROUPE")
                 }
             },
             dismissButton = {
@@ -21271,7 +21271,7 @@ private fun PrivateGroupLeaveDialog(
                     enabled = !saving,
                     onClick = onDismiss
                 ) {
-                    androidx.compose.material3.AppText("ANNULER")
+                    AppText("ANNULER")
                 }
             }
         )
@@ -21292,10 +21292,10 @@ private fun PrivateGroupClearDialog(
         androidx.compose.material3.AlertDialog(
             onDismissRequest = onDismiss,
             title = {
-                androidx.compose.material3.AppText("EFFACER LES DISCUSSIONS")
+                AppText("EFFACER LES DISCUSSIONS")
             },
             text = {
-                androidx.compose.material3.AppText(
+                AppText(
                     "Voulez-vous masquer les messages de cette discussion sur cet appareil ? " +
                         "Cette action ne supprime pas les messages sur le serveur ni chez les autres membres. " +
                         "Les messages en attente d'envoi restent conservés."
@@ -21358,14 +21358,14 @@ private fun PrivateGroupClearDialog(
                         }
                     }
                 ) {
-                    androidx.compose.material3.AppText("EFFACER")
+                    AppText("EFFACER")
                 }
             },
             dismissButton = {
                 androidx.compose.material3.TextButton(
                     onClick = onDismiss
                 ) {
-                    androidx.compose.material3.AppText("ANNULER")
+                    AppText("ANNULER")
                 }
             }
         )
@@ -21388,7 +21388,7 @@ private fun PrivateGroupInfoDialog(
                 onDismiss()
             },
             title = {
-                androidx.compose.material3.AppText("INFOS DU GROUPE")
+                AppText("INFOS DU GROUPE")
             },
             text = {
                 Column(
@@ -21400,7 +21400,7 @@ private fun PrivateGroupInfoDialog(
                     val groupInfo = activeGroupSettings
 
                     if (groupInfo == null) {
-                        androidx.compose.material3.AppText(
+                        AppText(
                             if (activeGroupSettingsLoading) {
                                 "Chargement des informations du groupe..."
                             } else {
@@ -21435,52 +21435,52 @@ private fun PrivateGroupInfoDialog(
                             activeGroupMembers.size
                         )
 
-                        androidx.compose.material3.AppText(
+                        AppText(
                             "Nom du groupe : $groupName"
                         )
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        androidx.compose.material3.AppText(
+                        AppText(
                             "Description : $description"
                         )
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        androidx.compose.material3.AppText(
+                        AppText(
                             "Membres : $memberCount"
                         )
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        androidx.compose.material3.AppText(
+                        AppText(
                             "Messages éphémères : $disappearingLabel"
                         )
                         Spacer(modifier = Modifier.height(14.dp))
 
-                        androidx.compose.material3.AppText(
+                        AppText(
                             "AUTORISATIONS DU GROUPE",
                             fontWeight = FontWeight.Bold
                         )
 
-                        androidx.compose.material3.AppText(
+                        AppText(
                             "Modifier les paramètres : " +
                                 if (groupInfo.optBoolean("members_can_edit_settings", true))
                                     "Autorisé" else "Interdit"
                         )
-                        androidx.compose.material3.AppText(
+                        AppText(
                             "Ajouter des membres : " +
                                 if (groupInfo.optBoolean("members_can_add_members", true))
                                     "Autorisé" else "Interdit"
                         )
-                        androidx.compose.material3.AppText(
+                        AppText(
                             "Inviter des personnes externes : " +
                                 if (groupInfo.optBoolean("members_can_invite_external", true))
                                     "Autorisé" else "Interdit"
                         )
-                        androidx.compose.material3.AppText(
+                        AppText(
                             "Approbation d'un administrateur : " +
                                 if (groupInfo.optBoolean("admin_approval_required", false))
                                     "Obligatoire" else "Non obligatoire"
                         )
-                        androidx.compose.material3.AppText(
+                        AppText(
                             "Écrire et appeler : " +
                                 if (groupInfo.optBoolean("members_can_write_and_call", true))
                                     "Autorisé" else "Interdit"
@@ -21488,13 +21488,13 @@ private fun PrivateGroupInfoDialog(
 
                         Spacer(modifier = Modifier.height(14.dp))
 
-                        androidx.compose.material3.AppText(
+                        AppText(
                             "LISTE DES MEMBRES",
                             fontWeight = FontWeight.Bold
                         )
 
                         if (activeGroupMembers.isEmpty()) {
-                            androidx.compose.material3.AppText(
+                            AppText(
                                 "Aucun membre disponible."
                             )
                         } else {
@@ -21514,10 +21514,10 @@ private fun PrivateGroupInfoDialog(
                                     member.optBoolean("can_write_and_call", true)
 
                                 Spacer(modifier = Modifier.height(7.dp))
-                                androidx.compose.material3.AppText(
+                                AppText(
                                     "${index + 1}. $memberName — $memberRole"
                                 )
-                                androidx.compose.material3.AppText(
+                                AppText(
                                     "Messages et appels : " +
                                         if (canWriteAndCall) "Autorisés" else "Bloqués",
                                     color = if (canWriteAndCall) {
@@ -21537,7 +21537,7 @@ private fun PrivateGroupInfoDialog(
                         onDismiss()
                     }
                 ) {
-                    androidx.compose.material3.AppText("FERMER")
+                    AppText("FERMER")
                 }
             }
         )
@@ -25681,13 +25681,13 @@ privateCallStatus = "ringing"
         androidx.compose.material3.AlertDialog(
             onDismissRequest = {},
             title = {
-                androidx.compose.material3.AppText(
+                AppText(
                     if (privateIncomingCallType == "video") "APPEL VIDÉO ENTRANT"
                     else "APPEL AUDIO ENTRANT"
                 )
             },
             text = {
-                androidx.compose.material3.AppText(
+                AppText(
                     "Votre correspondant vous appelle sur TECHNONKJJEAN."
                 )
             },
@@ -25695,7 +25695,7 @@ privateCallStatus = "ringing"
                 androidx.compose.material3.TextButton(
                     onClick = { requestIncomingPrivateCall() }
                 ) {
-                    androidx.compose.material3.AppText("ACCEPTER")
+                    AppText("ACCEPTER")
                 }
             },
             dismissButton = {
@@ -25718,7 +25718,7 @@ privateCallStatus = "ringing"
                         }
                     }
                 ) {
-                    androidx.compose.material3.AppText("REFUSER")
+                    AppText("REFUSER")
                 }
             }
         )
