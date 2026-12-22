@@ -1,11 +1,13 @@
 package com.technonkjjean.app
 
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -112,10 +114,14 @@ fun AppText(
 ) {
     val translated = translateUiText(text, LocalAppLanguage.current)
     val highContrast = LocalHighContrast.current
+    val inheritedColor = LocalContentColor.current
+    val effectiveColor = if (highContrast && color == Color.Unspecified) {
+        if (inheritedColor.luminance() >= 0.5f) Color.White else Color.Black
+    } else color
     Text(
         text = translated,
         modifier = modifier,
-        color = color,
+        color = effectiveColor,
         fontSize = fontSize,
         fontStyle = fontStyle,
         fontWeight = if (highContrast) FontWeight.Bold else fontWeight,
