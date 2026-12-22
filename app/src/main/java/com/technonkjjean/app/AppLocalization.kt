@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.TextLayoutResult
 
 internal val LocalAppLanguage = compositionLocalOf { "Français" }
+internal val LocalHighContrast = compositionLocalOf { false }
 
 private val englishUi = mapOf(
     "Classement" to "Categories",
@@ -110,13 +111,14 @@ fun AppText(
     style: TextStyle = LocalTextStyle.current
 ) {
     val translated = translateUiText(text, LocalAppLanguage.current)
+    val highContrast = LocalHighContrast.current
     Text(
         text = translated,
         modifier = modifier,
         color = color,
         fontSize = fontSize,
         fontStyle = fontStyle,
-        fontWeight = fontWeight,
+        fontWeight = if (highContrast) FontWeight.Bold else fontWeight,
         fontFamily = fontFamily,
         letterSpacing = letterSpacing,
         textDecoration = textDecoration,

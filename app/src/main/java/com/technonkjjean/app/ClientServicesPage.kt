@@ -460,7 +460,7 @@ internal fun TousLesServicesPage(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
-                items(serviceMenuGroups.filter { group -> services.any { it.number in group.serviceNumbers } }) { group ->
+                items(serviceMenuGroups) { group ->
                     val count = services.count { it.number in group.serviceNumbers }
                     Card(
                         modifier = Modifier.fillMaxWidth().clickable { selectedGroup = group },
@@ -523,6 +523,7 @@ internal fun TousLesServicesPage(
             Spacer(Modifier.height(8.dp))
             if (groupServices.isEmpty()) {
                 AppText("Aucun service n’est actuellement publié dans cette catégorie. Revenez plus tard.")
+                OutlinedButton(onClick = { scope.launch { reload() } }) { AppText("Réessayer le chargement") }
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),

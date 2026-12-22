@@ -573,6 +573,9 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
                         ?.takeIf { it == "Français" || it == "English" } ?: "Français"
                 )
             }
+            var appHighContrast by remember {
+                mutableStateOf(prefs.getBoolean("high_contrast_enabled", false))
+            }
             DisposableEffect(prefs) {
                 val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
                     when (key) {
@@ -586,6 +589,9 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
                             appLanguage = prefs.getString("app_language", "Français")
                                 ?.takeIf { it == "Français" || it == "English" } ?: "Français"
                         }
+                        "high_contrast_enabled" -> {
+                            appHighContrast = prefs.getBoolean("high_contrast_enabled", false)
+                        }
                     }
                 }
                 prefs.registerOnSharedPreferenceChangeListener(listener)
@@ -594,6 +600,7 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
             val baseDensity = androidx.compose.ui.platform.LocalDensity.current
             androidx.compose.runtime.CompositionLocalProvider(
                 LocalAppLanguage provides appLanguage,
+                LocalHighContrast provides appHighContrast,
                 androidx.compose.ui.platform.LocalDensity provides
                     androidx.compose.ui.unit.Density(baseDensity.density, appFontScale)
             ) {
@@ -2818,38 +2825,27 @@ private fun CategoryGridButton(
             ButtonDefaults.buttonColors()
         }
     ) {
-        if (isBibleTile) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            if (!photoUrl.isNullOrBlank()) {
+                MenuPresentationPhoto(
+                    url = photoUrl,
+                    description = title,
+                    fallbackResId = fallbackPhotoResId,
+                    modifier = Modifier.fillMaxWidth().height(58.dp)
+                )
+            }
             AppText(
                 if (selected) "✓ " + title else title,
-                fontSize = 14.sp,
+                fontSize = if (isBibleTile) 14.sp else 12.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 4,
                 color = Color.White,
                 textAlign = TextAlign.Center
             )
-        } else {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                if (!photoUrl.isNullOrBlank()) {
-                    MenuPresentationPhoto(
-                        url = photoUrl,
-                        description = title,
-                        fallbackResId = fallbackPhotoResId,
-                        modifier = Modifier.fillMaxWidth().height(58.dp)
-                    )
-                }
-                AppText(
-                    if (selected) "✓ " + title else title,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 4,
-                    color = Color.White,
-                    textAlign = TextAlign.Center
-                )
-            }
         }
     }
 }
@@ -2888,7 +2884,7 @@ private fun CategoryPage(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 CategoryGridButton("🛍️ TOUS LES SERVICES", Modifier.weight(1f), photoUrl = "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=700&q=80", onClick = onTousLesServices)
-                CategoryGridButton("📖 BIBLE", Modifier.weight(1f), onClick = onBible)
+                CategoryGridButton("📖 BIBLE", Modifier.weight(1f), photoUrl = "https://images.unsplash.com/photo-1504052434569-70ad5836ab65?auto=format&fit=crop&w=700&q=80", onClick = onBible)
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
