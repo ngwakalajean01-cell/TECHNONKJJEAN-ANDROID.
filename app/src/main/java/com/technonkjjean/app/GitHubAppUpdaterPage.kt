@@ -26,6 +26,7 @@ private val UPDATE_APK_NAMES = setOf(
     "TECHNONKJJEAN.apk",
     "TECHNONKJJEAN.V01.ORG.apk"
 )
+private const val UPDATE_APK_NAME = "TECHNONKJJEAN.apk"
 
 private fun compareUpdateVersions(left: String, right: String): Int {
     val a = left.removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
@@ -243,7 +244,7 @@ internal fun GitHubAppUpdaterPage() {
             modifier = Modifier.fillMaxWidth()
         ) { AppText(if (busy) "Mise à jour en cours…" else "Rechercher et installer la mise à jour") }
         if (checked && !busy) {
-            AppText("La recherche utilise la dernière publication GitHub. Si aucune nouvelle version n’est publiée, le serveur peut renvoyer la version actuelle.")
+            AppText("La recherche ignore les anciennes versions et ne propose que les publications plus récentes contenant un APK et une empreinte SHA-256 vérifiable.")
         }
     }
 }
