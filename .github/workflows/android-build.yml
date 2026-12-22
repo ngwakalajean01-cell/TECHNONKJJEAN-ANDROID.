@@ -5,8 +5,11 @@ on:
     branches:
       - main
       - optimisation/performance-cache-io
+      - feature/v9.0.0-services-photos-loading
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - release/v9.0.0-complete-menus-updater
   workflow_dispatch:
 
 permissions:
