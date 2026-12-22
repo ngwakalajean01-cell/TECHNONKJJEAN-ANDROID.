@@ -2924,7 +2924,13 @@ private fun CategoryPage(
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 CategoryGridButton("⚙️ Paramètres", Modifier.weight(1f), photoUrl = "https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=700&q=80", onClick = onSettings)
-                CategoryGridButton("🎇 Assistant", Modifier.weight(1f), assistant = true, photoUrl = "https://images.unsplash.com/photo-1535378620166-273708d44e4c?auto=format&fit=crop&w=700&q=80", onClick = onAssistant)
+                Spacer(Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Spacer(Modifier.weight(1f))
+                CategoryGridButton("🎇 Assistant", Modifier.weight(1f), assistant = true, photoUrl = "https://images.unsplash.com/photo-1535378620166-273708d44c4d?auto=format&fit=crop&w=700&q=80", onClick = onAssistant)
+                Spacer(Modifier.weight(1f))
             }
             Spacer(Modifier.height(12.dp))
         }
