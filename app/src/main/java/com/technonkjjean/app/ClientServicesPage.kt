@@ -3,6 +3,7 @@ package com.technonkjjean.app
 import android.content.SharedPreferences
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -246,6 +247,17 @@ internal fun TousLesServicesPage(
     var selectedService by remember { mutableStateOf<ServiceCatalogItem?>(null) }
     var selectedRequest by remember { mutableStateOf<ServiceRequestSummary?>(null) }
     var requestDescription by remember { mutableStateOf("") }
+
+    // Android Back follows the same hierarchy as the visible service navigation.
+    BackHandler(
+        enabled = selectedRequest != null || selectedService != null || selectedGroup != null
+    ) {
+        when {
+            selectedRequest != null -> selectedRequest = null
+            selectedService != null && !submitting -> selectedService = null
+            selectedGroup != null -> selectedGroup = null
+        }
+    }
     var submitting by remember { mutableStateOf(false) }
     var resultMessage by remember { mutableStateOf("") }
     var resultDetails by remember { mutableStateOf("") }
