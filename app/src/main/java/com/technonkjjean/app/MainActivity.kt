@@ -1,5 +1,7 @@
 package com.technonkjjean.app
 
+import com.technonkjjean.app.AppText
+
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.gestures.awaitFirstDown
