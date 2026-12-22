@@ -129,7 +129,8 @@ private val serviceMenuGroups = listOf(
 internal fun MenuPresentationPhoto(
     url: String,
     description: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    fallbackResId: Int? = null
 ) {
     val context = LocalContext.current
     var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
@@ -180,6 +181,25 @@ internal fun MenuPresentationPhoto(
             contentScale = ContentScale.Crop,
             modifier = modifier.clip(RoundedCornerShape(12.dp))
         )
+    } else if (failed && fallbackResId != null) {
+        androidx.compose.foundation.layout.Column(
+            modifier = modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFFE8EEF7)),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Image(
+                painter = androidx.compose.ui.res.painterResource(fallbackResId),
+                contentDescription = description,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().weight(1f)
+            )
+            AppText(
+                "Photo indisponible",
+                color = Color(0xFF52647A),
+                style = MaterialTheme.typography.labelSmall
+            )
+        }
     } else {
         androidx.compose.foundation.layout.Box(
             modifier = modifier
@@ -188,7 +208,7 @@ internal fun MenuPresentationPhoto(
             contentAlignment = Alignment.Center
         ) {
             if (failed) {
-                Text("Photo indisponible", color = Color(0xFF52647A), style = MaterialTheme.typography.labelSmall)
+                AppText("Photo indisponible", color = Color(0xFF52647A), style = MaterialTheme.typography.labelSmall)
             } else {
                 CircularProgressIndicator(strokeWidth = 2.dp)
             }
@@ -265,11 +285,11 @@ internal fun TousLesServicesPage(
 
     Column(modifier = Modifier.fillMaxSize().padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("← Retour") }
+            TextButton(onClick = onBack) { AppText("← Retour") }
             Spacer(Modifier.weight(1f))
-            Text("🛍️", fontSize = 30.sp)
+            AppText("🛍️", fontSize = 30.sp)
         }
-        Text(
+        AppText(
             "TOUS LES SERVICES",
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
@@ -277,7 +297,7 @@ internal fun TousLesServicesPage(
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
         )
-        Text(
+        AppText(
             "Découvrez les services disponibles, leurs conditions et leurs tarifs.",
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
@@ -287,9 +307,9 @@ internal fun TousLesServicesPage(
         if (notificationMessage.isNotBlank()) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("🔔 Information", fontWeight = FontWeight.Bold)
-                    Text(notificationMessage)
-                    TextButton(onClick = onNotificationMessageDismiss) { Text("Fermer") }
+                    AppText("🔔 Information", fontWeight = FontWeight.Bold)
+                    AppText(notificationMessage)
+                    TextButton(onClick = onNotificationMessageDismiss) { AppText("Fermer") }
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -297,37 +317,37 @@ internal fun TousLesServicesPage(
 
         if (loading) {
             CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
-            Text("Chargement des services…", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            AppText("Chargement des services…", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         } else if (selectedRequest != null) {
             val request = selectedRequest!!
             val serviceReleased = request.status.lowercase() in setOf("approved", "published") &&
                 request.paymentStatus.lowercase() in setOf("confirmed", "not_required")
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { selectedRequest = null }) { Text("← Mes demandes") }
+                TextButton(onClick = { selectedRequest = null }) { AppText("← Mes demandes") }
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = { scope.launch { reload() } }) { Text("Actualiser") }
+                TextButton(onClick = { scope.launch { reload() } }) { AppText("Actualiser") }
             }
             LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
-                    Text(request.serviceTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(request.requestTitle, fontWeight = FontWeight.SemiBold)
-                    Text("État de la demande : ${serviceStatusLabel(request.status)}")
-                    Text("État du paiement : ${paymentStatusLabel(request.paymentStatus)}")
-                    if (request.submittedAt.isNotBlank()) Text("Envoyée le : ${request.submittedAt}", style = MaterialTheme.typography.bodySmall)
+                    AppText(request.serviceTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    AppText(request.requestTitle, fontWeight = FontWeight.SemiBold)
+                    AppText("État de la demande : ${serviceStatusLabel(request.status)}")
+                    AppText("État du paiement : ${paymentStatusLabel(request.paymentStatus)}")
+                    if (request.submittedAt.isNotBlank()) AppText("Envoyée le : ${request.submittedAt}", style = MaterialTheme.typography.bodySmall)
                 }
                 item {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp)) {
-                            Text("MON DOSSIER", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
-                            Text(request.requestDescription.ifBlank { "Aucune précision supplémentaire n’a été ajoutée à la demande." })
+                            AppText("MON DOSSIER", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                            AppText(request.requestDescription.ifBlank { "Aucune précision supplémentaire n’a été ajoutée à la demande." })
                         }
                     }
                 }
                 item {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp)) {
-                            Text("INSTRUCTIONS DE L’ADM", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
-                            Text(request.adminNotes.ifBlank { "Aucune instruction de l’administration n’a encore été publiée." })
+                            AppText("INSTRUCTIONS DE L’ADM", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                            AppText(request.adminNotes.ifBlank { "Aucune instruction de l’administration n’a encore été publiée." })
                         }
                     }
                 }
@@ -335,15 +355,15 @@ internal fun TousLesServicesPage(
                     item {
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("DOCUMENTS ASSOCIÉS", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                                AppText("DOCUMENTS ASSOCIÉS", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
                                 request.files.forEach { file ->
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(Modifier.weight(1f)) {
-                                            Text(file.fileName, fontWeight = FontWeight.SemiBold)
-                                            Text(
+                                            AppText(file.fileName, fontWeight = FontWeight.SemiBold)
+                                            AppText(
                                                 buildString {
                                                     if (file.fileSize > 0L) append(formatServiceFileSize(file.fileSize))
                                                     if (file.mimeType.isNotBlank()) {
@@ -377,15 +397,15 @@ internal fun TousLesServicesPage(
                                                 }
                                             }
                                         ) {
-                                            Text(if (downloadingFileId == file.id) "Ouverture…" else if (serviceReleased) "Télécharger" else "Verrouillé")
+                                            AppText(if (downloadingFileId == file.id) "Ouverture…" else if (serviceReleased) "Télécharger" else "Verrouillé")
                                         }
                                     }
                                 }
                                 if (fileMessage.isNotBlank()) {
-                                    Text(fileMessage, color = MaterialTheme.colorScheme.error)
+                                    AppText(fileMessage, color = MaterialTheme.colorScheme.error)
                                 }
                                 if (!serviceReleased) {
-                                    Text(
+                                    AppText(
                                         "Les documents seront téléchargeables après validation ADM et confirmation du paiement si nécessaire.",
                                         style = MaterialTheme.typography.bodySmall
                                     )
@@ -397,12 +417,12 @@ internal fun TousLesServicesPage(
                 item {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp)) {
-                            Text(if (serviceReleased) "ESPACE DE SERVICE OUVERT" else "SUIVI DU SERVICE", fontWeight = FontWeight.Bold, color = if (serviceReleased) Color(0xFF2E7D32) else Color(0xFF1565C0))
-                            Text(
+                            AppText(if (serviceReleased) "ESPACE DE SERVICE OUVERT" else "SUIVI DU SERVICE", fontWeight = FontWeight.Bold, color = if (serviceReleased) Color(0xFF2E7D32) else Color(0xFF1565C0))
+                            AppText(
                                 if (serviceReleased) "Votre demande a été validée par ADM et les conditions de paiement sont satisfaites."
                                 else "L’espace de travail sera ouvert après validation de la demande par ADM et, lorsque le service est payant, après confirmation du paiement."
                             )
-                            if (request.publishedAt.isNotBlank()) Text("Publication : ${request.publishedAt}", style = MaterialTheme.typography.bodySmall)
+                            if (request.publishedAt.isNotBlank()) AppText("Publication : ${request.publishedAt}", style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -417,8 +437,8 @@ internal fun TousLesServicesPage(
             }
         } else if (selectedGroup == null) {
             if (errorMessage.isNotBlank()) {
-                Text(errorMessage, color = MaterialTheme.colorScheme.error)
-                OutlinedButton(onClick = { scope.launch { reload() } }) { Text("Réessayer") }
+                AppText(errorMessage, color = MaterialTheme.colorScheme.error)
+                OutlinedButton(onClick = { scope.launch { reload() } }) { AppText("Réessayer") }
             }
 
             LazyColumn(
@@ -435,38 +455,38 @@ internal fun TousLesServicesPage(
                             ServicePhoto(group.photoUrl, group.title)
                             Spacer(Modifier.height(10.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(group.icon, fontSize = 30.sp)
+                                AppText(group.icon, fontSize = 30.sp)
                                 Spacer(Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(group.title, fontWeight = FontWeight.Bold)
-                                    Text(group.description, style = MaterialTheme.typography.bodySmall)
-                                    Text(
+                                    AppText(group.title, fontWeight = FontWeight.Bold)
+                                    AppText(group.description, style = MaterialTheme.typography.bodySmall)
+                                    AppText(
                                         if (count == 1) "1 service publié" else "$count service(s) publié(s)",
                                         color = Color(0xFF1565C0),
                                         style = MaterialTheme.typography.labelMedium
                                     )
                                 }
-                                Text("›", fontSize = 26.sp, color = Color(0xFF1565C0))
+                                AppText("›", fontSize = 26.sp, color = Color(0xFF1565C0))
                             }
                         }
                     }
                 }
                 item {
                     Spacer(Modifier.height(8.dp))
-                    Text("MES DEMANDES", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                    AppText("MES DEMANDES", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
                     if (requests.isEmpty()) {
-                        Text("Aucune demande enregistrée pour le moment.", style = MaterialTheme.typography.bodySmall)
+                        AppText("Aucune demande enregistrée pour le moment.", style = MaterialTheme.typography.bodySmall)
                     } else {
                         requests.forEach { request ->
                             Card(modifier = Modifier.fillMaxWidth().padding(top = 7.dp).clickable { selectedRequest = request }) {
                                 Column(Modifier.padding(12.dp)) {
-                                    Text(request.serviceTitle, fontWeight = FontWeight.Bold)
-                                    Text(request.requestTitle)
-                                    Text("Demande : ${serviceStatusLabel(request.status)}")
-                                    Text("Paiement : ${paymentStatusLabel(request.paymentStatus)}")
-                                    Text("Toucher pour consulter votre dossier et les instructions ADM  ›", style = MaterialTheme.typography.labelSmall, color = Color(0xFF1565C0))
+                                    AppText(request.serviceTitle, fontWeight = FontWeight.Bold)
+                                    AppText(request.requestTitle)
+                                    AppText("Demande : ${serviceStatusLabel(request.status)}")
+                                    AppText("Paiement : ${paymentStatusLabel(request.paymentStatus)}")
+                                    AppText("Toucher pour consulter votre dossier et les instructions ADM  ›", style = MaterialTheme.typography.labelSmall, color = Color(0xFF1565C0))
                                     if (request.submittedAt.isNotBlank()) {
-                                        Text(request.submittedAt, style = MaterialTheme.typography.labelSmall)
+                                        AppText(request.submittedAt, style = MaterialTheme.typography.labelSmall)
                                     }
                                 }
                             }
@@ -478,16 +498,16 @@ internal fun TousLesServicesPage(
             val group = selectedGroup!!
             val groupServices = services.filter { it.number in group.serviceNumbers }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { selectedGroup = null }) { Text("← Catégories") }
+                TextButton(onClick = { selectedGroup = null }) { AppText("← Catégories") }
                 Spacer(Modifier.weight(1f))
-                Text(group.icon, fontSize = 28.sp)
+                AppText(group.icon, fontSize = 28.sp)
             }
-            Text(group.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(group.description, style = MaterialTheme.typography.bodySmall)
+            AppText(group.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            AppText(group.description, style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
             Spacer(Modifier.height(8.dp))
             if (groupServices.isEmpty()) {
-                Text("Aucun service n’est actuellement publié dans cette catégorie. Revenez plus tard.")
+                AppText("Aucun service n’est actuellement publié dans cette catégorie. Revenez plus tard.")
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
@@ -504,17 +524,17 @@ internal fun TousLesServicesPage(
                             Column(Modifier.padding(12.dp)) {
                                 ServicePhoto(service.photoUrl, service.title)
                                 Spacer(Modifier.height(8.dp))
-                                Text(service.title, fontWeight = FontWeight.Bold)
-                                Text(
+                                AppText(service.title, fontWeight = FontWeight.Bold)
+                                AppText(
                                     service.description.ifBlank { "Description détaillée à compléter par l'administration." },
                                     style = MaterialTheme.typography.bodySmall
                                 )
-                                Text(
+                                AppText(
                                     servicePriceLabel(service),
                                     color = Color(0xFF1565C0),
                                     fontWeight = FontWeight.SemiBold
                                 )
-                                Text("Voir les détails et demander ce service  ›", style = MaterialTheme.typography.labelMedium)
+                                AppText("Voir les détails et demander ce service  ›", style = MaterialTheme.typography.labelMedium)
                             }
                         }
                     }
@@ -526,31 +546,31 @@ internal fun TousLesServicesPage(
     selectedService?.let { service ->
         AlertDialog(
             onDismissRequest = { if (!submitting) selectedService = null },
-            title = { Text("🛍️ ${service.title}") },
+            title = { AppText("🛍️ ${service.title}") },
             text = {
                 Column {
                     ServicePhoto(service.photoUrl, service.title)
                     Spacer(Modifier.height(8.dp))
-                    Text(service.description.ifBlank { "Description détaillée à compléter par l'administration." })
+                    AppText(service.description.ifBlank { "Description détaillée à compléter par l'administration." })
                     Spacer(Modifier.height(8.dp))
-                    Text("Tarif : ${servicePriceLabel(service)}", fontWeight = FontWeight.Bold)
-                    Text("Avantages : suivi de la demande, historique et notification de son évolution.")
-                    Text("Conditions : fournir les précisions nécessaires. Pour un service payant, ADM doit confirmer le paiement avant la suite du traitement.")
-                    Text("Le numéro de téléphone enregistré dans votre profil sera utilisé pour votre demande.")
+                    AppText("Tarif : ${servicePriceLabel(service)}", fontWeight = FontWeight.Bold)
+                    AppText("Avantages : suivi de la demande, historique et notification de son évolution.")
+                    AppText("Conditions : fournir les précisions nécessaires. Pour un service payant, ADM doit confirmer le paiement avant la suite du traitement.")
+                    AppText("Le numéro de téléphone enregistré dans votre profil sera utilisé pour votre demande.")
                     OutlinedTextField(
                         value = requestDescription,
                         onValueChange = { requestDescription = it },
-                        label = { Text("Précisions sur votre demande (facultatif)") },
+                        label = { AppText("Précisions sur votre demande (facultatif)") },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 2
                     )
                     if (service.price > BigDecimal.ZERO) {
-                        Text(
+                        AppText(
                             "Après transmission, ADM vérifiera manuellement le paiement. L'accès ne sera ouvert qu'après confirmation.",
                             style = MaterialTheme.typography.bodySmall
                         )
                     } else {
-                        Text(
+                        AppText(
                             "Le tarif de ce service n'est pas configuré. Votre demande sera transmise à ADM sans créer de paiement.",
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -623,11 +643,11 @@ internal fun TousLesServicesPage(
                         }
                     }
                 ) {
-                    Text(if (submitting) "Transmission…" else if (service.price > BigDecimal.ZERO) "ENVOYER LA DEMANDE DE PAIEMENT" else "ENVOYER LA DEMANDE")
+                    AppText(if (submitting) "Transmission…" else if (service.price > BigDecimal.ZERO) "ENVOYER LA DEMANDE DE PAIEMENT" else "ENVOYER LA DEMANDE")
                 }
             },
             dismissButton = {
-                TextButton(enabled = !submitting, onClick = { selectedService = null }) { Text("Annuler") }
+                TextButton(enabled = !submitting, onClick = { selectedService = null }) { AppText("Annuler") }
             }
         )
     }
@@ -635,18 +655,18 @@ internal fun TousLesServicesPage(
     if (resultMessage.isNotBlank()) {
         AlertDialog(
             onDismissRequest = { resultMessage = ""; resultDetails = "" },
-            title = { Text("TECHNONKJJEAN") },
+            title = { AppText("TECHNONKJJEAN") },
             text = {
                 Column {
-                    Text(resultMessage)
+                    AppText(resultMessage)
                     if (resultDetails.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
-                        Text(resultDetails, style = MaterialTheme.typography.bodySmall)
+                        AppText(resultDetails, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { resultMessage = ""; resultDetails = "" }) { Text("Fermer") }
+                TextButton(onClick = { resultMessage = ""; resultDetails = "" }) { AppText("Fermer") }
             }
         )
     }
@@ -869,17 +889,17 @@ private fun ServiceWorkspaceCard(serviceNumber: Int, serviceTitle: String) {
     val guide = serviceWorkspaceGuide(serviceNumber)
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("ESPACE DE TRAVAIL — $serviceTitle", fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
-            Text(guide.objective)
-            Text("PRÉPARATION ET ÉTAPES", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+            AppText("ESPACE DE TRAVAIL — $serviceTitle", fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
+            AppText(guide.objective)
+            AppText("PRÉPARATION ET ÉTAPES", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
             guide.preparation.forEachIndexed { index, step ->
-                Text("${index + 1}. $step")
+                AppText("${index + 1}. $step")
             }
-            Text("LIVRABLES ATTENDUS", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
-            guide.deliverables.forEach { deliverable -> Text("• $deliverable") }
-            Text("PROCHAINE ÉTAPE", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
-            Text(guide.nextStep)
-            Text(
+            AppText("LIVRABLES ATTENDUS", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+            guide.deliverables.forEach { deliverable -> AppText("• $deliverable") }
+            AppText("PROCHAINE ÉTAPE", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+            AppText(guide.nextStep)
+            AppText(
                 "Les fichiers finaux sont ajoutés par ADM dans « Documents associés ». Cette fiche vous aide à préparer et suivre la prestation ; elle ne remplace pas la réalisation ni la validation par ADM.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFF52647A)
