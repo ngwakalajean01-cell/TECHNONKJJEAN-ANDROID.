@@ -248,6 +248,12 @@ internal fun TousLesServicesPage(
     var selectedRequest by remember { mutableStateOf<ServiceRequestSummary?>(null) }
     var requestDescription by remember { mutableStateOf("") }
 
+    var submitting by remember { mutableStateOf(false) }
+    var resultMessage by remember { mutableStateOf("") }
+    var resultDetails by remember { mutableStateOf("") }
+    var downloadingFileId by remember { mutableStateOf("") }
+    var fileMessage by remember { mutableStateOf("") }
+
     // Android Back follows the same hierarchy as the visible service navigation.
     BackHandler(
         enabled = selectedRequest != null || selectedService != null || selectedGroup != null
@@ -258,11 +264,6 @@ internal fun TousLesServicesPage(
             selectedGroup != null -> selectedGroup = null
         }
     }
-    var submitting by remember { mutableStateOf(false) }
-    var resultMessage by remember { mutableStateOf("") }
-    var resultDetails by remember { mutableStateOf("") }
-    var downloadingFileId by remember { mutableStateOf("") }
-    var fileMessage by remember { mutableStateOf("") }
 
     suspend fun reload() {
         loading = true
