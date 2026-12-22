@@ -29576,7 +29576,6 @@ private fun SettingsPage(
     // In Settings, Android Back returns to the settings menu before closing Settings.
     BackHandler(enabled = currentPage != "menu") {
         currentPage = "menu"
-        message = ""
     }
 
     var subject by remember { mutableStateOf("") }
