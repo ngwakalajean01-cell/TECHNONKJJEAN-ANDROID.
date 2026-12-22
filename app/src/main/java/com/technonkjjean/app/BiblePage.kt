@@ -118,6 +118,12 @@ internal fun BiblePage(
     }
     val cachedCount = bibleBooks.count { bibleCacheFile(context, it).exists() }
 
+    BackHandler(enabled = selectedBook != null) {
+        selectedBook = null
+        readerView = null
+        searchResults = emptyList()
+    }
+
     LaunchedEffect(selectedBook) {
         val book = selectedBook ?: return@LaunchedEffect
         loading = true
