@@ -1094,7 +1094,10 @@ var selectedGuideFolder by remember { mutableStateOf("") }
             page == 6 -> page = 5
             page == 5 -> page = 4
             page == 4 && backgroundDialogOpen -> backgroundDialogOpen = false
-            page == 4 && locationDialogOpen -> locationDialogOpen = false
+            page == 4 && locationDialogOpen -> {
+                locationDialogOpen = false
+                page = 3
+            }
             page == 4 && settingsOpen -> settingsOpen = false
             page == 4 && tousLesServicesOpen -> tousLesServicesOpen = false
             page == 4 && bibleOpen -> bibleOpen = false
