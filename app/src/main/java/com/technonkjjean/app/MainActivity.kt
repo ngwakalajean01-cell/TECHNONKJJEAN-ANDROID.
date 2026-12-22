@@ -1158,6 +1158,10 @@ var selectedGuideFolder by remember { mutableStateOf("") }
             if (locationDialogOpen) {
                 LocationConfirmationDialog(
                     message = locationPermissionMessage,
+                    onBack = {
+                        locationDialogOpen = false
+                        page = 3
+                    },
                     onConfirm = {
                         locationPermissionMessage = ""
                         if (!isAndroidLocationEnabled()) {
@@ -29495,10 +29499,11 @@ private fun EndPage(
 @Composable
 private fun LocationConfirmationDialog(
     message: String,
+    onBack: () -> Unit,
     onConfirm: () -> Unit
 ) {
     AlertDialog(
-        onDismissRequest = { },
+        onDismissRequest = onBack,
         title = {
             AppText(
                 text = "📍 Bien arrivé dans l’interface TECHNONKJJEAN",
