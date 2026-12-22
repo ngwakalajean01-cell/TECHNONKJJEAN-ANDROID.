@@ -44,7 +44,7 @@ private val englishUi = mapOf(
     "🚩 Signaler un problème" to "🚩 Report a problem",
     "❓ Page d’aide" to "❓ Help",
     "Langue de l’application" to "Application language",
-    "L’interface de l’application est actuellement disponible en français et en anglais. Les contenus publiés par l’administration restent dans leur langue d’origine." to "The app interface is currently available in French and English. Content published by the administration remains in its original language.",
+    "L’interface est complète en français. La traduction anglaise est partielle et sera complétée progressivement. Les contenus publiés par l’administration restent dans leur langue d’origine." to "The interface is fully available in French. English translation is partial and will be completed progressively. Content published by the administration remains in its original language.",
     "Le français est sélectionné." to "French selected.",
     "English interface selected." to "English interface selected.",
     "Réglage de l’affichage" to "Display settings",
