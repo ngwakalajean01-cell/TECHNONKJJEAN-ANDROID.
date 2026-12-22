@@ -1,5 +1,7 @@
 package com.technonkjjean.app
 
+import androidx.activity.compose.BackHandler
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
