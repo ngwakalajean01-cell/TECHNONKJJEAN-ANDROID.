@@ -628,6 +628,7 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
             }
         }
     }
+    }
 }
 
 
