@@ -90,7 +90,7 @@ private fun translateUiText(value: String, language: String): String {
 }
 
 @Composable
-internal fun AppText(
+fun AppText(
     text: String,
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
