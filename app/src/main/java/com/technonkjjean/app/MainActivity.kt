@@ -30373,7 +30373,7 @@ Jean Ngwakala — Administrateur""",
 
         if (currentPage == "language") {
             AppText("Langue de l’application", fontWeight = FontWeight.Bold, color = Blue)
-            AppText("L’interface de l’application est actuellement disponible en français et en anglais. Les contenus publiés par l’administration restent dans leur langue d’origine.")
+            AppText("L’interface est complète en français. La traduction anglaise est partielle et sera complétée progressivement. Les contenus publiés par l’administration restent dans leur langue d’origine.")
             val languageOptions = listOf("Français", "English")
             languageOptions.forEach { language ->
                 OutlinedButton(
