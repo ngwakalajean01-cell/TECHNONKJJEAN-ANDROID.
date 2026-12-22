@@ -1,5 +1,7 @@
 package com.technonkjjean.app
 
+import com.technonkjjean.app.AppText
+
 import android.content.SharedPreferences
 import android.content.Intent
 import android.net.Uri
