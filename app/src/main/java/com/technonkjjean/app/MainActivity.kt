@@ -1918,6 +1918,9 @@ private fun AssistantPage(
     var showPayment by remember {
         mutableStateOf(false)
     }
+    BackHandler(enabled = showPayment) {
+        showPayment = false
+    }
     var assistantPaymentPending by remember {
         mutableStateOf(prefs.getBoolean("assistant_payment_pending", false))
     }
@@ -2956,6 +2959,14 @@ private fun TrouvezIciToutAccueil(
     }
     var selectedSubcategory by remember { mutableStateOf("") }
     var selectedTrainingType by remember { mutableStateOf("") }
+
+    BackHandler {
+        if (wizardPage > 1) {
+            wizardPage -= 1
+        } else {
+            onBack()
+        }
+    }
 
     var syncMessage by remember {
         mutableStateOf("Chargement des catégories publiées…")
@@ -6110,6 +6121,10 @@ private fun VoirPublicationsAccueil(
     ) {
         BackHandler {
             when {
+                showModeChangeDialog -> showModeChangeDialog = false
+                navigationMenuOpen -> navigationMenuOpen = false
+                personalSettingsOpen -> personalSettingsOpen = false
+                personalMenuOpen -> personalMenuOpen = false
                 privateOpen -> privateOpen = false
                 publicOpen && selectedTab == "Discussions" && messagingSection == "conversation" -> {
                     messagingSection = "menu"
@@ -6117,12 +6132,7 @@ private fun VoirPublicationsAccueil(
                 publicOpen && selectedTab == "Amis" && friendshipPage != "menu" -> {
                     friendshipPage = "menu"
                 }
-                publicOpen && selectedTab != "Accueil" -> {
-                    selectedTab = "Accueil"
-                    navigationMenuOpen = false
-                    personalMenuOpen = false
-                    personalSettingsOpen = false
-                }
+                publicOpen && selectedTab != "Accueil" -> selectedTab = "Accueil"
                 publicOpen -> publicOpen = false
                 else -> onBack()
             }
@@ -9984,6 +9994,13 @@ private fun LettersPage(
     var statusMessage by remember { mutableStateOf("") }
     var selectedLetter by remember { mutableStateOf<ContentItem?>(null) }
     var stage by remember { mutableStateOf(0) }
+    BackHandler {
+        if (stage > 0) {
+            stage -= 1
+        } else {
+            onBack()
+        }
+    }
     var savedFileName by remember { mutableStateOf("") }
     var generating by remember { mutableStateOf(false) }
 
@@ -11759,6 +11776,15 @@ fun PracticalToolsPage(
     var page by remember { mutableStateOf(0) }
     var selectedCategory by remember { mutableStateOf("") }
     var selectedTool by remember { mutableStateOf<ContentItem?>(null) }
+
+    BackHandler {
+        when {
+            page >= 3 -> page = 2
+            page == 2 -> page = 1
+            page == 1 -> page = 0
+            else -> onBack()
+        }
+    }
 
     when (page) {
         0 -> PracticalCategoriesPage(
@@ -16813,6 +16839,9 @@ private fun DigitalToolsPage(
     val scope = rememberCoroutineScope()
 
     var selectedInfoCategory by remember { mutableStateOf("") }
+    BackHandler(enabled = selectedInfoCategory.isNotEmpty()) {
+        selectedInfoCategory = ""
+    }
     var publishedDigitalTools by remember { mutableStateOf<List<ContentItem>>(emptyList()) }
     var synchronizing by remember { mutableStateOf(false) }
     var updateAvailable by remember { mutableStateOf(false) }
@@ -18004,7 +18033,18 @@ private fun ContentPage(
     var searchOpen by remember { mutableStateOf(false) }
     var searchText by remember { mutableStateOf("") }
 
-    var contents by remember { mutableStateOf<List<ContentItem>>(emptyList()) }
+    BackHandler(enabled = selectedContent != null || showAccount || searchOpen) {
+        when {
+            selectedContent != null -> selectedContent = null
+            showAccount -> showAccount = false
+            searchOpen -> {
+                searchOpen = false
+                searchText = ""
+            }
+        }
+    }
+
+    var contents by remember { mutableStateOf<List<ContentItem>>(emptyList())}
     var loading by remember { mutableStateOf(true) }
     var loadMessage by remember { mutableStateOf("") }
 
