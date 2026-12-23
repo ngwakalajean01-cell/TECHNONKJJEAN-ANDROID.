@@ -393,7 +393,8 @@ internal fun TousLesServicesPage(
                 item {
                     AppText(request.serviceTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     AppText(request.requestTitle, fontWeight = FontWeight.SemiBold)
-                    AppText("État de la demande : ${serviceStatusLabel(request.status)}")
+                    if (request.serviceNumber == 25) AppText("Contrôle ADM : paiement uniquement")
+                    else AppText("État de la demande : ${serviceStatusLabel(request.status)}")
                     AppText("État du paiement : ${paymentStatusLabel(request.paymentStatus)}")
                     if (request.submittedAt.isNotBlank()) AppText("Envoyée le : ${request.submittedAt}", style = MaterialTheme.typography.bodySmall)
                 }
@@ -405,11 +406,13 @@ internal fun TousLesServicesPage(
                         }
                     }
                 }
-                item {
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp)) {
-                            AppText("INSTRUCTIONS DE L’ADM", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
-                            AppText(request.adminNotes.ifBlank { "Aucune instruction de l’administration n’a encore été publiée." })
+                if (request.serviceNumber != 25) {
+                    item {
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp)) {
+                                AppText("INSTRUCTIONS DE L’ADM", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                                AppText(request.adminNotes.ifBlank { "Aucune instruction de l’administration n’a encore été publiée." })
+                            }
                         }
                     }
                 }
@@ -569,9 +572,13 @@ internal fun TousLesServicesPage(
                                     Column(Modifier.padding(12.dp)) {
                                         AppText(request.serviceTitle, fontWeight = FontWeight.Bold)
                                         AppText(request.requestTitle)
-                                        AppText("Demande : ${serviceStatusLabel(request.status)}")
+                                        AppText(if (request.serviceNumber == 25) "Questionnaire : aucune approbation des questions" else "Demande : ${serviceStatusLabel(request.status)}")
                                         AppText("Paiement : ${paymentStatusLabel(request.paymentStatus)}")
-                                        AppText("Toucher pour consulter votre dossier et les instructions ADM  ›", style = MaterialTheme.typography.labelSmall, color = Color(0xFF1565C0))
+                                        AppText(
+                                            if (request.serviceNumber == 25) "Toucher pour consulter le statut du paiement  ›"
+                                            else "Toucher pour consulter votre dossier et les instructions ADM  ›",
+                                            style = MaterialTheme.typography.labelSmall, color = Color(0xFF1565C0)
+                                        )
                                         if (request.submittedAt.isNotBlank()) {
                                             AppText(request.submittedAt, style = MaterialTheme.typography.labelSmall)
                                         }
