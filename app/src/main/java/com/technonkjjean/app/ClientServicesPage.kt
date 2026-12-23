@@ -368,7 +368,9 @@ internal fun TousLesServicesPage(
             } else {
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { selectedRequest = null }) { AppText("← Mes demandes") }
+                TextButton(onClick = {
+                    if (serviceReleased) showRequestDetails = false else selectedRequest = null
+                }) { AppText(if (serviceReleased) "← Ouvrir le service" else "← Mes demandes") }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = { scope.launch { reload() } }) { AppText("Actualiser") }
             }
@@ -827,9 +829,12 @@ private suspend fun fetchPublishedServiceCatalog(): List<ServiceCatalogItem> =
                             number = item.optInt("service_number"),
                             title = item.optString("service_title"),
                             description = serviceDescriptionForNumber(item.optInt("service_number"), item.optString("description")),
-                            price = runCatching { BigDecimal(item.optString("price", "0")) }.getOrDefault(BigDecimal.ZERO),
-                            feeAmount = runCatching { BigDecimal(item.optString("fee_amount", "0")) }.getOrDefault(BigDecimal.ZERO),
-                            currency = item.optString("currency", "FC").ifBlank { "FC" },
+                            price = if (item.optInt("service_number") in 20..31) BigDecimal("1000")
+                                else runCatching { BigDecimal(item.optString("price", "0")) }.getOrDefault(BigDecimal.ZERO),
+                            feeAmount = if (item.optInt("service_number") in 20..31) BigDecimal.ZERO
+                                else runCatching { BigDecimal(item.optString("fee_amount", "0")) }.getOrDefault(BigDecimal.ZERO),
+                            currency = if (item.optInt("service_number") in 20..31) "FC"
+                                else item.optString("currency", "FC").ifBlank { "FC" },
                         )
                     )
                 }
