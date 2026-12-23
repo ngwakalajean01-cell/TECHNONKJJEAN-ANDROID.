@@ -510,7 +510,8 @@ internal fun TousLesServicesPage(
                     item {
                         ServiceWorkspaceCard(
                             serviceNumber = request.serviceNumber,
-                            serviceTitle = request.serviceTitle
+                            serviceTitle = request.serviceTitle,
+                            sessionToken = prefs.getString("SESSION_TOKEN", "").orEmpty()
                         )
                     }
                 }
@@ -1149,14 +1150,14 @@ private fun WiktionnaireDictionaryCard() {
 
 
 @Composable
-private fun ServiceWorkspaceCard(serviceNumber: Int, serviceTitle: String) {
+private fun ServiceWorkspaceCard(serviceNumber: Int, serviceTitle: String, sessionToken: String) {
     when (serviceNumber) {
         20 -> WiktionnaireDictionaryCard()
         21 -> MathAssistantCard()
         22 -> SchoolAssistantCard()
         23 -> MultilingualTranslatorCard()
         24 -> AudioTranscriptionCard()
-        in 25..31 -> AdvancedServiceWorkspace(serviceNumber, serviceTitle)
+        in 25..31 -> AdvancedServiceWorkspace(serviceNumber, serviceTitle, sessionToken)
         else -> {
         val guide = serviceWorkspaceGuide(serviceNumber)
         Card(Modifier.fillMaxWidth()) {
