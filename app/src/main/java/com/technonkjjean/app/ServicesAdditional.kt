@@ -92,7 +92,7 @@ private data class TranslationEntry(val french: String, val english: String, val
 private val translationEntries = listOf(
     TranslationEntry("Bonjour", "Hello", "Mbote", "Mboté", "Habari", "Moyo"),
     TranslationEntry("Bonsoir", "Good evening", "Mbote na pokwa", "Mbote na nkokila", "Habari za jioni", "Moyo wa mpokwa"),
-    TranslationEntry("Merci", "Thank you", "Matondi", "Matondo", "Asante", "Tsh धन्यवाद"),
+    TranslationEntry("Merci", "Thank you", "Matondi", "Matondo", "Asante", "Traduction à valider"),
     TranslationEntry("S'il vous plaît", "Please", "Nabondeli", "Mono lombi", "Tafadhali", "Ndi musue"),
     TranslationEntry("Comment allez-vous ?", "How are you?", "Ozali malamu?", "Ngeye kele mbote?", "Habari yako?", "Udi bimpe?"),
     TranslationEntry("Je m'appelle…", "My name is…", "Kombo na ngai ezali…", "Nkumbu na mono kele…", "Jina langu ni…", "Dina dianyi ndi…"),
