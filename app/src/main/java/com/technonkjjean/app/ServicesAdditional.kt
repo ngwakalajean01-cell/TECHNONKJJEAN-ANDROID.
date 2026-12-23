@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -35,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import android.content.pm.PackageManager
 import java.util.Locale
+import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 private data class StudyLesson(val subject: String, val title: String, val explanation: String, val example: String, val exercise: String, val answer: String)
 
@@ -47,11 +50,16 @@ private val studyLessons = listOf(
 )
 
 @Composable
-internal fun SchoolAssistantCard() {
+internal fun SchoolAssistantCard(sessionToken: String) {
     var subject by remember { mutableStateOf("Mathématiques") }
     var selected by remember { mutableStateOf(0) }
     var response by remember { mutableStateOf("") }
     var showAnswer by remember { mutableStateOf(false) }
+    var question by remember { mutableStateOf("") }
+    var assistantAnswer by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
     val subjects = listOf("Mathématiques", "Français", "Sciences", "Histoire")
     val lessons = studyLessons.filter { it.subject == subject }
     LaunchedEffect(subject) { selected = 0; response = ""; showAnswer = false }
@@ -59,11 +67,10 @@ internal fun SchoolAssistantCard() {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text("ASSISTANT SCOLAIRE TECHNONKJJEAN", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("Révisions et exercices pédagogiques disponibles hors connexion. Les leçons proposées constituent une première bibliothèque et ne remplacent pas un professeur.")
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                subjects.forEach { item ->
-                    TextButton(onClick = { subject = item }) { Text(if (subject == item) "✓ $item" else item) }
-                }
+            Text("Révisions hors connexion et assistant pédagogique pour poser vos propres questions.")
+            Text("CHOISIR UNE MATIÈRE", fontWeight = FontWeight.Bold)
+            subjects.forEach { item ->
+                TextButton(onClick = { subject = item }) { Text(if (subject == item) "✓ $item" else item) }
             }
             if (lesson != null) {
                 Text(lesson.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -82,6 +89,42 @@ internal fun SchoolAssistantCard() {
                     TextButton(onClick = { selected = (selected - 1 + lessons.size) % lessons.size; response = ""; showAnswer = false }) { Text("Précédent") }
                     TextButton(onClick = { selected = (selected + 1) % lessons.size; response = ""; showAnswer = false }) { Text("Suivant") }
                 }
+            }
+            androidx.compose.material3.HorizontalDivider()
+            Text("POSER UNE QUESTION SCOLAIRE", fontWeight = FontWeight.Bold)
+            OutlinedTextField(
+                value = question,
+                onValueChange = { question = it; assistantAnswer = ""; error = "" },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 3,
+                label = { Text("Votre question ou votre exercice") }
+            )
+            Button(
+                onClick = {
+                    scope.launch {
+                        busy = true
+                        error = ""
+                        assistantAnswer = ""
+                        try {
+                            assistantAnswer = callClientServiceTool(
+                                sessionToken,
+                                "school_assistant",
+                                JSONObject().put("text", question.trim()).put("subject", subject)
+                            ).optString("answer")
+                        } catch (e: Exception) {
+                            error = e.message ?: "L'assistant scolaire est momentanément indisponible."
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+                enabled = question.isNotBlank() && !busy,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (busy) "Réponse en préparation…" else "POSER MA QUESTION") }
+            if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            if (assistantAnswer.isNotBlank()) {
+                Text("EXPLICATION", fontWeight = FontWeight.Bold)
+                androidx.compose.foundation.text.selection.SelectionContainer { Text(assistantAnswer) }
             }
         }
     }
@@ -105,34 +148,89 @@ private val translationEntries = listOf(
 )
 
 @Composable
-internal fun MultilingualTranslatorCard() {
+internal fun MultilingualTranslatorCard(sessionToken: String) {
     val languages = listOf("Français", "English", "Lingala", "Kikongo", "Swahili", "Tshiluba")
     var source by remember { mutableStateOf("Français") }
     var target by remember { mutableStateOf("Lingala") }
     var query by remember { mutableStateOf("") }
     var translated by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    var translating by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val index = languages.indexOf(source).coerceAtLeast(0)
     val targetIndex = languages.indexOf(target).coerceAtLeast(0)
-    val match = translationEntries.firstOrNull { entry ->
-        val words = listOf(entry.french, entry.english, entry.lingala, entry.kikongo, entry.swahili, entry.tshiluba)
-        words[index].equals(query.trim(), ignoreCase = true)
+    val offlineMatch = translationEntries.firstOrNull { entry ->
+        listOf(entry.french, entry.english, entry.lingala, entry.kikongo, entry.swahili, entry.tshiluba)[index]
+            .equals(query.trim(), ignoreCase = true)
     }
-    val result = match?.let { listOf(it.french, it.english, it.lingala, it.kikongo, it.swahili, it.tshiluba)[targetIndex] }
+    val offlineResult = offlineMatch?.let {
+        listOf(it.french, it.english, it.lingala, it.kikongo, it.swahili, it.tshiluba)[targetIndex]
+    }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text("TRADUCTEUR MULTILINGUE TECHNONKJJEAN", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("Mini-dictionnaire de phrases courantes intégré à l'application. Les traductions sont des entrées de référence, pas un moteur de traduction libre.")
+            Text("Traduction de mots, phrases et textes entre les langues prises en charge. Les expressions de référence restent disponibles hors connexion.")
             Text("LANGUE SOURCE", fontWeight = FontWeight.Bold)
-            languages.forEach { language -> TextButton(onClick = { source = language; translated = ""; note = "" }) { Text(if (source == language) "✓ $language" else language) } }
+            languages.forEach { language ->
+                TextButton(onClick = { source = language; translated = ""; note = ""; error = "" }) {
+                    Text(if (source == language) "✓ $language" else language)
+                }
+            }
             Text("LANGUE CIBLE", fontWeight = FontWeight.Bold)
-            languages.forEach { language -> TextButton(onClick = { target = language; translated = ""; note = "" }) { Text(if (target == language) "✓ $language" else language) } }
-            OutlinedTextField(value = query, onValueChange = { query = it; translated = ""; note = "" }, modifier = Modifier.fillMaxWidth(), label = { Text("Mot ou phrase à rechercher") })
-            Button(onClick = {
-                translated = result.orEmpty()
-                note = if (result == null) "Cette expression n'est pas encore dans le dictionnaire intégré." else "Traduction de référence — vérifiez le contexte et les variantes locales."
-            }, modifier = Modifier.fillMaxWidth()) { Text("TRADUIRE") }
-            if (translated.isNotBlank()) Text(translated, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            languages.forEach { language ->
+                TextButton(onClick = { target = language; translated = ""; note = ""; error = "" }) {
+                    Text(if (target == language) "✓ $language" else language)
+                }
+            }
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it; translated = ""; note = ""; error = "" },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 3,
+                label = { Text("Mot, phrase ou texte à traduire") }
+            )
+            Button(
+                onClick = {
+                    scope.launch {
+                        translating = true
+                        translated = ""
+                        note = ""
+                        error = ""
+                        try {
+                            val result = callClientServiceTool(
+                                sessionToken,
+                                "translate",
+                                JSONObject()
+                                    .put("text", query.trim())
+                                    .put("sourceLanguage", source)
+                                    .put("targetLanguage", target)
+                            )
+                            translated = result.optString("answer")
+                            note = "Traduction automatique. Vérifiez les expressions idiomatiques et les variantes locales."
+                        } catch (e: Exception) {
+                            if (!offlineResult.isNullOrBlank()) {
+                                translated = offlineResult
+                                note = "Traduction de référence hors connexion. La traduction complète nécessite une connexion Internet."
+                            } else {
+                                error = e.message ?: "Traduction indisponible."
+                            }
+                        } finally {
+                            translating = false
+                        }
+                    }
+                },
+                enabled = query.isNotBlank() && !translating && source != target,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (translating) "Traduction en cours…" else "TRADUIRE") }
+            if (source == target) Text("Choisissez deux langues différentes.", color = MaterialTheme.colorScheme.secondary)
+            if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            if (translated.isNotBlank()) {
+                Text("TRADUCTION", fontWeight = FontWeight.Bold)
+                androidx.compose.foundation.text.selection.SelectionContainer {
+                    Text(translated, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                }
+            }
             if (note.isNotBlank()) Text(note, color = MaterialTheme.colorScheme.secondary)
             Text("Langues disponibles : français, anglais, lingala, kikongo, swahili et tshiluba.")
         }
