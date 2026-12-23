@@ -129,7 +129,7 @@ private val serviceMenuGroups = listOf(
     ServiceMenuGroup("🚗", "Transport et automobile", "Espace d'information et de services autour du transport et de l'automobile.", listOf("Transport", "Automobile", "Mobilité"), emptySet(), "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1000&q=80"),
     ServiceMenuGroup("🌐", "Entrepreneuriat, commerce et gestion", "Outils de visibilité commerciale, catalogues et accompagnement des entrepreneurs.", listOf("Catalogues WhatsApp Business", "Dossiers professionnels", "Publicité des entreprises", "Photos de produits avec IA"), setOf(4, 6, 7, 15), "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1000&q=80"),
     ServiceMenuGroup("🤝", "Communauté, collaboration et événements", "Services numériques, communication et préparation de dossiers pour les organisations.", listOf("Services numériques pour églises", "Communication évangélique", "Dossiers pour associations et ONG"), setOf(5, 12, 18), "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🧾", "Documents et outils numériques avancés", "Création de supports graphiques et de documents numériques professionnels.", listOf("Affiches publicitaires", "Logos et identités visuelles", "Cartes de visite numériques"), setOf(1, 3, 9), "https://images.unsplash.com/photo-1455390582262-044cdea277a8?auto=format&fit=crop&w=1000&q=80"),
+    ServiceMenuGroup("🧾", "Documents et outils numériques avancés", "Création de supports graphiques et de documents numériques professionnels.", listOf("Affiches publicitaires", "Logos et identités visuelles", "Cartes de visite numériques"), setOf(1, 3, 9, 20), "https://images.unsplash.com/photo-1455390582262-044cdea277a8?auto=format&fit=crop&w=1000&q=80"),
     ServiceMenuGroup("🏢", "Établissements, événements et administration", "Informations et accompagnement liés aux établissements et aux démarches administratives.", listOf("Informations sur les établissements", "Événements", "Accompagnement administratif"), emptySet(), "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1000&q=80"),
     ServiceMenuGroup("🛡️", "Confiance, sécurité et protection", "Ressources d'information sur la confiance, la sécurité et la protection des utilisateurs.", listOf("Bonnes pratiques", "Sécurité numérique", "Protection des utilisateurs"), emptySet(), "https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=1000&q=80"),
     ServiceMenuGroup("👥", "Services professionnels et opportunités commerciales", "Annuaire, visibilité des professionnels et référencement des prestataires.", listOf("Annuaire des professionnels", "Référencement des prestataires", "Services immobiliers"), setOf(8, 11), "https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1000&q=80")
@@ -786,6 +786,7 @@ private fun serviceDescriptionForNumber(number: Int, publishedDescription: Strin
         17 -> "Création ou préparation de contenus audio et vidéo selon votre besoin."
         18 -> "Préparation et mise en forme d’un dossier destiné à une association ou une ONG."
         19 -> "Formation et explication pratique de l’utilisation d’applications numériques."
+        20 -> "Dictionnaire français basé sur le Wiktionnaire : recherchez des mots et consultez leurs définitions, leur nature grammaticale et leurs informations linguistiques."
         else -> "Consultez les conditions de ce service et transmettez votre demande à ADM."
     }
 }
@@ -976,26 +977,176 @@ private fun formatServiceFileSize(bytes: Long): String = when {
     else -> "$bytes octets"
 }
 
+
+private data class WiktionnaireEntry(
+    val title: String,
+    val extract: String,
+    val sourceUrl: String
+)
+
+private suspend fun fetchWiktionnaireEntry(word: String): WiktionnaireEntry =
+    withContext(Dispatchers.IO) {
+        val encoded = Uri.encode(word.trim())
+        val url = "https://fr.wiktionary.org/api/rest_v1/page/summary/$encoded"
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 12000
+            readTimeout = 18000
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty(
+                "User-Agent",
+                "TECHNONKJJEAN-Android/1.0 (https://ngwakalajean01-cell.github.io/technonkjjean/; ngwakalajean01@gmail.com)"
+            )
+        }
+        try {
+            val status = connection.responseCode
+            val body = (if (status in 200..299) connection.inputStream else connection.errorStream)
+                ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (status == 404) throw IOException("Ce mot n’a pas été trouvé dans le Wiktionnaire français.")
+            if (status !in 200..299) throw IOException("Le dictionnaire est momentanément indisponible (HTTP $status).")
+            val json = JSONObject(body)
+            val extract = json.optString("extract").trim()
+            if (extract.isBlank()) throw IOException("Aucune définition textuelle disponible pour ce mot.")
+            WiktionnaireEntry(
+                title = json.optString("title", word).ifBlank { word },
+                extract = extract,
+                sourceUrl = json.optJSONObject("content_urls")
+                    ?.optJSONObject("desktop")
+                    ?.optString("page")
+                    ?.takeIf { !it.isNullOrBlank() }
+                    ?: "https://fr.wiktionary.org/wiki/$encoded"
+            )
+        } finally {
+            connection.disconnect()
+        }
+    }
+
 @Composable
-private fun ServiceWorkspaceCard(serviceNumber: Int, serviceTitle: String) {
-    val guide = serviceWorkspaceGuide(serviceNumber)
+private fun WiktionnaireDictionaryCard() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var word by remember { mutableStateOf("") }
+    var entry by remember { mutableStateOf<WiktionnaireEntry?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppText("ESPACE DE TRAVAIL — $serviceTitle", fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
-            AppText(guide.objective)
-            AppText("PRÉPARATION ET ÉTAPES", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
-            guide.preparation.forEachIndexed { index, step ->
-                AppText("${index + 1}. $step")
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            AppText("DICTIONNAIRE FRANÇAIS", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+            AppText("Recherchez un mot français pour consulter sa définition et ses informations linguistiques.")
+            OutlinedTextField(
+                value = word,
+                onValueChange = { word = it },
+                label = { AppText("Mot à rechercher") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(
+                onClick = {
+                    val term = word.trim()
+                    if (term.isBlank()) {
+                        message = "Saisissez un mot à rechercher."
+                    } else {
+                        scope.launch {
+                            loading = true
+                            message = ""
+                            val cache = context.getSharedPreferences("wiktionnaire_cache", Context.MODE_PRIVATE)
+                            val cacheKey = "entry_" + term.lowercase(java.util.Locale.ROOT)
+                            val cached = cache.getString(cacheKey, null)
+                            if (!cached.isNullOrBlank()) {
+                                runCatching {
+                                    val saved = JSONObject(cached)
+                                    entry = WiktionnaireEntry(
+                                        saved.optString("title"),
+                                        saved.optString("extract"),
+                                        saved.optString("sourceUrl")
+                                    )
+                                }
+                            }
+                            try {
+                                val fresh = fetchWiktionnaireEntry(term)
+                                entry = fresh
+                                cache.edit().putString(
+                                    cacheKey,
+                                    JSONObject()
+                                        .put("title", fresh.title)
+                                        .put("extract", fresh.extract)
+                                        .put("sourceUrl", fresh.sourceUrl)
+                                        .toString()
+                                ).apply()
+                            } catch (error: Exception) {
+                                message = error.message ?: "Recherche impossible."
+                                if (entry != null) message += " Affichage de la dernière définition enregistrée sur cet appareil."
+                            } finally {
+                                loading = false
+                            }
+                        }
+                    }
+                },
+                enabled = !loading,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                AppText(if (loading) "Recherche…" else "RECHERCHER")
             }
-            AppText("LIVRABLES ATTENDUS", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
-            guide.deliverables.forEach { deliverable -> AppText("• $deliverable") }
-            AppText("PROCHAINE ÉTAPE", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
-            AppText(guide.nextStep)
+            if (message.isNotBlank()) AppText(message, color = MaterialTheme.colorScheme.error)
+            entry?.let { result ->
+                androidx.compose.material3.HorizontalDivider()
+                AppText(result.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                AppText(result.extract)
+                TextButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(result.sourceUrl)))
+                        }.onFailure { message = "Impossible d’ouvrir la page source." }
+                    }
+                ) { AppText("Consulter l’article complet du Wiktionnaire") }
+                AppText(
+                    "Source : Wiktionnaire, dictionnaire libre. Texte sous licence CC BY-SA 4.0 (attribution et partage dans les mêmes conditions).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF52647A)
+                )
+                TextButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://creativecommons.org/licenses/by-sa/4.0/")))
+                        }
+                    }
+                ) { AppText("Conditions de la licence CC BY-SA 4.0") }
+            }
             AppText(
-                "Les fichiers finaux sont ajoutés par ADM dans « Documents associés ». Cette fiche vous aide à préparer et suivre la prestation ; elle ne remplace pas la réalisation ni la validation par ADM.",
+                "Les définitions sont consultées depuis le Wiktionnaire. Une recherche déjà effectuée peut rester disponible hors connexion sur cet appareil.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFF52647A)
             )
+        }
+    }
+}
+
+
+@Composable
+private fun ServiceWorkspaceCard(serviceNumber: Int, serviceTitle: String) {
+    if (serviceNumber == 20) {
+        WiktionnaireDictionaryCard()
+    } else {
+        val guide = serviceWorkspaceGuide(serviceNumber)
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppText("ESPACE DE TRAVAIL — $serviceTitle", fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
+                AppText(guide.objective)
+                AppText("PRÉPARATION ET ÉTAPES", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                guide.preparation.forEachIndexed { index, step ->
+                    AppText("${index + 1}. $step")
+                }
+                AppText("LIVRABLES ATTENDUS", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                guide.deliverables.forEach { deliverable -> AppText("• $deliverable") }
+                AppText("PROCHAINE ÉTAPE", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                AppText(guide.nextStep)
+                AppText(
+                    "Les fichiers finaux sont ajoutés par ADM dans « Documents associés ». Cette fiche vous aide à préparer et suivre la prestation ; elle ne remplace pas la réalisation ni la validation par ADM.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF52647A)
+                )
+            }
         }
     }
 }
