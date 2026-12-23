@@ -105,12 +105,20 @@ Deno.serve(async (req: Request) => {
       const offset = Math.max(0, Math.min(100000000, Number(body.offset) || 0));
       const limit = Math.max(1, Math.min(100, Number(body.limit) || 50));
       const category = String(body.category ?? "").trim();
-      const categoryFilter = category ? "&description=ilike.*" + encodeURIComponent(category) + "*" : "";
-      const rows = await rest("content?select=id,title,description&content_type=eq.exam_question&is_published=eq.true" + categoryFilter + "&order=id.asc&limit=" + limit + "&offset=" + offset);
+      const rows = await rest("rpc/exam_distinct_questions", "POST", {
+        p_category: category || null,
+        p_offset: offset,
+        p_limit: limit
+      });
       const questions = (Array.isArray(rows) ? rows : []).map(questionData).filter(Boolean).map((q: any) => ({
         id: q.id, title: q.title, category: q.category, trade: q.trade, level: q.level, prompt: q.prompt, options: q.options
       }));
-      return reply(200, { success: true, questions, nextOffset: offset + (Array.isArray(rows) ? rows.length : 0), hasMore: Array.isArray(rows) && rows.length === limit });
+      return reply(200, {
+        success: true,
+        questions,
+        nextOffset: offset + questions.length,
+        hasMore: questions.length === limit
+      });
     }
     if (task === "exam_grade") {
       const responses = Array.isArray(body.responses) ? body.responses.slice(0, 100) : [];
