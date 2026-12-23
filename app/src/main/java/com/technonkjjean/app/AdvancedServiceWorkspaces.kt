@@ -113,132 +113,229 @@ private fun ExamBankWorkspace(sessionToken: String) {
     var offset by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    var showSelected by remember { mutableStateOf(false) }
-    var showCorrections by remember { mutableStateOf(false) }
+    var showQuiz by remember { mutableStateOf(false) }
+    var questionIndex by remember { mutableIntStateOf(0) }
     var category by remember { mutableStateOf("") }
+    var searchText by remember { mutableStateOf("") }
     var showCategoryMenu by remember { mutableStateOf(false) }
+    var finalScore by remember { mutableIntStateOf(0) }
+    var finalTotal by remember { mutableIntStateOf(0) }
+
     val examCategories = listOf("Tous les domaines", "Agriculture", "Anatomie et physiologie", "Anglais", "Biochimie", "Biologie", "Chimie", "Commerce", "Communication", "Comptabilité", "Construction", "Droit", "Écologie", "Économie", "Éducation civique", "Électricité", "Électronique", "Entrepreneuriat", "Environnement", "Finance", "Fiscalité", "Français", "Géographie", "Géologie", "Gestion", "Histoire", "Informatique", "Latin", "Linguistique", "Littérature", "Logique", "Marketing", "Mathématiques", "Mathématiques financières", "Mécanique", "Microbiologie", "Pédagogie", "Philosophie", "Physique", "Programmation", "Psychologie", "Réseaux informatiques", "Santé et hygiène", "Sciences", "Sciences naturelles", "Sociologie", "Technologie", "Télécommunications")
 
     suspend fun loadMore() {
-        loading = true; error = ""
+        loading = true
+        error = ""
         try {
-            val page = fetchExamQuestions(sessionToken, offset)
-            questions = (questions + page).distinctBy { it.id }
-            offset += page.size
-            if (page.isEmpty() && questions.isEmpty()) {
-                error = "Aucune question n’a encore été publiée par ADM. Les questions validées apparaîtront ici."
+            val response = callClientServiceTool(sessionToken, "exam_list",
+                JSONObject().put("offset", offset).put("limit", 100).put("category", category))
+            val array = response.optJSONArray("questions") ?: JSONArray()
+            val page = buildList {
+                for (i in 0 until array.length()) {
+                    val q = array.optJSONObject(i) ?: continue
+                    val options = q.optJSONArray("options") ?: JSONArray()
+                    add(ExamQuestion(
+                        q.optLong("id"), q.optString("title"), q.optString("category", "Culture générale"),
+                        q.optString("level", "Tous niveaux"), q.optString("prompt"),
+                        (0 until options.length()).map { options.optString(it) }, q.optString("trade")
+                    ))
+                }
             }
-        } catch (e: Exception) { error = e.message ?: "Chargement impossible." }
-        finally { loading = false }
+            questions = (questions + page).distinctBy { it.id }
+            offset = response.optInt("nextOffset", offset + page.size)
+            if (page.isEmpty() && questions.isEmpty()) error = "Aucune question disponible dans ce domaine pour le moment."
+        } catch (e: Exception) {
+            error = e.message ?: "Chargement impossible."
+        } finally {
+            loading = false
+        }
     }
-    LaunchedEffect(sessionToken) { loadMore() }
+
+    LaunchedEffect(sessionToken, category) {
+        questions = emptyList()
+        selected = emptySet()
+        answers = emptyMap()
+        gradeResults = emptyMap()
+        showQuiz = false
+        graded = false
+        questionIndex = 0
+        offset = 0
+        loadMore()
+    }
+
+    val selectedQuestions = questions.filter { it.id in selected }
+    val currentQuestion = selectedQuestions.getOrNull(questionIndex)
+    val visibleQuestions = questions.filter {
+        searchText.isBlank() || it.prompt.contains(searchText, true) ||
+            it.title.contains(searchText, true) || it.trade.contains(searchText, true)
+    }
 
     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Text("BANQUE ÉVOLUTIVE DE QUESTIONNAIRES", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text("Banques de plus de 5 000 questions par domaine. Les bonnes réponses et explications restent masquées pendant le questionnaire et sont révélées dans la page de correction après validation. Les nouveaux lots restent identifiés comme en attente de contrôle ADM. Chargement par pages.")
-        Text("${questions.size} question(s) chargée(s) • ${selected.size} sélectionnée(s)")
-        Box {
-            OutlinedButton(onClick = { showCategoryMenu = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (category.isBlank()) "TOUS LES DOMAINES — choisir une filière" else category)
-            }
-            DropdownMenu(expanded = showCategoryMenu, onDismissRequest = { showCategoryMenu = false }) {
-                examCategories.forEach { item ->
-                    DropdownMenuItem(text = { Text(item) }, onClick = {
-                        category = if (item == "Tous les domaines") "" else item
-                        showCategoryMenu = false
-                    })
+        Text("QUESTIONNAIRES ET BANQUE D’EXERCICES", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("Après confirmation du paiement, choisissez votre discipline et vos questions. Répondez une question à la fois, puis consultez votre correction détaillée et votre résultat final.")
+        Text("\${questions.size} question(s) chargée(s) • \${selected.size} sélectionnée(s)")
+
+        if (!showQuiz) {
+            Box {
+                OutlinedButton(onClick = { showCategoryMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (category.isBlank()) "TOUS LES DOMAINES — choisir une discipline" else category)
                 }
-            }
-        }
-        OutlinedTextField(category.takeIf { it.isBlank() } ?: "", { category = it },
-            label = { Text("Recherche libre par domaine, spécialité ou métier") },
-            modifier = Modifier.fillMaxWidth(), singleLine = true)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { showSelected = false; showCorrections = false; graded = false }) { Text("Choisir des questions") }
-            OutlinedButton(onClick = { showSelected = true; graded = false }, enabled = selected.isNotEmpty()) {
-                Text("Voir mes questions choisies")
-            }
-        }
-        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
-        if (showSelected) {
-            if (graded && showCorrections) {
-                Text("CORRECTION DÉTAILLÉE", fontWeight = FontWeight.Bold)
-                Text(error, fontWeight = FontWeight.SemiBold)
-                questions.filter { it.id in selected }.forEachIndexed { index, q ->
-                    val result = gradeResults[q.id]
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("QUESTION ${index + 1}", fontWeight = FontWeight.Bold)
-                            Text(q.prompt)
-                            Text("Bonne réponse : ${result?.expectedAnswer ?: "Correction indisponible"}",
-                                color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                            Text("Votre réponse : ${answers[q.id].orEmpty().ifBlank { "Aucune réponse fournie" }}",
-                                color = if (result?.correct == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
-                            Text(if (result?.correct == true) "Résultat : Correct" else "Résultat : Incorrect",
-                                fontWeight = FontWeight.SemiBold)
-                            Text("Explication : ${result?.explanation ?: "Aucune explication disponible."}")
-                        }
+                DropdownMenu(expanded = showCategoryMenu, onDismissRequest = { showCategoryMenu = false }) {
+                    examCategories.forEach { item ->
+                        DropdownMenuItem(text = { Text(item) }, onClick = {
+                            category = if (item == "Tous les domaines") "" else item
+                            showCategoryMenu = false
+                        })
                     }
                 }
-                OutlinedButton(onClick = { showCorrections = false; graded = false; gradeResults = emptyMap() },
-                    modifier = Modifier.fillMaxWidth()) { Text("MODIFIER MES RÉPONSES") }
-            } else {
-                Text("MES QUESTIONS SÉLECTIONNÉES", fontWeight = FontWeight.Bold)
-                questions.filter { it.id in selected }.forEachIndexed { index, q ->
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("QUESTION ${index + 1}", fontWeight = FontWeight.Bold)
-                            Text(q.prompt)
-                            if (q.options.isNotEmpty()) q.options.forEach { option ->
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(answers[q.id] == option, {
-                                        answers = answers + (q.id to option); graded = false
-                                    })
-                                    Text(option)
-                                }
-                            } else {
-                                OutlinedTextField(answers[q.id].orEmpty(), {
-                                    answers = answers + (q.id to it); graded = false
-                                }, label = { Text("Votre réponse") }, modifier = Modifier.fillMaxWidth())
-                            }
+            }
+            OutlinedTextField(
+                value = searchText,
+                onValueChange = { searchText = it },
+                label = { Text("Rechercher une question ou un sujet") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+        }
+
+        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+
+        if (showQuiz && graded) {
+            val correctCount = gradeResults.values.count { it.correct }
+            val wrongCount = (finalTotal - correctCount).coerceAtLeast(0)
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("🏆", style = MaterialTheme.typography.displayMedium)
+                    Text("FÉLICITATIONS !", style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                    Text("Vous avez terminé votre questionnaire.", fontWeight = FontWeight.SemiBold)
+                    Text("\$finalScore / \$finalTotal", style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.Bold)
+                    Text(if (finalTotal > 0) "\${(finalScore * 100) / finalTotal} % de réussite" else "Résultat indisponible")
+                    Text("\$correctCount bonne(s) réponse(s) • \$wrongCount mauvaise(s) réponse(s)")
+                    Text("Continuez à apprendre et à progresser !", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            Text("CORRECTION DÉTAILLÉE", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            selectedQuestions.forEachIndexed { index, q ->
+                val result = gradeResults[q.id]
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("QUESTION \${index + 1}", fontWeight = FontWeight.Bold)
+                            Text(if (result?.correct == true) "✓ Bonne réponse" else "✗ Mauvaise réponse",
+                                color = if (result?.correct == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                fontWeight = FontWeight.Bold)
                         }
+                        Text(q.prompt, fontWeight = FontWeight.SemiBold)
+                        Text("Votre réponse : \${answers[q.id].orEmpty().ifBlank { "Aucune réponse fournie" }}")
+                        Text("Bonne réponse : \${result?.expectedAnswer ?: "Correction indisponible"}",
+                            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text(if (result?.correct == true) "Résultat : Correct" else "Résultat : Incorrect")
+                        Text("Explication détaillée : \${result?.explanation ?: "Aucune explication disponible."}")
                     }
                 }
             }
             Button(onClick = {
-                scope.launch {
-                    grading = true; error = ""
-                    try {
-                        val payload = JSONObject().put("responses", JSONArray().also { array ->
-                            selected.forEach { id -> array.put(JSONObject().put("id", id).put("answer", answers[id].orEmpty())) }
-                        })
-                        val result = callClientServiceTool(sessionToken, "exam_grade", payload)
-                        val rows = result.optJSONArray("results") ?: JSONArray()
-                        gradeResults = buildMap {
-                            for (i in 0 until rows.length()) {
-                                val item = rows.optJSONObject(i) ?: continue
-                                put(item.optLong("id"), ExamGradeResult(item.optBoolean("correct"),
-                                    item.optString("expectedAnswer"), item.optString("explanation")))
+                showQuiz = false
+                graded = false
+                selected = emptySet()
+                answers = emptyMap()
+                gradeResults = emptyMap()
+                questionIndex = 0
+            }, modifier = Modifier.fillMaxWidth()) { Text("TERMINER ET CHOISIR UN AUTRE QUESTIONNAIRE") }
+        } else if (showQuiz && currentQuestion != null) {
+            Text("QUESTION \${questionIndex + 1} SUR \${selectedQuestions.size}",
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            LinearProgressIndicator(
+                progress = { (questionIndex + 1).toFloat() / selectedQuestions.size.coerceAtLeast(1) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(currentQuestion.prompt, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    if (currentQuestion.options.isNotEmpty()) {
+                        currentQuestion.options.forEach { option ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(
+                                    selected = answers[currentQuestion.id] == option,
+                                    onClick = { answers = answers + (currentQuestion.id to option) }
+                                )
+                                Text(option, modifier = Modifier.weight(1f))
                             }
                         }
-                        graded = true
-                        showCorrections = true
-                        error = "Résultat : ${result.optInt("score")} / ${result.optInt("total")}"
-                    } catch (e: Exception) { error = e.message ?: "Correction impossible." }
-                    finally { grading = false }
+                    } else {
+                        OutlinedTextField(
+                            value = answers[currentQuestion.id].orEmpty(),
+                            onValueChange = { answers = answers + (currentQuestion.id to it) },
+                            label = { Text("Votre réponse") },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
-            }, enabled = !grading && !graded, modifier = Modifier.fillMaxWidth()) {
-                Text(if (grading) "Correction en cours…" else "VALIDER MES RÉPONSES")
             }
-        }else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { questionIndex = (questionIndex - 1).coerceAtLeast(0) },
+                    enabled = questionIndex > 0 && !grading, modifier = Modifier.weight(1f)) {
+                    Text("PRÉCÉDENT")
+                }
+                Button(onClick = {
+                    if (questionIndex < selectedQuestions.lastIndex) {
+                        questionIndex++
+                    } else {
+                        scope.launch {
+                            grading = true
+                            error = ""
+                            try {
+                                val payload = JSONObject().put("responses", JSONArray().also { array ->
+                                    selectedQuestions.forEach { q ->
+                                        array.put(JSONObject().put("id", q.id).put("answer", answers[q.id].orEmpty()))
+                                    }
+                                })
+                                val result = callClientServiceTool(sessionToken, "exam_grade", payload)
+                                val rows = result.optJSONArray("results") ?: JSONArray()
+                                gradeResults = buildMap {
+                                    for (i in 0 until rows.length()) {
+                                        val item = rows.optJSONObject(i) ?: continue
+                                        put(item.optLong("id"), ExamGradeResult(
+                                            item.optBoolean("correct"),
+                                            item.optString("expectedAnswer"),
+                                            item.optString("explanation")
+                                        ))
+                                    }
+                                }
+                                finalScore = result.optInt("score")
+                                finalTotal = result.optInt("total")
+                                graded = true
+                            } catch (e: Exception) {
+                                error = e.message ?: "Correction impossible."
+                            } finally {
+                                grading = false
+                            }
+                        }
+                    }
+                }, enabled = !grading, modifier = Modifier.weight(1f)) {
+                    Text(when {
+                        grading -> "CORRECTION…"
+                        questionIndex < selectedQuestions.lastIndex -> "SUIVANT"
+                        else -> "TERMINER"
+                    })
+                }
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { selected = visibleQuestions.map { it.id }.toSet() },
+                    enabled = visibleQuestions.isNotEmpty()) { Text("TOUT SÉLECTIONNER") }
+                OutlinedButton(onClick = { selected = emptySet() }, enabled = selected.isNotEmpty()) {
+                    Text("EFFACER LA SÉLECTION")
+                }
+            }
             LazyColumn(Modifier.heightIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(questions.filter {
-                    category.isBlank() || it.category.contains(category, true) ||
-                        it.trade.contains(category, true) || it.title.contains(category, true)
-                }) { q ->
+                items(visibleQuestions) { q ->
                     Card(Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(q.id in selected, {
+                            Checkbox(checked = q.id in selected, onCheckedChange = {
                                 selected = if (it) selected + q.id else selected - q.id
                             })
                             Column(Modifier.weight(1f)) {
@@ -253,7 +350,16 @@ private fun ExamBankWorkspace(sessionToken: String) {
             }
             OutlinedButton(onClick = { scope.launch { loadMore() } }, enabled = !loading,
                 modifier = Modifier.fillMaxWidth()) {
-                Text(if (loading) "Chargement…" else "Charger davantage de questions")
+                Text(if (loading) "Chargement…" else "CHARGER DAVANTAGE DE QUESTIONS")
+            }
+            Button(onClick = {
+                questionIndex = 0
+                answers = emptyMap()
+                gradeResults = emptyMap()
+                graded = false
+                showQuiz = true
+            }, enabled = selected.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+                Text("COMMENCER LE QUESTIONNAIRE (\${selected.size})")
             }
         }
     }
