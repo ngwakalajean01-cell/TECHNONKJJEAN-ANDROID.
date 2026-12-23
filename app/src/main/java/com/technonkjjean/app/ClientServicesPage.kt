@@ -75,7 +75,7 @@ private data class ServiceCatalogItem(
     val photoUrl: String
 ) {
     val totalPrice: BigDecimal get() = price.add(feeAmount)
-)
+}
 
 private data class ServiceRequestFile(
     val id: String,
@@ -750,7 +750,7 @@ private fun ServicePaymentPage(
                         Button(onClick = onSubmit, enabled = !submitting, modifier = Modifier.fillMaxWidth()) {
                             AppText(when {
                                 submitting -> "Transmission…"
-                                service.totalPrice > BigDecimal.ZERO -> "PAYER ICI"
+                                service.totalPrice > BigDecimal.ZERO -> "PAYEZ ICI"
                                 else -> "ENVOYER LA DEMANDE"
                             })
                         }
