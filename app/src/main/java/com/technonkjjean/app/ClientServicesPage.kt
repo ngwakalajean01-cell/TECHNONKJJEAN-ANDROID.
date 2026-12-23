@@ -808,7 +808,7 @@ private fun serviceDescriptionForNumber(number: Int, publishedDescription: Strin
         28 -> "Améliorez vos textes avec des contrôles typographiques et des suggestions de correction."
         29 -> "Enregistrez vos produits, quantités, prix d’achat et de vente et suivez votre stock."
         30 -> "Générez un QR code à partir d’un texte, d’un lien ou de coordonnées."
-        31 -> "Enregistrez et écoutez des notes vocales au format M4A/AAC."
+        31 -> "Enregistrez, écoutez et convertissez des fichiers audio entre conteneurs pris en charge, selon la compatibilité du codec."
         else -> "Consultez les conditions de ce service et transmettez votre demande à ADM."
     }
 }
