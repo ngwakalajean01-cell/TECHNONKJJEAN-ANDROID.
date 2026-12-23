@@ -509,6 +509,10 @@ private fun VoiceRecorderWorkspace() {
     var file by remember { mutableStateOf<File?>(null) }
     var recording by remember { mutableStateOf(false) }
     var format by remember { mutableStateOf("M4A / AAC") }
+    var sourceUri by remember { mutableStateOf<Uri?>(null) }
+    var converting by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { sourceUri = it }
     var message by remember { mutableStateOf("Choisissez un format puis démarrez un enregistrement.") }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) message = "Autorisation du microphone refusée."
