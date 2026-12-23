@@ -253,7 +253,15 @@ internal fun TousLesServicesPage(
         enabled = selectedRequest != null || selectedService != null
     ) {
         when {
-            selectedRequest != null && showRequestDetails -> showRequestDetails = false
+            selectedRequest != null && showRequestDetails -> {
+                val current = selectedRequest!!
+                if (current.status.lowercase() in setOf("approved", "published") &&
+                    current.paymentStatus.lowercase() == "confirmed") {
+                    showRequestDetails = false
+                } else {
+                    selectedRequest = null
+                }
+            }
             selectedRequest != null -> selectedRequest = null
             selectedService != null && !submitting -> selectedService = null
         }
