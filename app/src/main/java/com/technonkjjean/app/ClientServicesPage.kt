@@ -538,9 +538,21 @@ internal fun TousLesServicesPage(
                         try {
                             val session = prefs.getString("SESSION_TOKEN", "").orEmpty()
                             if (session.isBlank()) throw IOException("Reconnectez-vous pour envoyer une demande.")
+                            val existingReleased = requests.firstOrNull {
+                                it.serviceNumber == service.number &&
+                                    it.status.lowercase() in setOf("approved", "published") &&
+                                    it.paymentStatus.lowercase() in setOf("confirmed", "not_required")
+                            }
+                            if (existingReleased != null) {
+                                selectedService = null
+                                selectedRequest = existingReleased
+                                requestDescription = ""
+                                return@launch
+                            }
                             val existingPending = requests.firstOrNull {
-                                it.serviceTitle.equals(service.title, ignoreCase = true) &&
-                                    (it.paymentStatus == "pending" || it.status in setOf("pending", "under_review", "correction_requested"))
+                                it.serviceNumber == service.number &&
+                                    (it.paymentStatus.lowercase() == "pending" ||
+                                     it.status.lowercase() in setOf("pending", "under_review", "correction_requested"))
                             }
                             if (existingPending != null) {
                                 resultMessage = "Vous avez déjà une demande en cours pour ce service."
@@ -795,7 +807,15 @@ private suspend fun callClientServiceRpc(name: String, payload: JSONObject): JSO
             val status = connection.responseCode
             val body = (if (status in 200..299) connection.inputStream else connection.errorStream)
                 ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            if (status !in 200..299) throw IOException("Le serveur a refusé la demande (HTTP $status).")
+            if (status !in 200..299) {
+                val serverMessage = runCatching {
+                    val error = JSONObject(body)
+                    listOf("message", "details", "hint", "error")
+                        .firstNotNullOfOrNull { key -> error.optString(key).takeIf { it.isNotBlank() && it != "null" } }
+                }.getOrNull()
+                val detail = serverMessage ?: body.take(500).ifBlank { "Réponse vide du serveur." }
+                throw IOException("HTTP $status — $detail")
+            }
             JSONObject(body)
         } finally {
             connection.disconnect()
