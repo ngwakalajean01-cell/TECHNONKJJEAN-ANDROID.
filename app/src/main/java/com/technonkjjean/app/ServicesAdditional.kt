@@ -209,7 +209,7 @@ internal fun MultilingualTranslatorCard(sessionToken: String) {
                             translated = result.optString("answer")
                             note = "Traduction automatique. Vérifiez les expressions idiomatiques et les variantes locales."
                         } catch (e: Exception) {
-                            if (!offlineResult.isNullOrBlank()) {
+                            if (!offlineResult.isNullOrBlank() && offlineResult != "Traduction à valider") {
                                 translated = offlineResult
                                 note = "Traduction de référence hors connexion. La traduction complète nécessite une connexion Internet."
                             } else {
