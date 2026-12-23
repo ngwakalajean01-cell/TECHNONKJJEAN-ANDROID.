@@ -203,21 +203,7 @@ private fun ExamBankWorkspace(sessionToken: String) {
         if (showQuiz && graded) {
             val correctCount = gradeResults.values.count { it.correct }
             val wrongCount = (finalTotal - correctCount).coerceAtLeast(0)
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("🏆", style = MaterialTheme.typography.displayMedium)
-                    Text("FÉLICITATIONS !", style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
-                    Text("Vous avez terminé votre questionnaire.", fontWeight = FontWeight.SemiBold)
-                    Text("$finalScore / $finalTotal", style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.Bold)
-                    Text(if (finalTotal > 0) "${(finalScore * 100) / finalTotal} % de réussite" else "Résultat indisponible")
-                    Text("$correctCount bonne(s) réponse(s) • $wrongCount mauvaise(s) réponse(s)")
-                    Text("Continuez à apprendre et à progresser !", style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-            Text("CORRECTION DÉTAILLÉE", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+
             selectedQuestions.forEachIndexed { index, q ->
                 val result = gradeResults[q.id]
                 Card(Modifier.fillMaxWidth()) {
@@ -240,6 +226,21 @@ private fun ExamBankWorkspace(sessionToken: String) {
                     }
                 }
             }
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("🏆", style = MaterialTheme.typography.displayMedium)
+                    Text("FÉLICITATIONS !", style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                    Text("Vous avez terminé votre questionnaire.", fontWeight = FontWeight.SemiBold)
+                    Text("$finalScore / $finalTotal", style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.Bold)
+                    Text(if (finalTotal > 0) "${(finalScore * 100) / finalTotal} % de réussite" else "Résultat indisponible")
+                    Text("$correctCount bonne(s) réponse(s) • $wrongCount mauvaise(s) réponse(s)")
+                    Text("Continuez à apprendre et à progresser !", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            Text("CORRECTION DÉTAILLÉE", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Button(onClick = {
                 showQuiz = false
                 graded = false
