@@ -6,6 +6,7 @@ on:
       - main
       - optimisation/performance-cache-io
       - feature/v9.0.0-services-photos-loading
+      - feature/services-techno-math-v1
       - fix/v9.0.0-settings-accessibility-services
   pull_request:
     branches:
