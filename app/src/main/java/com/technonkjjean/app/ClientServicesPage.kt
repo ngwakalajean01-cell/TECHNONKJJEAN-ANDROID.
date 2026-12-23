@@ -136,6 +136,14 @@ private val serviceMenuGroups = listOf(
         listOf("Assistant mathématique", "Assistant scolaire", "Traducteur multilingue", "Transcription audio et texte"),
         setOf(21, 22, 23, 24),
         "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=1000&q=80"
+    ),
+    ServiceMenuGroup(
+        "🧰",
+        "OUTILS INTELLIGENTS ET PROFESSIONNELS",
+        "Questionnaires, apprentissage numérique, gestion commerciale, QR codes et outils audio.",
+        listOf("Questionnaires et examens", "Résumé de cours", "Initiation numérique", "Correction du français", "Gestion de stock et ventes", "QR codes", "Enregistrement vocal"),
+        setOf(25, 26, 27, 28, 29, 30, 31),
+        "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1000&q=80"
     )
 )
 
@@ -793,6 +801,13 @@ private fun serviceDescriptionForNumber(number: Int, publishedDescription: Strin
         18 -> "Préparation et mise en forme d’un dossier destiné à une association ou une ONG."
         19 -> "Formation et explication pratique de l’utilisation d’applications numériques."
         20 -> "Dictionnaire français basé sur le Wiktionnaire : recherchez des mots et consultez leurs définitions, leur nature grammaticale et leurs informations linguistiques."
+        25 -> "Questionnaires et examens évolutifs : sélectionnez les questions publiées, répondez puis consultez votre résultat et les explications."
+        26 -> "Transformez vos cours en résumés structurés et fiches de révision à partir de vos propres textes."
+        27 -> "Apprenez progressivement les bases de l’informatique, des outils numériques et de la sécurité."
+        28 -> "Améliorez vos textes avec des contrôles typographiques et des suggestions de correction."
+        29 -> "Enregistrez vos produits, quantités, prix d’achat et de vente et suivez votre stock."
+        30 -> "Générez un QR code à partir d’un texte, d’un lien ou de coordonnées."
+        31 -> "Enregistrez et écoutez des notes vocales au format M4A/AAC."
         else -> "Consultez les conditions de ce service et transmettez votre demande à ADM."
     }
 }
@@ -1141,6 +1156,7 @@ private fun ServiceWorkspaceCard(serviceNumber: Int, serviceTitle: String) {
         22 -> SchoolAssistantCard()
         23 -> MultilingualTranslatorCard()
         24 -> AudioTranscriptionCard()
+        in 25..31 -> AdvancedServiceWorkspace(serviceNumber, serviceTitle)
         else -> {
         val guide = serviceWorkspaceGuide(serviceNumber)
         Card(Modifier.fillMaxWidth()) {
