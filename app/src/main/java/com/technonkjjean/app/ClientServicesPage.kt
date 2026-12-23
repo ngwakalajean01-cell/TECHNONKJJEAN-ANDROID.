@@ -2,6 +2,7 @@ package com.technonkjjean.app
 
 import com.technonkjjean.app.AppText
 
+import android.content.Context
 import android.content.SharedPreferences
 import android.content.Intent
 import android.net.Uri
@@ -134,6 +135,55 @@ private val serviceMenuGroups = listOf(
     ServiceMenuGroup("👥", "Services professionnels et opportunités commerciales", "Annuaire, visibilité des professionnels et référencement des prestataires.", listOf("Annuaire des professionnels", "Référencement des prestataires", "Services immobiliers"), setOf(8, 11), "https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1000&q=80")
 )
 
+private suspend fun loadOrDownloadMenuPhoto(context: Context, url: String): Bitmap? =
+    withContext(Dispatchers.IO) {
+        runCatching {
+            val directory = File(context.applicationContext.filesDir, "menu_photos").apply { mkdirs() }
+            val cacheFile = File(directory, "${url.hashCode().toUInt().toString(16)}.jpg")
+            if (cacheFile.exists()) {
+                BitmapFactory.decodeFile(cacheFile.absolutePath)?.let { return@withContext it }
+                cacheFile.delete()
+            }
+
+            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 10000
+                readTimeout = 15000
+                requestMethod = "GET"
+                setRequestProperty("User-Agent", "TECHNONKJJEAN-Android")
+                setRequestProperty("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
+            }
+            try {
+                if (connection.responseCode !in 200..299) return@withContext null
+                val downloaded = connection.inputStream.use { BitmapFactory.decodeStream(it) }
+                    ?: return@withContext null
+                val temporary = File(directory, cacheFile.name + ".tmp")
+                val saved = runCatching {
+                    FileOutputStream(temporary).use { output ->
+                        if (!downloaded.compress(Bitmap.CompressFormat.JPEG, 84, output)) {
+                            throw IOException("Échec de l'enregistrement de la photo.")
+                        }
+                        output.fd.sync()
+                    }
+                    if (!temporary.renameTo(cacheFile)) {
+                        FileOutputStream(cacheFile).use { output ->
+                            if (!downloaded.compress(Bitmap.CompressFormat.JPEG, 84, output)) {
+                                throw IOException("Échec de la mise en cache de la photo.")
+                            }
+                            output.fd.sync()
+                        }
+                        temporary.delete()
+                    }
+                }.isSuccess
+                if (saved) downloaded else {
+                    downloaded.recycle()
+                    null
+                }
+            } finally {
+                connection.disconnect()
+            }
+        }.getOrNull()
+    }
+
 @Composable
 internal fun MenuPresentationPhoto(
     url: String,
@@ -146,39 +196,7 @@ internal fun MenuPresentationPhoto(
     var failed by remember(url) { mutableStateOf(false) }
 
     LaunchedEffect(url) {
-        bitmap = withContext(Dispatchers.IO) {
-            runCatching {
-                val directory = File(context.filesDir, "menu_photos").apply { mkdirs() }
-                val cacheFile = File(directory, "${url.hashCode().toUInt().toString(16)}.jpg")
-                val cached = if (cacheFile.exists()) BitmapFactory.decodeFile(cacheFile.absolutePath) else null
-                if (cached != null) {
-                    cached
-                } else {
-                    val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 10000
-                        readTimeout = 15000
-                        requestMethod = "GET"
-                        setRequestProperty("User-Agent", "TECHNONKJJEAN-Android")
-                    }
-                    try {
-                        if (connection.responseCode !in 200..299) null
-                        else {
-                            val downloaded = connection.inputStream.use { BitmapFactory.decodeStream(it) }
-                            if (downloaded != null) {
-                                runCatching {
-                                    FileOutputStream(cacheFile).use {
-                                        downloaded.compress(Bitmap.CompressFormat.JPEG, 82, it)
-                                    }
-                                }
-                            }
-                            downloaded
-                        }
-                    } finally {
-                        connection.disconnect()
-                    }
-                }
-            }.getOrNull()
-        }
+        bitmap = loadOrDownloadMenuPhoto(context, url)
         failed = bitmap == null
     }
 
@@ -302,6 +320,17 @@ internal fun TousLesServicesPage(
 
         if (catalogError.isNotBlank()) errorMessage = catalogError
         loading = false
+    }
+
+    LaunchedEffect(Unit) {
+        // Précharger les visuels des catégories afin qu'ils restent visibles hors connexion
+        // après le premier chargement réussi. Les images déjà en cache ne sont pas retéléchargées.
+        withContext(Dispatchers.IO) {
+            serviceMenuGroups.map { it.photoUrl }.distinct().forEach { photoUrl ->
+                val cachedBitmap = loadOrDownloadMenuPhoto(context, photoUrl)
+                cachedBitmap?.recycle()
+            }
+        }
     }
 
     LaunchedEffect(notificationMessage) { reload() }
