@@ -204,6 +204,7 @@ private fun ExamBankWorkspace(sessionToken: String) {
             val correctCount = gradeResults.values.count { it.correct }
             val wrongCount = (finalTotal - correctCount).coerceAtLeast(0)
 
+            Text("CORRECTION DÉTAILLÉE", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             selectedQuestions.forEachIndexed { index, q ->
                 val result = gradeResults[q.id]
                 Card(Modifier.fillMaxWidth()) {
@@ -240,7 +241,6 @@ private fun ExamBankWorkspace(sessionToken: String) {
                     Text("Continuez à apprendre et à progresser !", style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            Text("CORRECTION DÉTAILLÉE", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Button(onClick = {
                 showQuiz = false
                 graded = false
