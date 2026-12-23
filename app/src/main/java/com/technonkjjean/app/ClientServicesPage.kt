@@ -943,8 +943,8 @@ private fun ServiceWorkspaceCard(serviceNumber: Int, serviceTitle: String, sessi
     when (serviceNumber) {
         20 -> WiktionnaireDictionaryCard()
         21 -> MathAssistantCard()
-        22 -> SchoolAssistantCard()
-        23 -> MultilingualTranslatorCard()
+        22 -> SchoolAssistantCard(sessionToken)
+        23 -> MultilingualTranslatorCard(sessionToken)
         24 -> AudioTranscriptionCard()
         in 25..31 -> AdvancedServiceWorkspace(serviceNumber, serviceTitle, sessionToken)
         else -> {
