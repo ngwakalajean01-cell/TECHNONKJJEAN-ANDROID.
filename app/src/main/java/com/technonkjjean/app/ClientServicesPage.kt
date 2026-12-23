@@ -70,8 +70,11 @@ private data class ServiceCatalogItem(
     val title: String,
     val description: String,
     val price: BigDecimal,
+    val feeAmount: BigDecimal,
     val currency: String,
     val photoUrl: String
+) {
+    val totalPrice: BigDecimal get() = price.add(feeAmount)
 )
 
 private data class ServiceRequestFile(
@@ -118,21 +121,14 @@ private data class ServiceMenuGroup(
 )
 
 private val serviceMenuGroups = listOf(
-    ServiceMenuGroup("🎓", "Apprentissage et accompagnement scolaire", "Tutorat, soutien scolaire et accompagnement pédagogique.", listOf("Tutorat", "Exercices et révisions", "Préparation aux examens"), setOf(16), "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🏫", "Écoles, universités et vie étudiante", "Services et solutions numériques destinés aux établissements et aux étudiants.", listOf("Services scolaires", "Vie universitaire", "Accompagnement étudiant"), setOf(14), "https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("💼", "Emploi, carrière et opportunités", "Espace d'information sur l'emploi, les carrières et les opportunités professionnelles.", listOf("Offres d'emploi", "Orientation professionnelle", "Opportunités de carrière"), emptySet(), "https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("📅", "Gestion personnelle et organisation", "Outils et accompagnement pour organiser les activités et les tâches personnelles.", listOf("Organisation personnelle", "Planification", "Suivi des activités"), emptySet(), "https://images.unsplash.com/photo-1506784983877-45594efa4cbe?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("💻", "Informatique, numérique et technologies", "Création de sites Web, maintenance informatique et formations aux applications.", listOf("Création de sites Web", "Maintenance informatique", "Formation aux applications"), setOf(2, 10, 13, 19), "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🌱", "Agriculture et environnement", "Informations et services liés aux activités agricoles et à la protection de l'environnement.", listOf("Conseils agricoles", "Environnement", "Initiatives durables"), emptySet(), "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🩺", "Santé et éducation sanitaire", "Informations de sensibilisation et ressources d'éducation sanitaire.", listOf("Sensibilisation", "Éducation sanitaire", "Prévention"), emptySet(), "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🎭", "Culture et patrimoine", "Création et diffusion de contenus culturels, audio et vidéo.", listOf("Contenus audio", "Contenus vidéo", "Culture et patrimoine"), setOf(17), "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🚗", "Transport et automobile", "Espace d'information et de services autour du transport et de l'automobile.", listOf("Transport", "Automobile", "Mobilité"), emptySet(), "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🌐", "Entrepreneuriat, commerce et gestion", "Outils de visibilité commerciale, catalogues et accompagnement des entrepreneurs.", listOf("Catalogues WhatsApp Business", "Dossiers professionnels", "Publicité des entreprises", "Photos de produits avec IA"), setOf(4, 6, 7, 15), "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🤝", "Communauté, collaboration et événements", "Services numériques, communication et préparation de dossiers pour les organisations.", listOf("Services numériques pour églises", "Communication évangélique", "Dossiers pour associations et ONG"), setOf(5, 12, 18), "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🧾", "Documents et outils numériques avancés", "Création de supports graphiques et de documents numériques professionnels.", listOf("Affiches publicitaires", "Logos et identités visuelles", "Cartes de visite numériques"), setOf(1, 3, 9, 20), "https://images.unsplash.com/photo-1455390582262-044cdea277a8?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🏢", "Établissements, événements et administration", "Informations et accompagnement liés aux établissements et aux démarches administratives.", listOf("Informations sur les établissements", "Événements", "Accompagnement administratif"), emptySet(), "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("🛡️", "Confiance, sécurité et protection", "Ressources d'information sur la confiance, la sécurité et la protection des utilisateurs.", listOf("Bonnes pratiques", "Sécurité numérique", "Protection des utilisateurs"), emptySet(), "https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=1000&q=80"),
-    ServiceMenuGroup("👥", "Services professionnels et opportunités commerciales", "Annuaire, visibilité des professionnels et référencement des prestataires.", listOf("Annuaire des professionnels", "Référencement des prestataires", "Services immobiliers"), setOf(8, 11), "https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1000&q=80")
+    ServiceMenuGroup(
+        "📖",
+        "DICTIONNAIRE FRANÇAIS",
+        "Recherchez des mots français, consultez leurs définitions et leurs informations linguistiques après validation de votre demande par ADM.",
+        listOf("Recherche de mots", "Définitions", "Informations linguistiques"),
+        setOf(20),
+        "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=1000&q=80"
+    )
 )
 
 private suspend fun loadOrDownloadMenuPhoto(context: Context, url: String): Bitmap? =
@@ -636,7 +632,7 @@ internal fun TousLesServicesPage(
                                 selectedService = null
                                 return@launch
                             }
-                            val rpc = if (service.price > BigDecimal.ZERO) {
+                            val rpc = if (service.totalPrice > BigDecimal.ZERO) {
                                 callClientServiceRpc("create_paid_service_request", JSONObject()
                                     .put("p_session_token", session)
                                     .put("p_service_number", service.number)
@@ -653,8 +649,10 @@ internal fun TousLesServicesPage(
                                 throw IOException(rpc.optString("message", "La demande n'a pas été enregistrée."))
                             }
                             resultMessage = rpc.optString("message", "Votre demande a été transmise à l'administration ADM.")
-                            resultDetails = if (service.price > BigDecimal.ZERO) {
-                                "Montant : ${rpc.optString("amount")} ${rpc.optString("currency", service.currency)}\n" +
+                            resultDetails = if (service.totalPrice > BigDecimal.ZERO) {
+                                "Prix : ${rpc.optString("price", service.price.toPlainString())} ${rpc.optString("currency", service.currency)}\n" +
+                                    "Frais : ${rpc.optString("fee_amount", service.feeAmount.toPlainString())} ${rpc.optString("currency", service.currency)}\n" +
+                                    "Total à payer : ${rpc.optString("amount")} ${rpc.optString("currency", service.currency)}\n" +
                                     "Numéro de paiement : ${rpc.optString("merchant_number")}\n" +
                                     "Téléphone du profil : ${rpc.optString("client_phone")}\n\n" +
                                     "La validation est effectuée manuellement par ADM. Aucun accès payant n'est accordé avant confirmation."
@@ -733,10 +731,10 @@ private fun ServicePaymentPage(
             item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AppText(if (service.price > BigDecimal.ZERO) "PAIEMENT ET VALIDATION" else "CONDITIONS DE LA DEMANDE", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                        AppText(if (service.totalPrice > BigDecimal.ZERO) "PAIEMENT ET VALIDATION" else "CONDITIONS DE LA DEMANDE", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
                         AppText("Le numéro de téléphone enregistré dans votre profil sera joint à votre demande.")
                         AppText("Votre demande sera transmise à ADM. Pour un service payant, le paiement est vérifié manuellement avant l'ouverture de l'accès.")
-                        if (service.price > BigDecimal.ZERO) {
+                        if (service.totalPrice > BigDecimal.ZERO) {
                             AppText("Cette page ne réalise pas encore de paiement automatique. Après transmission, les instructions et le numéro de paiement fournis par le serveur seront affichés.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF8A4B08))
                         } else {
                             AppText("Aucun paiement ne sera demandé à cette étape : le tarif n'est pas configuré comme montant positif.", style = MaterialTheme.typography.bodySmall)
@@ -752,7 +750,7 @@ private fun ServicePaymentPage(
                         Button(onClick = onSubmit, enabled = !submitting, modifier = Modifier.fillMaxWidth()) {
                             AppText(when {
                                 submitting -> "Transmission…"
-                                service.price > BigDecimal.ZERO -> "PAYER ICI"
+                                service.totalPrice > BigDecimal.ZERO -> "PAYER ICI"
                                 else -> "ENVOYER LA DEMANDE"
                             })
                         }
@@ -792,8 +790,11 @@ private fun serviceDescriptionForNumber(number: Int, publishedDescription: Strin
 }
 
 private fun servicePriceLabel(service: ServiceCatalogItem): String =
-    if (service.price > BigDecimal.ZERO) {
-        "${service.price.stripTrailingZeros().toPlainString()} ${service.currency}"
+    if (service.totalPrice > BigDecimal.ZERO) {
+        val base = "${service.price.stripTrailingZeros().toPlainString()} ${service.currency}"
+        val fees = "${service.feeAmount.stripTrailingZeros().toPlainString()} ${service.currency}"
+        val total = "${service.totalPrice.stripTrailingZeros().toPlainString()} ${service.currency}"
+        if (service.feeAmount > BigDecimal.ZERO) "Prix : $base • Frais : $fees • Total : $total" else total
     } else {
         "Tarif à confirmer par ADM"
     }
@@ -819,7 +820,7 @@ private fun paymentStatusLabel(status: String): String = when (status.lowercase(
 private suspend fun fetchPublishedServiceCatalog(): List<ServiceCatalogItem> =
     withContext(Dispatchers.IO) {
         val url = BuildConfig.SUPABASE_URL.trimEnd('/') +
-            "/rest/v1/service_categories?select=service_number,service_title,description,price,currency,is_published&is_published=eq.true&order=service_number.asc"
+            "/rest/v1/service_categories?select=service_number,service_title,description,price,fee_amount,currency,is_published&is_published=eq.true&order=service_number.asc"
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 15000
@@ -844,6 +845,7 @@ private suspend fun fetchPublishedServiceCatalog(): List<ServiceCatalogItem> =
                             title = item.optString("service_title"),
                             description = serviceDescriptionForNumber(item.optInt("service_number"), item.optString("description")),
                             price = runCatching { BigDecimal(item.optString("price", "0")) }.getOrDefault(BigDecimal.ZERO),
+                            feeAmount = runCatching { BigDecimal(item.optString("fee_amount", "0")) }.getOrDefault(BigDecimal.ZERO),
                             currency = item.optString("currency", "FC").ifBlank { "FC" },
                             photoUrl = servicePhotoForNumber(item.optInt("service_number"))
                         )
