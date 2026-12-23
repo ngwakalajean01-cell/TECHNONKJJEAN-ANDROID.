@@ -210,10 +210,10 @@ private fun ExamBankWorkspace(sessionToken: String) {
                     Text("FÉLICITATIONS !", style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
                     Text("Vous avez terminé votre questionnaire.", fontWeight = FontWeight.SemiBold)
-                    Text("\$finalScore / \$finalTotal", style = MaterialTheme.typography.displaySmall,
+                    Text("$finalScore / $finalTotal", style = MaterialTheme.typography.displaySmall,
                         fontWeight = FontWeight.Bold)
                     Text(if (finalTotal > 0) "${(finalScore * 100) / finalTotal} % de réussite" else "Résultat indisponible")
-                    Text("\$correctCount bonne(s) réponse(s) • \$wrongCount mauvaise(s) réponse(s)")
+                    Text("$correctCount bonne(s) réponse(s) • $wrongCount mauvaise(s) réponse(s)")
                     Text("Continuez à apprendre et à progresser !", style = MaterialTheme.typography.bodyMedium)
                 }
             }
