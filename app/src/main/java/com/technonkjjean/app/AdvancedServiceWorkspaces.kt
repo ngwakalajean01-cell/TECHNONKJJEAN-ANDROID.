@@ -173,7 +173,7 @@ private fun ExamBankWorkspace(sessionToken: String) {
     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Text("QUESTIONNAIRES ET BANQUE D’EXERCICES", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text("Après confirmation du paiement, choisissez votre discipline et vos questions. Répondez une question à la fois, puis consultez votre correction détaillée et votre résultat final.")
-        Text("\${questions.size} question(s) chargée(s) • \${selected.size} sélectionnée(s)")
+        Text("${questions.size} question(s) chargée(s) • ${selected.size} sélectionnée(s)")
 
         if (!showQuiz) {
             Box {
@@ -212,7 +212,7 @@ private fun ExamBankWorkspace(sessionToken: String) {
                     Text("Vous avez terminé votre questionnaire.", fontWeight = FontWeight.SemiBold)
                     Text("\$finalScore / \$finalTotal", style = MaterialTheme.typography.displaySmall,
                         fontWeight = FontWeight.Bold)
-                    Text(if (finalTotal > 0) "\${(finalScore * 100) / finalTotal} % de réussite" else "Résultat indisponible")
+                    Text(if (finalTotal > 0) "${(finalScore * 100) / finalTotal} % de réussite" else "Résultat indisponible")
                     Text("\$correctCount bonne(s) réponse(s) • \$wrongCount mauvaise(s) réponse(s)")
                     Text("Continuez à apprendre et à progresser !", style = MaterialTheme.typography.bodyMedium)
                 }
@@ -223,17 +223,17 @@ private fun ExamBankWorkspace(sessionToken: String) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("QUESTION \${index + 1}", fontWeight = FontWeight.Bold)
+                            Text("QUESTION ${index + 1}", fontWeight = FontWeight.Bold)
                             Text(if (result?.correct == true) "✓ Bonne réponse" else "✗ Mauvaise réponse",
                                 color = if (result?.correct == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                                 fontWeight = FontWeight.Bold)
                         }
                         Text(q.prompt, fontWeight = FontWeight.SemiBold)
-                        Text("Votre réponse : \${answers[q.id].orEmpty().ifBlank { "Aucune réponse fournie" }}")
-                        Text("Bonne réponse : \${result?.expectedAnswer ?: "Correction indisponible"}",
+                        Text("Votre réponse : ${answers[q.id].orEmpty().ifBlank { "Aucune réponse fournie" }}")
+                        Text("Bonne réponse : ${result?.expectedAnswer ?: "Correction indisponible"}",
                             color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         Text(if (result?.correct == true) "Résultat : Correct" else "Résultat : Incorrect")
-                        Text("Explication détaillée : \${result?.explanation ?: "Aucune explication disponible."}")
+                        Text("Explication détaillée : ${result?.explanation ?: "Aucune explication disponible."}")
                     }
                 }
             }
@@ -246,7 +246,7 @@ private fun ExamBankWorkspace(sessionToken: String) {
                 questionIndex = 0
             }, modifier = Modifier.fillMaxWidth()) { Text("TERMINER ET CHOISIR UN AUTRE QUESTIONNAIRE") }
         } else if (showQuiz && currentQuestion != null) {
-            Text("QUESTION \${questionIndex + 1} SUR \${selectedQuestions.size}",
+            Text("QUESTION ${questionIndex + 1} SUR ${selectedQuestions.size}",
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             LinearProgressIndicator(
                 progress = { (questionIndex + 1).toFloat() / selectedQuestions.size.coerceAtLeast(1) },
@@ -359,7 +359,7 @@ private fun ExamBankWorkspace(sessionToken: String) {
                 graded = false
                 showQuiz = true
             }, enabled = selected.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
-                Text("COMMENCER LE QUESTIONNAIRE (\${selected.size})")
+                Text("COMMENCER LE QUESTIONNAIRE (${selected.size})")
             }
         }
     }
