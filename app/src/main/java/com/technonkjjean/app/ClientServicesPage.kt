@@ -122,12 +122,18 @@ private data class ServiceMenuGroup(
 
 private val serviceMenuGroups = listOf(
     ServiceMenuGroup(
-        "📖",
-        "DICTIONNAIRE FRANÇAIS",
-        "Recherchez des mots français, consultez leurs définitions et leurs informations linguistiques après validation de votre demande par ADM.",
-        listOf("Recherche de mots", "Définitions", "Informations linguistiques"),
-        setOf(20),
-        "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=1000&q=80"
+        "🧠",
+        "SERVICES INTELLIGENTS TECHNONKJJEAN",
+        "Des outils éducatifs et linguistiques développés par TECHNONKJJEAN : dictionnaire, mathématiques, accompagnement scolaire, traduction et transcription.",
+        listOf(
+            "Dictionnaire français",
+            "Assistant mathématique",
+            "Assistant scolaire",
+            "Traducteur multilingue",
+            "Transcription audio et texte"
+        ),
+        setOf(20, 21, 22, 23, 24),
+        "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=1000&q=80"
     )
 )
 
@@ -1127,9 +1133,10 @@ private fun WiktionnaireDictionaryCard() {
 
 @Composable
 private fun ServiceWorkspaceCard(serviceNumber: Int, serviceTitle: String) {
-    if (serviceNumber == 20) {
-        WiktionnaireDictionaryCard()
-    } else {
+    when (serviceNumber) {
+        20 -> WiktionnaireDictionaryCard()
+        21 -> MathAssistantCard()
+        else -> {
         val guide = serviceWorkspaceGuide(serviceNumber)
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1149,6 +1156,7 @@ private fun ServiceWorkspaceCard(serviceNumber: Int, serviceTitle: String) {
                     color = Color(0xFF52647A)
                 )
             }
+        }
         }
     }
 }
