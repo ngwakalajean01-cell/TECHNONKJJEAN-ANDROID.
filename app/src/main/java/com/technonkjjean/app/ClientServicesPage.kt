@@ -255,6 +255,8 @@ internal fun TousLesServicesPage(
     var selectedService by remember { mutableStateOf<ServiceCatalogItem?>(null) }
     var selectedRequest by remember { mutableStateOf<ServiceRequestSummary?>(null) }
     var requestDescription by remember { mutableStateOf("") }
+    var searchQuery by remember { mutableStateOf("") }
+    var searchOpen by remember { mutableStateOf(false) }
 
     var submitting by remember { mutableStateOf(false) }
     var resultMessage by remember { mutableStateOf("") }
@@ -304,26 +306,28 @@ internal fun TousLesServicesPage(
 
     LaunchedEffect(notificationMessage) { reload() }
 
-    Column(modifier = Modifier.fillMaxSize().padding(14.dp)) {
+    val visibleGroups = serviceMenuGroups.filter { group ->
+        searchQuery.isBlank() || group.title.contains(searchQuery, ignoreCase = true) ||
+            group.description.contains(searchQuery, ignoreCase = true) ||
+            services.any { service -> service.number in group.serviceNumbers &&
+                (service.title.contains(searchQuery, ignoreCase = true) || service.description.contains(searchQuery, ignoreCase = true)) }
+    }
+    if (selectedService == null) {
+    Column(modifier = Modifier.fillMaxSize().background(Color(0xFFF5F7FB)).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { AppText("← Retour") }
+            TextButton(onClick = onBack) { AppText("← Retour", color = Color(0xFF1565C0)) }
             Spacer(Modifier.weight(1f))
-            AppText("🛍️", fontSize = 30.sp)
+            AppText("TECHNONKJJEAN", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF4527A0))
+            TextButton(onClick = { searchOpen = !searchOpen }) { AppText(if (searchOpen) "✕" else "🔍", fontSize = 21.sp) }
         }
-        AppText(
-            "TOUS LES SERVICES",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = Color(0xFF1565C0),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-        AppText(
-            "Découvrez les services disponibles, leurs conditions et leurs tarifs.",
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 10.dp)
-        )
+        AppText("TOUS LES SERVICES", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color(0xFF1565C0), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        AppText("Découvrez les services disponibles, leurs conditions et leurs tarifs.", style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 8.dp))
+        if (searchOpen) {
+            OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), singleLine = true, label = { AppText("Rechercher un service ou une catégorie") })
+        }
+        if (selectedGroup == null && selectedRequest == null) {
+            AppText("${services.size} service(s) publié(s) • ${visibleGroups.size} catégorie(s)", color = Color(0xFF4527A0), fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+        }
 
         if (notificationMessage.isNotBlank()) {
             Card(modifier = Modifier.fillMaxWidth()) {
@@ -466,7 +470,7 @@ internal fun TousLesServicesPage(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
-                items(serviceMenuGroups) { group ->
+                items(visibleGroups) { group ->
                     val count = services.count { it.number in group.serviceNumbers }
                     Card(
                         modifier = Modifier.fillMaxWidth().clickable { selectedGroup = group },
@@ -517,7 +521,7 @@ internal fun TousLesServicesPage(
             }
         } else {
             val group = selectedGroup!!
-            val groupServices = services.filter { it.number in group.serviceNumbers }
+            val groupServices = services.filter { service -> service.number in group.serviceNumbers && (searchQuery.isBlank() || service.title.contains(searchQuery, ignoreCase = true) || service.description.contains(searchQuery, ignoreCase = true)) }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { selectedGroup = null }) { AppText("← Catégories") }
                 Spacer(Modifier.weight(1f))
@@ -565,113 +569,68 @@ internal fun TousLesServicesPage(
         }
     }
 
-    selectedService?.let { service ->
-        AlertDialog(
-            onDismissRequest = { if (!submitting) selectedService = null },
-            title = { AppText("🛍️ ${service.title}") },
-            text = {
-                Column {
-                    ServicePhoto(service.photoUrl, service.title)
-                    Spacer(Modifier.height(8.dp))
-                    AppText(service.description.ifBlank { "Description détaillée à compléter par l'administration." })
-                    Spacer(Modifier.height(8.dp))
-                    AppText("Tarif : ${servicePriceLabel(service)}", fontWeight = FontWeight.Bold)
-                    AppText("Avantages : suivi de la demande, historique et notification de son évolution.")
-                    AppText("Conditions : fournir les précisions nécessaires. Pour un service payant, ADM doit confirmer le paiement avant la suite du traitement.")
-                    AppText("Le numéro de téléphone enregistré dans votre profil sera utilisé pour votre demande.")
-                    OutlinedTextField(
-                        value = requestDescription,
-                        onValueChange = { requestDescription = it },
-                        label = { AppText("Précisions sur votre demande (facultatif)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 2
-                    )
-                    if (service.price > BigDecimal.ZERO) {
-                        AppText(
-                            "Après transmission, ADM vérifiera manuellement le paiement. L'accès ne sera ouvert qu'après confirmation.",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    } else {
-                        AppText(
-                            "Le tarif de ce service n'est pas configuré. Votre demande sera transmise à ADM sans créer de paiement.",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    enabled = !submitting,
-                    onClick = {
-                        scope.launch {
-                            submitting = true
-                            try {
-                                val session = prefs.getString("SESSION_TOKEN", "").orEmpty()
-                                if (session.isBlank()) throw IOException("Reconnectez-vous pour envoyer une demande.")
-                                val existingPending = requests.firstOrNull {
-                                    it.serviceTitle.equals(service.title, ignoreCase = true) &&
-                                        (it.paymentStatus == "pending" ||
-                                            it.status in setOf("pending", "under_review", "correction_requested"))
-                                }
-                                if (existingPending != null) {
-                                    resultMessage = "Vous avez déjà une demande en cours pour ce service."
-                                    resultDetails = "Consultez la rubrique « Mes demandes » pour suivre sa validation par ADM."
-                                    selectedService = null
-                                    return@launch
-                                }
-                                val rpc = if (service.price > BigDecimal.ZERO) {
-                                    callClientServiceRpc(
-                                        "create_paid_service_request",
-                                        JSONObject()
-                                            .put("p_session_token", session)
-                                            .put("p_service_number", service.number)
-                                            .put("p_request_title", service.title)
-                                            .put("p_request_description", requestDescription.trim())
-                                    )
-                                } else {
-                                    callClientServiceRpc(
-                                        "submit_service_request",
-                                        JSONObject()
-                                            .put("p_session_token", session)
-                                            .put("p_service_number", service.number)
-                                            .put("p_request_title", service.title)
-                                            .put("p_request_description", requestDescription.trim())
-                                    )
-                                }
-                                if (!rpc.optBoolean("success", false)) {
-                                    throw IOException(rpc.optString("message", "La demande n'a pas été enregistrée."))
-                                }
-                                resultMessage = rpc.optString(
-                                    "message",
-                                    "Votre demande a été transmise à l'administration ADM."
-                                )
-                                resultDetails = if (service.price > BigDecimal.ZERO) {
-                                    "Montant : ${rpc.optString("amount")} ${rpc.optString("currency", service.currency)}\n" +
-                                        "Numéro de paiement : ${rpc.optString("merchant_number")}\n" +
-                                        "Téléphone du profil : ${rpc.optString("client_phone")}\n\n" +
-                                        "La validation est effectuée manuellement par ADM. Aucun accès payant n'est accordé avant confirmation."
-                                } else {
-                                    "Votre demande est transmise à ADM. Le tarif devra être confirmé avant toute facturation."
-                                }
-                                selectedService = null
-                                requestDescription = ""
-                                reload()
-                            } catch (error: Exception) {
-                                resultMessage = error.message ?: "Impossible d'envoyer la demande."
-                                resultDetails = ""
-                            } finally {
-                                submitting = false
+    } else {
+        selectedService?.let { service ->
+            ServicePaymentPage(
+                service = service,
+                requestDescription = requestDescription,
+                onRequestDescriptionChange = { requestDescription = it },
+                submitting = submitting,
+                onBack = { if (!submitting) selectedService = null },
+                onSubmit = {
+                    scope.launch {
+                        submitting = true
+                        try {
+                            val session = prefs.getString("SESSION_TOKEN", "").orEmpty()
+                            if (session.isBlank()) throw IOException("Reconnectez-vous pour envoyer une demande.")
+                            val existingPending = requests.firstOrNull {
+                                it.serviceTitle.equals(service.title, ignoreCase = true) &&
+                                    (it.paymentStatus == "pending" || it.status in setOf("pending", "under_review", "correction_requested"))
                             }
+                            if (existingPending != null) {
+                                resultMessage = "Vous avez déjà une demande en cours pour ce service."
+                                resultDetails = "Consultez la rubrique « Mes demandes » pour suivre sa validation par ADM."
+                                selectedService = null
+                                return@launch
+                            }
+                            val rpc = if (service.price > BigDecimal.ZERO) {
+                                callClientServiceRpc("create_paid_service_request", JSONObject()
+                                    .put("p_session_token", session)
+                                    .put("p_service_number", service.number)
+                                    .put("p_request_title", service.title)
+                                    .put("p_request_description", requestDescription.trim()))
+                            } else {
+                                callClientServiceRpc("submit_service_request", JSONObject()
+                                    .put("p_session_token", session)
+                                    .put("p_service_number", service.number)
+                                    .put("p_request_title", service.title)
+                                    .put("p_request_description", requestDescription.trim()))
+                            }
+                            if (!rpc.optBoolean("success", false)) {
+                                throw IOException(rpc.optString("message", "La demande n'a pas été enregistrée."))
+                            }
+                            resultMessage = rpc.optString("message", "Votre demande a été transmise à l'administration ADM.")
+                            resultDetails = if (service.price > BigDecimal.ZERO) {
+                                "Montant : ${rpc.optString("amount")} ${rpc.optString("currency", service.currency)}\n" +
+                                    "Numéro de paiement : ${rpc.optString("merchant_number")}\n" +
+                                    "Téléphone du profil : ${rpc.optString("client_phone")}\n\n" +
+                                    "La validation est effectuée manuellement par ADM. Aucun accès payant n'est accordé avant confirmation."
+                            } else {
+                                "Votre demande est transmise à ADM. Le tarif devra être confirmé avant toute facturation."
+                            }
+                            selectedService = null
+                            requestDescription = ""
+                            reload()
+                        } catch (error: Exception) {
+                            resultMessage = error.message ?: "Impossible d'envoyer la demande."
+                            resultDetails = ""
+                        } finally {
+                            submitting = false
                         }
                     }
-                ) {
-                    AppText(if (submitting) "Transmission…" else if (service.price > BigDecimal.ZERO) "ENVOYER LA DEMANDE DE PAIEMENT" else "ENVOYER LA DEMANDE")
                 }
-            },
-            dismissButton = {
-                TextButton(enabled = !submitting, onClick = { selectedService = null }) { AppText("Annuler") }
-            }
-        )
+            )
+        }
     }
 
     if (resultMessage.isNotBlank()) {
@@ -691,6 +650,74 @@ internal fun TousLesServicesPage(
                 TextButton(onClick = { resultMessage = ""; resultDetails = "" }) { AppText("Fermer") }
             }
         )
+    }
+}
+
+
+@Composable
+private fun ServicePaymentPage(
+    service: ServiceCatalogItem,
+    requestDescription: String,
+    onRequestDescriptionChange: (String) -> Unit,
+    submitting: Boolean,
+    onBack: () -> Unit,
+    onSubmit: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxSize().background(Color(0xFFF5F7FB)).padding(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack, enabled = !submitting) { AppText("← Retour au service", color = Color(0xFF1565C0)) }
+            Spacer(Modifier.weight(1f))
+            AppText("TECHNONKJJEAN", fontWeight = FontWeight.ExtraBold, color = Color(0xFF4527A0))
+        }
+        LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        ServicePhoto(service.photoUrl, service.title)
+                        AppText(service.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                        AppText(service.description.ifBlank { "Description détaillée à compléter par l'administration." })
+                    }
+                }
+            }
+            item {
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        AppText("TARIF DU SERVICE", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                        AppText(servicePriceLabel(service), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Color(0xFFE65100))
+                    }
+                }
+            }
+            item {
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AppText(if (service.price > BigDecimal.ZERO) "PAIEMENT ET VALIDATION" else "CONDITIONS DE LA DEMANDE", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                        AppText("Le numéro de téléphone enregistré dans votre profil sera joint à votre demande.")
+                        AppText("Votre demande sera transmise à ADM. Pour un service payant, le paiement est vérifié manuellement avant l'ouverture de l'accès.")
+                        if (service.price > BigDecimal.ZERO) {
+                            AppText("Cette page ne réalise pas encore de paiement automatique. Après transmission, les instructions et le numéro de paiement fournis par le serveur seront affichés.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF8A4B08))
+                        } else {
+                            AppText("Aucun paiement ne sera demandé à cette étape : le tarif n'est pas configuré comme montant positif.", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+            item {
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AppText("DÉTAILS DE VOTRE DEMANDE", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                        OutlinedTextField(value = requestDescription, onValueChange = onRequestDescriptionChange, label = { AppText("Précisions sur votre demande (facultatif)") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                        Button(onClick = onSubmit, enabled = !submitting, modifier = Modifier.fillMaxWidth()) {
+                            AppText(when {
+                                submitting -> "Transmission…"
+                                service.price > BigDecimal.ZERO -> "PAYER ICI"
+                                else -> "ENVOYER LA DEMANDE"
+                            })
+                        }
+                        TextButton(onClick = onBack, enabled = !submitting, modifier = Modifier.fillMaxWidth()) { AppText("Annuler") }
+                    }
+                }
+            }
+        }
     }
 }
 
