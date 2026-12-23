@@ -229,11 +229,14 @@ private fun ExamBankWorkspace(sessionToken: String) {
                                 fontWeight = FontWeight.Bold)
                         }
                         Text(q.prompt, fontWeight = FontWeight.SemiBold)
-                        Text("Votre réponse : ${answers[q.id].orEmpty().ifBlank { "Aucune réponse fournie" }}")
-                        Text("Bonne réponse : ${result?.expectedAnswer ?: "Correction indisponible"}",
+                        val userAnswer = answers[q.id].orEmpty().ifBlank { "Aucune réponse fournie" }
+                        val expectedAnswer = result?.expectedAnswer ?: "Correction indisponible"
+                        val explanation = result?.explanation ?: "Aucune explication disponible."
+                        Text("Votre réponse : $userAnswer")
+                        Text("Bonne réponse : $expectedAnswer",
                             color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         Text(if (result?.correct == true) "Résultat : Correct" else "Résultat : Incorrect")
-                        Text("Explication détaillée : ${result?.explanation ?: "Aucune explication disponible."}")
+                        Text("Explication détaillée : $explanation")
                     }
                 }
             }
