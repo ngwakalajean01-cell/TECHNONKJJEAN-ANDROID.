@@ -114,6 +114,7 @@ private fun ExamBankWorkspace(sessionToken: String) {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var showSelected by remember { mutableStateOf(false) }
+    var showCorrections by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf("") }
 
     suspend fun loadMore() {
@@ -137,37 +138,53 @@ private fun ExamBankWorkspace(sessionToken: String) {
         OutlinedTextField(category, { category = it }, label = { Text("Filtrer par domaine ou métier") },
             modifier = Modifier.fillMaxWidth(), singleLine = true)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { showSelected = false; graded = false }) { Text("Choisir des questions") }
+            Button(onClick = { showSelected = false; showCorrections = false; graded = false }) { Text("Choisir des questions") }
             OutlinedButton(onClick = { showSelected = true; graded = false }, enabled = selected.isNotEmpty()) {
                 Text("Voir mes questions choisies")
             }
         }
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
         if (showSelected) {
-            Text("MES QUESTIONS ET MES RÉPONSES", fontWeight = FontWeight.Bold)
-            questions.filter { it.id in selected }.forEach { q ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(q.title.ifBlank { q.category }, fontWeight = FontWeight.Bold)
-                        Text(q.prompt)
-                        if (q.options.isNotEmpty()) q.options.forEach { option ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(answers[q.id] == option, {
-                                    answers = answers + (q.id to option); graded = false
-                                })
-                                Text(option)
-                            }
-                        } else {
-                            OutlinedTextField(answers[q.id].orEmpty(), {
-                                answers = answers + (q.id to it); graded = false
-                            }, label = { Text("Votre réponse") }, modifier = Modifier.fillMaxWidth())
+            if (graded && showCorrections) {
+                Text("CORRECTION DÉTAILLÉE", fontWeight = FontWeight.Bold)
+                Text(error, fontWeight = FontWeight.SemiBold)
+                questions.filter { it.id in selected }.forEachIndexed { index, q ->
+                    val result = gradeResults[q.id]
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("QUESTION ${index + 1}", fontWeight = FontWeight.Bold)
+                            Text(q.prompt)
+                            Text("Bonne réponse : ${result?.expectedAnswer ?: "Correction indisponible"}",
+                                color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            Text("Votre réponse : ${answers[q.id].orEmpty().ifBlank { "Aucune réponse fournie" }}",
+                                color = if (result?.correct == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                            Text(if (result?.correct == true) "Résultat : Correct" else "Résultat : Incorrect",
+                                fontWeight = FontWeight.SemiBold)
+                            Text("Explication : ${result?.explanation ?: "Aucune explication disponible."}")
                         }
-                        gradeResults[q.id]?.takeIf { graded }?.let { result ->
-                            Text(if (result.correct) "Bonne réponse" else "Réponse incorrecte",
-                                color = if (result.correct) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                                fontWeight = FontWeight.Bold)
-                            Text("Réponse attendue : ${result.expectedAnswer}")
-                            Text("Explication : ${result.explanation}")
+                    }
+                }
+                OutlinedButton(onClick = { showCorrections = false; graded = false; gradeResults = emptyMap() },
+                    modifier = Modifier.fillMaxWidth()) { Text("MODIFIER MES RÉPONSES") }
+            } else {
+                Text("MES QUESTIONS SÉLECTIONNÉES", fontWeight = FontWeight.Bold)
+                questions.filter { it.id in selected }.forEachIndexed { index, q ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("QUESTION ${index + 1}", fontWeight = FontWeight.Bold)
+                            Text(q.prompt)
+                            if (q.options.isNotEmpty()) q.options.forEach { option ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    RadioButton(answers[q.id] == option, {
+                                        answers = answers + (q.id to option); graded = false
+                                    })
+                                    Text(option)
+                                }
+                            } else {
+                                OutlinedTextField(answers[q.id].orEmpty(), {
+                                    answers = answers + (q.id to it); graded = false
+                                }, label = { Text("Votre réponse") }, modifier = Modifier.fillMaxWidth())
+                            }
                         }
                     }
                 }
@@ -189,14 +206,15 @@ private fun ExamBankWorkspace(sessionToken: String) {
                             }
                         }
                         graded = true
+                        showCorrections = true
                         error = "Résultat : ${result.optInt("score")} / ${result.optInt("total")}"
                     } catch (e: Exception) { error = e.message ?: "Correction impossible." }
                     finally { grading = false }
                 }
-            }, enabled = !grading, modifier = Modifier.fillMaxWidth()) {
+            }, enabled = !grading && !graded, modifier = Modifier.fillMaxWidth()) {
                 Text(if (grading) "Correction en cours…" else "VALIDER MES RÉPONSES")
             }
-        } else {
+        }else {
             LazyColumn(Modifier.heightIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(questions.filter {
                     category.isBlank() || it.category.contains(category, true) ||
