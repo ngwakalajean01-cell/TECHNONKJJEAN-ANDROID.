@@ -1138,6 +1138,9 @@ private fun ServiceWorkspaceCard(serviceNumber: Int, serviceTitle: String) {
     when (serviceNumber) {
         20 -> WiktionnaireDictionaryCard()
         21 -> MathAssistantCard()
+        22 -> SchoolAssistantCard()
+        23 -> MultilingualTranslatorCard()
+        24 -> AudioTranscriptionCard()
         else -> {
         val guide = serviceWorkspaceGuide(serviceNumber)
         Card(Modifier.fillMaxWidth()) {
