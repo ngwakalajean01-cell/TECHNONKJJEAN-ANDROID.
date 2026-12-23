@@ -261,7 +261,9 @@ internal fun TousLesServicesPage(
     prefs: SharedPreferences,
     onBack: () -> Unit,
     notificationMessage: String = "",
-    onNotificationMessageDismiss: () -> Unit = {}
+    onNotificationMessageDismiss: () -> Unit = {},
+    notificationRequestId: String = "",
+    onNotificationRequestHandled: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -334,6 +336,18 @@ internal fun TousLesServicesPage(
     }
 
     LaunchedEffect(notificationMessage) { reload() }
+
+    LaunchedEffect(notificationRequestId, requests, loading) {
+        if (notificationRequestId.isNotBlank()) {
+            val notifiedRequest = requests.firstOrNull { it.id == notificationRequestId }
+            if (notifiedRequest != null) {
+                selectedRequest = notifiedRequest
+                onNotificationRequestHandled()
+            } else if (!loading && requests.isNotEmpty()) {
+                onNotificationRequestHandled()
+            }
+        }
+    }
 
     val visibleGroups = serviceMenuGroups.filter { group ->
         searchQuery.isBlank() || group.title.contains(searchQuery, ignoreCase = true) ||
