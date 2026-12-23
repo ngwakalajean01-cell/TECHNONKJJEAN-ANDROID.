@@ -2079,10 +2079,12 @@ private fun AssistantPage(
                 Alignment.CenterVertically
         ) {
 
-            Spacer(
-                modifier = Modifier.width(10.dp)
+            MenuPresentationPhoto(
+                url = "https://images.unsplash.com/photo-1535378620166-273708d44c4d?auto=format&fit=crop&w=700&q=80",
+                description = "Icône du menu Assistant",
+                modifier = Modifier.size(width = 76.dp, height = 64.dp)
             )
-
+            Spacer(modifier = Modifier.width(12.dp))
             AppText(
                 text = "🎇 Assistant",
                 fontSize = 22.sp,
@@ -10185,12 +10187,24 @@ private fun LettersPage(
             .background(LightBackground)
             .padding(16.dp)
     ) {
-        AppText(
-            text = "📝 TYPE DES LETTRES 🧾",
-            style = MaterialTheme.typography.headlineSmall,
-            color = Blue,
-            fontWeight = FontWeight.Bold
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            MenuPresentationPhoto(
+                url = "https://images.unsplash.com/photo-1455390582262-044cdea277a8?auto=format&fit=crop&w=700&q=80",
+                description = "Icône du menu Types des lettres",
+                modifier = Modifier.size(width = 76.dp, height = 64.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            AppText(
+                text = "📝 TYPE DES LETTRES 🧾",
+                style = MaterialTheme.typography.headlineSmall,
+                color = Blue,
+                fontWeight = FontWeight.Bold
+            )
+        }
         Spacer(modifier = Modifier.height(12.dp))
 
         when (stage) {
