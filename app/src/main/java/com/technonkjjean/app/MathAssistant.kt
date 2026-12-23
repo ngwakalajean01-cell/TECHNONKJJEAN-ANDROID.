@@ -54,9 +54,9 @@ private class MathExpressionParser(raw: String) {
     private val source = raw
         .replace("×", "*").replace("÷", "/").replace("−", "-")
         .replace(",", ".").replace(" ", "").replace("X", "x")
-        .replace(Regex("(\\d)(x)"), "$1*$2")
-        .replace(Regex("(x)\\("), "$1*(")
-        .replace(Regex("(\\d)\\("), "$1*(")
+        .replace(Regex("(\\d)(x)")) { "${it.groupValues[1]}*${it.groupValues[2]}" }
+        .replace(Regex("(x)\\(")) { "${it.groupValues[1]}*(" }
+        .replace(Regex("(\\d)\\(")) { "${it.groupValues[1]}*(" }
         .replace(")(", ")*(")
     private var index = 0
 
