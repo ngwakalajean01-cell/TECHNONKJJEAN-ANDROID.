@@ -1,5 +1,7 @@
 package com.technonkjjean.app
 
+import androidx.activity.compose.BackHandler
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -117,6 +119,12 @@ internal fun BiblePage(
         mutableStateOf(prefs.getStringSet(BIBLE_FAVORITES, emptySet())?.toSet() ?: emptySet())
     }
     val cachedCount = bibleBooks.count { bibleCacheFile(context, it).exists() }
+
+    BackHandler(enabled = selectedBook != null) {
+        selectedBook = null
+        readerView = null
+        searchResults = emptyList()
+    }
 
     LaunchedEffect(selectedBook) {
         val book = selectedBook ?: return@LaunchedEffect
