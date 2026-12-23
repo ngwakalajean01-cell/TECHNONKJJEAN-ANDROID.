@@ -237,6 +237,7 @@ internal fun TousLesServicesPage(
     var errorMessage by remember { mutableStateOf("") }
     var selectedService by remember { mutableStateOf<ServiceCatalogItem?>(null) }
     var selectedRequest by remember { mutableStateOf<ServiceRequestSummary?>(null) }
+    var showRequestDetails by remember { mutableStateOf(false) }
     var requestDescription by remember { mutableStateOf("") }
     var searchQuery by remember { mutableStateOf("") }
     var searchOpen by remember { mutableStateOf(false) }
@@ -252,6 +253,7 @@ internal fun TousLesServicesPage(
         enabled = selectedRequest != null || selectedService != null
     ) {
         when {
+            selectedRequest != null && showRequestDetails -> showRequestDetails = false
             selectedRequest != null -> selectedRequest = null
             selectedService != null && !submitting -> selectedService = null
         }
@@ -293,6 +295,8 @@ internal fun TousLesServicesPage(
             val notifiedRequest = requests.firstOrNull { it.id == notificationRequestId }
             if (notifiedRequest != null) {
                 selectedRequest = notifiedRequest
+                showRequestDetails = !(notifiedRequest.status.lowercase() in setOf("approved", "published") &&
+                    notifiedRequest.paymentStatus.lowercase() == "confirmed")
                 onNotificationRequestHandled()
             } else if (!loading) {
                 onNotificationRequestHandled()
@@ -338,7 +342,31 @@ internal fun TousLesServicesPage(
         } else if (selectedRequest != null) {
             val request = selectedRequest!!
             val serviceReleased = request.status.lowercase() in setOf("approved", "published") &&
-                request.paymentStatus.lowercase() in setOf("confirmed", "not_required")
+                request.paymentStatus.lowercase() == "confirmed"
+            if (serviceReleased && !showRequestDetails) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { selectedRequest = null }) { AppText("← Tous les services") }
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = { showRequestDetails = true }) { AppText("Mon dossier") }
+                        TextButton(onClick = { scope.launch { reload() } }) { AppText("Actualiser") }
+                    }
+                    AppText(request.serviceTitle, style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                    AppText("Accès débloqué — paiement confirmé et validation ADM enregistrée.",
+                        style = MaterialTheme.typography.bodySmall, color = Color(0xFF2E7D32))
+                    LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        item {
+                            ServiceWorkspaceCard(
+                                serviceNumber = request.serviceNumber,
+                                serviceTitle = request.serviceTitle,
+                                sessionToken = prefs.getString("SESSION_TOKEN", "").orEmpty()
+                            )
+                        }
+                    }
+                }
+            } else {
+
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { selectedRequest = null }) { AppText("← Mes demandes") }
                 Spacer(Modifier.weight(1f))
@@ -443,16 +471,9 @@ internal fun TousLesServicesPage(
                         }
                     }
                 }
-                if (serviceReleased) {
-                    item {
-                        ServiceWorkspaceCard(
-                            serviceNumber = request.serviceNumber,
-                            serviceTitle = request.serviceTitle,
-                            sessionToken = prefs.getString("SESSION_TOKEN", "").orEmpty()
-                        )
-                    }
-                }
             }
+            }
+
         } else {
             if (errorMessage.isNotBlank()) {
                 AppText(errorMessage, color = MaterialTheme.colorScheme.error)
@@ -474,8 +495,30 @@ internal fun TousLesServicesPage(
                         val displayNumber = serviceDisplayOrder.indexOf(service.number) + 1
                         Card(
                             modifier = Modifier.fillMaxWidth().clickable {
-                                selectedService = service
-                                requestDescription = ""
+                                val released = requests.firstOrNull {
+                                    it.serviceNumber == service.number &&
+                                        it.status.lowercase() in setOf("approved", "published") &&
+                                        it.paymentStatus.lowercase() == "confirmed"
+                                }
+                                val pending = requests.firstOrNull {
+                                    it.serviceNumber == service.number &&
+                                        (it.paymentStatus.lowercase() == "pending" ||
+                                            it.status.lowercase() in setOf("pending", "under_review", "correction_requested"))
+                                }
+                                when {
+                                    released != null -> {
+                                        selectedRequest = released
+                                        showRequestDetails = false
+                                    }
+                                    pending != null -> {
+                                        selectedRequest = pending
+                                        showRequestDetails = true
+                                    }
+                                    else -> {
+                                        selectedService = service
+                                        requestDescription = ""
+                                    }
+                                }
                             },
                             shape = RoundedCornerShape(10.dp)
                         ) {
@@ -541,7 +584,7 @@ internal fun TousLesServicesPage(
                             val existingReleased = requests.firstOrNull {
                                 it.serviceNumber == service.number &&
                                     it.status.lowercase() in setOf("approved", "published") &&
-                                    it.paymentStatus.lowercase() in setOf("confirmed", "not_required")
+                                    it.paymentStatus.lowercase() == "confirmed"
                             }
                             if (existingReleased != null) {
                                 selectedService = null
@@ -712,6 +755,10 @@ private fun serviceDescriptionForNumber(number: Int, publishedDescription: Strin
         18 -> "Préparation et mise en forme d’un dossier destiné à une association ou une ONG."
         19 -> "Formation et explication pratique de l’utilisation d’applications numériques."
         20 -> "Dictionnaire français basé sur le Wiktionnaire : recherchez des mots et consultez leurs définitions, leur nature grammaticale et leurs informations linguistiques."
+        21 -> "Résolvez des calculs, équations du premier degré, pourcentages et moyennes avec les étapes détaillées."
+        22 -> "Révisez les mathématiques, le français, les sciences et l’histoire avec des leçons, exemples, exercices corrigés et assistant pédagogique."
+        23 -> "Traduisez entre français, anglais, lingala, kikongo, swahili et tshiluba, avec références hors connexion et assistance en ligne."
+        24 -> "Transformez la parole en texte à l’aide de la reconnaissance vocale Android, puis relisez et copiez la transcription."
         25 -> "Questionnaires et examens évolutifs : sélectionnez les questions publiées, répondez puis consultez votre résultat et les explications."
         26 -> "Transformez vos cours en résumés structurés et fiches de révision à partir de vos propres textes."
         27 -> "Apprenez progressivement les bases de l’informatique, des outils numériques et de la sécurité."
@@ -729,6 +776,8 @@ private fun servicePriceLabel(service: ServiceCatalogItem): String =
         val fees = "${service.feeAmount.stripTrailingZeros().toPlainString()} ${service.currency}"
         val total = "${service.totalPrice.stripTrailingZeros().toPlainString()} ${service.currency}"
         if (service.feeAmount > BigDecimal.ZERO) "Prix : $base • Frais : $fees • Total : $total" else total
+    } else if (service.number in 20..31) {
+        "1 000 FC"
     } else {
         "Tarif à confirmer par ADM"
     }
