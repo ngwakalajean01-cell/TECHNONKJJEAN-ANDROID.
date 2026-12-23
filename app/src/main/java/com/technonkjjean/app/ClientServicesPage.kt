@@ -343,7 +343,7 @@ internal fun TousLesServicesPage(
             if (notifiedRequest != null) {
                 selectedRequest = notifiedRequest
                 onNotificationRequestHandled()
-            } else if (!loading && requests.isNotEmpty()) {
+            } else if (!loading) {
                 onNotificationRequestHandled()
             }
         }
