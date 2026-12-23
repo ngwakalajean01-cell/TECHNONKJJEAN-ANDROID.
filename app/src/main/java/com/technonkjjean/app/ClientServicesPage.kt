@@ -122,17 +122,19 @@ private data class ServiceMenuGroup(
 
 private val serviceMenuGroups = listOf(
     ServiceMenuGroup(
+        "📖",
+        "DICTIONNAIRE FRANÇAIS",
+        "Recherchez des mots français, consultez leurs définitions et leurs informations linguistiques après validation de votre demande par ADM.",
+        listOf("Recherche de mots", "Définitions", "Informations linguistiques"),
+        setOf(20),
+        "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=1000&q=80"
+    ),
+    ServiceMenuGroup(
         "🧠",
-        "SERVICES INTELLIGENTS TECHNONKJJEAN",
-        "Des outils éducatifs et linguistiques développés par TECHNONKJJEAN : dictionnaire, mathématiques, accompagnement scolaire, traduction et transcription.",
-        listOf(
-            "Dictionnaire français",
-            "Assistant mathématique",
-            "Assistant scolaire",
-            "Traducteur multilingue",
-            "Transcription audio et texte"
-        ),
-        setOf(20, 21, 22, 23, 24),
+        "ASSISTANTS ET OUTILS LINGUISTIQUES",
+        "Découvrez les outils TECHNONKJJEAN pour apprendre, calculer, traduire et transformer la voix en texte.",
+        listOf("Assistant mathématique", "Assistant scolaire", "Traducteur multilingue", "Transcription audio et texte"),
+        setOf(21, 22, 23, 24),
         "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=1000&q=80"
     )
 )
