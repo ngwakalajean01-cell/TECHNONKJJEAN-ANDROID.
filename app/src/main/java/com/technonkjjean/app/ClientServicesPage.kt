@@ -98,6 +98,13 @@ private data class ServiceRequestSummary(
     val files: List<ServiceRequestFile>
 )
 
+private fun isServiceRequestReleased(request: ServiceRequestSummary): Boolean {
+    val paymentConfirmed = request.paymentStatus.equals("confirmed", ignoreCase = true)
+    val workflowApproved = request.serviceNumber == 25 ||
+        request.status.lowercase() in setOf("approved", "published")
+    return paymentConfirmed && workflowApproved
+}
+
 private data class ServiceFileDownload(
     val signedUrl: String,
     val fileName: String
@@ -255,8 +262,7 @@ internal fun TousLesServicesPage(
         when {
             selectedRequest != null && showRequestDetails -> {
                 val current = selectedRequest!!
-                if (current.status.lowercase() in setOf("approved", "published") &&
-                    current.paymentStatus.lowercase() == "confirmed") {
+                if (isServiceRequestReleased(current)) {
                     showRequestDetails = false
                 } else {
                     selectedRequest = null
@@ -303,8 +309,7 @@ internal fun TousLesServicesPage(
             val notifiedRequest = requests.firstOrNull { it.id == notificationRequestId }
             if (notifiedRequest != null) {
                 selectedRequest = notifiedRequest
-                showRequestDetails = !(notifiedRequest.status.lowercase() in setOf("approved", "published") &&
-                    notifiedRequest.paymentStatus.lowercase() == "confirmed")
+                showRequestDetails = !isServiceRequestReleased(notifiedRequest)
                 onNotificationRequestHandled()
             } else if (!loading) {
                 onNotificationRequestHandled()
@@ -349,8 +354,7 @@ internal fun TousLesServicesPage(
             AppText("Chargement des services…", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         } else if (selectedRequest != null) {
             val request = selectedRequest!!
-            val serviceReleased = request.status.lowercase() in setOf("approved", "published") &&
-                request.paymentStatus.lowercase() == "confirmed"
+            val serviceReleased = isServiceRequestReleased(request)
             if (serviceReleased && !showRequestDetails) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -361,8 +365,11 @@ internal fun TousLesServicesPage(
                     }
                     AppText(request.serviceTitle, style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
-                    AppText("Accès débloqué — paiement confirmé et validation ADM enregistrée.",
-                        style = MaterialTheme.typography.bodySmall, color = Color(0xFF2E7D32))
+                    AppText(
+                        if (request.serviceNumber == 25) "Accès débloqué — paiement confirmé par ADM. Les questions ne nécessitent aucune approbation."
+                        else "Accès débloqué — paiement confirmé et validation ADM enregistrée.",
+                        style = MaterialTheme.typography.bodySmall, color = Color(0xFF2E7D32)
+                    )
                     LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         item {
                             ServiceWorkspaceCard(
@@ -474,7 +481,9 @@ internal fun TousLesServicesPage(
                         Column(Modifier.padding(12.dp)) {
                             AppText(if (serviceReleased) "ESPACE DE SERVICE OUVERT" else "SUIVI DU SERVICE", fontWeight = FontWeight.Bold, color = if (serviceReleased) Color(0xFF2E7D32) else Color(0xFF1565C0))
                             AppText(
-                                if (serviceReleased) "Votre demande a été validée par ADM et les conditions de paiement sont satisfaites."
+                                if (serviceReleased && request.serviceNumber == 25) "Le paiement a été confirmé par ADM. Les questionnaires sont accessibles sans approbation des questions."
+                                else if (serviceReleased) "Votre demande a été validée par ADM et les conditions de paiement sont satisfaites."
+                                else if (request.serviceNumber == 25) "L’accès aux questionnaires sera ouvert dès la confirmation du paiement par ADM. Les questions ne sont pas soumises à approbation."
                                 else "L’espace de travail sera ouvert après validation de la demande par ADM et, lorsque le service est payant, après confirmation du paiement."
                             )
                             if (request.publishedAt.isNotBlank()) AppText("Publication : ${request.publishedAt}", style = MaterialTheme.typography.bodySmall)
@@ -507,8 +516,7 @@ internal fun TousLesServicesPage(
                             modifier = Modifier.fillMaxWidth().clickable {
                                 val released = requests.firstOrNull {
                                     it.serviceNumber == service.number &&
-                                        it.status.lowercase() in setOf("approved", "published") &&
-                                        it.paymentStatus.lowercase() == "confirmed"
+                                        isServiceRequestReleased(it)
                                 }
                                 val pending = requests.firstOrNull {
                                     it.serviceNumber == service.number &&
@@ -593,8 +601,7 @@ internal fun TousLesServicesPage(
                             if (session.isBlank()) throw IOException("Reconnectez-vous pour envoyer une demande.")
                             val existingReleased = requests.firstOrNull {
                                 it.serviceNumber == service.number &&
-                                    it.status.lowercase() in setOf("approved", "published") &&
-                                    it.paymentStatus.lowercase() == "confirmed"
+                                    isServiceRequestReleased(it)
                             }
                             if (existingReleased != null) {
                                 selectedService = null
