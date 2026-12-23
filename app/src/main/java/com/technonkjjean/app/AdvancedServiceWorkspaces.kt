@@ -45,7 +45,7 @@ private data class ExamQuestion(
 )
 private data class ExamGradeResult(val correct: Boolean, val expectedAnswer: String, val explanation: String)
 
-private suspend fun callClientServiceTool(
+internal suspend fun callClientServiceTool(
     sessionToken: String, task: String, payload: JSONObject = JSONObject()
 ): JSONObject = withContext(Dispatchers.IO) {
     if (sessionToken.isBlank()) throw IOException("Reconnectez-vous pour utiliser ce service.")
