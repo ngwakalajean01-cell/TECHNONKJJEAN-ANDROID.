@@ -5,6 +5,11 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.media.MediaPlayer
+import android.media.MediaExtractor
+import android.media.MediaMuxer
+import android.media.MediaCodec
+import android.net.Uri
+import android.os.Environment
 import android.media.MediaRecorder
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -449,6 +454,53 @@ private fun QrWorkspace() {
     }
 }
 
+private suspend fun convertAudioContainer(context: Context, source: Uri, targetM4a: Boolean): File = withContext(Dispatchers.IO) {
+    val outputDir = context.getExternalFilesDir(Environment.DIRECTORY_MUSIC)
+        ?: throw IOException("Dossier audio indisponible.")
+    if (!outputDir.exists()) outputDir.mkdirs()
+    val output = File(outputDir, "converti_${System.currentTimeMillis()}.${if (targetM4a) "m4a" else "3gp"}")
+    val extractor = MediaExtractor()
+    var muxer: MediaMuxer? = null
+    var started = false
+    try {
+        extractor.setDataSource(context, source, null)
+        val inputTrack = (0 until extractor.trackCount).firstOrNull {
+            extractor.getTrackFormat(it).getString(android.media.MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+        } ?: throw IOException("Aucune piste audio trouvée dans ce fichier.")
+        val format = extractor.getTrackFormat(inputTrack)
+        val outputFormat = if (targetM4a) MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4 else MediaMuxer.OutputFormat.MUXER_OUTPUT_3GPP
+        muxer = MediaMuxer(output.absolutePath, outputFormat)
+        val outputTrack = muxer.addTrack(format)
+        muxer.start(); started = true
+        extractor.selectTrack(inputTrack)
+        val buffer = java.nio.ByteBuffer.allocate(4 * 1024 * 1024)
+        val info = MediaCodec.BufferInfo()
+        var samples = 0
+        while (true) {
+            buffer.clear()
+            val size = extractor.readSampleData(buffer, 0)
+            if (size < 0) break
+            info.offset = 0
+            info.size = size
+            info.presentationTimeUs = extractor.sampleTime
+            info.flags = extractor.sampleFlags
+            muxer.writeSampleData(outputTrack, buffer, info)
+            samples++
+            extractor.advance()
+        }
+        if (samples == 0) throw IOException("Le fichier ne contient aucun échantillon audio exploitable.")
+        muxer.stop(); started = false
+        output
+    } catch (error: Exception) {
+        output.delete()
+        throw IOException("Conversion impossible avec ce codec ou ce conteneur : ${error.message ?: "format non pris en charge"}.")
+    } finally {
+        if (started) runCatching { muxer?.stop() }
+        runCatching { muxer?.release() }
+        runCatching { extractor.release() }
+    }
+}
+
 @Composable
 private fun VoiceRecorderWorkspace() {
     val context = LocalContext.current
@@ -504,8 +556,27 @@ private fun VoiceRecorderWorkspace() {
                 }.onFailure { message = "Lecture impossible." }
             } else message = "Aucun enregistrement disponible dans cette session."
         }, enabled = !recording && file != null, modifier = Modifier.fillMaxWidth()) { Text("ÉCOUTER") }
+        OutlinedButton(onClick = { audioPicker.launch("audio/*") }, enabled = !recording && !converting,
+            modifier = Modifier.fillMaxWidth()) { Text("CHOISIR UN FICHIER AUDIO À CONVERTIR") }
+        if (sourceUri != null) {
+            Text("Fichier source sélectionné.")
+            Button(onClick = {
+                scope.launch {
+                    converting = true
+                    try {
+                        val converted = convertAudioContainer(context, sourceUri!!, format == "M4A / AAC")
+                        file = converted
+                        message = "Conversion terminée : ${converted.name}"
+                    } catch (e: Exception) {
+                        message = e.message ?: "Conversion impossible."
+                    } finally { converting = false }
+                }
+            }, enabled = !converting, modifier = Modifier.fillMaxWidth()) {
+                Text(if (converting) "Conversion…" else "CONVERTIR VERS ${format}")
+            }
+        }
         Text(message)
-        Text("Formats d’enregistrement pris en charge : M4A/AAC et 3GP/AMR. Le choix du format s’effectue avant l’enregistrement.",
+        Text("Conversion de conteneur audio sans réencodage : le codec du fichier source doit être compatible avec le format choisi. Les fichiers générés restent dans l’espace privé de l’application.",
             style = MaterialTheme.typography.bodySmall)
     }
 }
