@@ -201,10 +201,19 @@ internal fun MathAssistantCard() {
         ) {
             Text("ASSISTANT MATHÉMATIQUE TECHNONKJJEAN", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("Un outil de calcul local : vos exercices sont traités sur l'appareil, sans API commerciale ni connexion Internet.", style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                MathMode.values().forEach { option ->
-                    TextButton(onClick = { mode = option; answer = null; error = "" }) {
-                        Text(if (mode == option) "✓ ${option.label}" else option.label)
+            Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(MathMode.CALCUL, MathMode.EQUATION).forEach { option ->
+                        TextButton(onClick = { mode = option; answer = null; error = "" }) {
+                            Text(if (mode == option) "✓ ${option.label}" else option.label)
+                        }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(MathMode.PERCENT, MathMode.AVERAGE).forEach { option ->
+                        TextButton(onClick = { mode = option; answer = null; error = "" }) {
+                            Text(if (mode == option) "✓ ${option.label}" else option.label)
+                        }
                     }
                 }
             }
