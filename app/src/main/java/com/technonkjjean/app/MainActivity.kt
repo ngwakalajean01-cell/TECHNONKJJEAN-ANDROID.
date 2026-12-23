@@ -826,6 +826,7 @@ private fun TECHNONKJJEANFlowContent(
     var tousLesServicesOpen by remember { mutableStateOf(false) }
     var bibleOpen by remember { mutableStateOf(false) }
     var menuNotificationMessage by remember { mutableStateOf("") }
+    var menuNotificationRequestId by remember { mutableStateOf("") }
     var voirPublicationsOpen by remember { mutableStateOf(false) }
     val pendingPrivateMessageNotification =
         activity.pendingPrivateMessageNotification
@@ -849,6 +850,10 @@ private fun TECHNONKJJEANFlowContent(
             menuNotificationMessage = pendingMenuNotification.body.ifBlank {
                 pendingMenuNotification.title
             }
+            menuNotificationRequestId = if (
+                pendingMenuNotification.menuKey == "services" &&
+                pendingMenuNotification.route == "service_request"
+            ) pendingMenuNotification.entityId else ""
             if (pendingMenuNotification.menuKey == "bible") {
                 bibleOpen = true
             } else {
@@ -1220,7 +1225,9 @@ var selectedGuideFolder by remember { mutableStateOf("") }
                     prefs = prefs,
                     onBack = { tousLesServicesOpen = false },
                     notificationMessage = menuNotificationMessage,
-                    onNotificationMessageDismiss = { menuNotificationMessage = "" }
+                    onNotificationMessageDismiss = { menuNotificationMessage = "" },
+                    notificationRequestId = menuNotificationRequestId,
+                    onNotificationRequestHandled = { menuNotificationRequestId = "" }
                 )
             } else if (bibleOpen) {
                 BiblePage(
