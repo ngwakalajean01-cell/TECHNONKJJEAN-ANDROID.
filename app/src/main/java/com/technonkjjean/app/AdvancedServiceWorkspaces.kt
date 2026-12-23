@@ -119,6 +119,7 @@ private fun ExamBankWorkspace(sessionToken: String) {
     var graded by remember { mutableStateOf(false) }
     var grading by remember { mutableStateOf(false) }
     var offset by remember { mutableIntStateOf(0) }
+    var hasMoreQuestions by remember { mutableStateOf(true) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var showQuiz by remember { mutableStateOf(false) }
@@ -157,6 +158,8 @@ private fun ExamBankWorkspace(sessionToken: String) {
             }
             questions = (questions + page).distinctBy { it.id }
             offset = response.optInt("nextOffset", offset + page.size)
+            hasMoreQuestions = response.optBoolean("hasMore", page.size == 100)
+            if (page.isEmpty()) hasMoreQuestions = false
             if (page.isEmpty() && questions.isEmpty()) error = "Aucune question disponible dans ce domaine pour le moment."
         } catch (e: Exception) {
             error = e.message ?: "Chargement impossible."
@@ -217,6 +220,7 @@ private fun ExamBankWorkspace(sessionToken: String) {
         showHistory = false
         questionIndex = 0
         offset = 0
+        hasMoreQuestions = true
         loadMore()
     }
 
@@ -230,7 +234,16 @@ private fun ExamBankWorkspace(sessionToken: String) {
     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Text("QUESTIONNAIRES ET BANQUE D’EXERCICES", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text("Après confirmation du paiement, choisissez votre discipline et vos questions. Répondez une question à la fois, puis consultez votre correction détaillée et votre résultat final.")
-        Text("${questions.size} question(s) chargée(s) • ${selected.size} sélectionnée(s)")
+        Text("${questions.size} question(s) distincte(s) chargée(s) • ${selected.size} sélectionnée(s)")
+        if (category.isNotBlank() && questions.size == 1 && !loading) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("BANQUE EN COURS D’ENRICHISSEMENT", fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.error)
+                    Text("Une seule question réellement distincte est actuellement disponible dans cette discipline. Les répétitions automatiques ont été écartées. Les questions ne sont pas soumises à l’approbation ADM.")
+                }
+            }
+        }
 
         if (!showQuiz && !showHistory) {
             OutlinedButton(
@@ -465,9 +478,14 @@ private fun ExamBankWorkspace(sessionToken: String) {
                     }
                 }
             }
-            OutlinedButton(onClick = { scope.launch { loadMore() } }, enabled = !loading,
-                modifier = Modifier.fillMaxWidth()) {
-                Text(if (loading) "Chargement…" else "CHARGER DAVANTAGE DE QUESTIONS")
+            if (hasMoreQuestions) {
+                OutlinedButton(onClick = { scope.launch { loadMore() } }, enabled = !loading,
+                    modifier = Modifier.fillMaxWidth()) {
+                    Text(if (loading) "Chargement…" else "CHARGER DAVANTAGE DE QUESTIONS")
+                }
+            } else if (questions.isNotEmpty()) {
+                Text("Fin des questions distinctes actuellement disponibles dans cette discipline.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Button(onClick = {
                 questionIndex = 0
