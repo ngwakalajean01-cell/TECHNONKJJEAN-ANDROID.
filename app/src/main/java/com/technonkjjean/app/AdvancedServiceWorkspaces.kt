@@ -116,6 +116,8 @@ private fun ExamBankWorkspace(sessionToken: String) {
     var showSelected by remember { mutableStateOf(false) }
     var showCorrections by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf("") }
+    var showCategoryMenu by remember { mutableStateOf(false) }
+    val examCategories = listOf("Tous les domaines", "Agriculture", "Anatomie et physiologie", "Anglais", "Biochimie", "Biologie", "Chimie", "Commerce", "Communication", "Comptabilité", "Construction", "Droit", "Écologie", "Économie", "Éducation civique", "Électricité", "Électronique", "Entrepreneuriat", "Environnement", "Finance", "Fiscalité", "Français", "Géographie", "Géologie", "Gestion", "Histoire", "Informatique", "Latin", "Linguistique", "Littérature", "Logique", "Marketing", "Mathématiques", "Mathématiques financières", "Mécanique", "Microbiologie", "Pédagogie", "Philosophie", "Physique", "Programmation", "Psychologie", "Réseaux informatiques", "Santé et hygiène", "Sciences", "Sciences naturelles", "Sociologie", "Technologie", "Télécommunications")
 
     suspend fun loadMore() {
         loading = true; error = ""
@@ -135,7 +137,21 @@ private fun ExamBankWorkspace(sessionToken: String) {
         Text("BANQUE ÉVOLUTIVE DE QUESTIONNAIRES", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text("Banques de plus de 5 000 questions par domaine. Les bonnes réponses et explications restent masquées pendant le questionnaire et sont révélées dans la page de correction après validation. Les nouveaux lots restent identifiés comme en attente de contrôle ADM. Chargement par pages.")
         Text("${questions.size} question(s) chargée(s) • ${selected.size} sélectionnée(s)")
-        OutlinedTextField(category, { category = it }, label = { Text("Filtrer par domaine ou métier") },
+        Box {
+            OutlinedButton(onClick = { showCategoryMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (category.isBlank()) "TOUS LES DOMAINES — choisir une filière" else category)
+            }
+            DropdownMenu(expanded = showCategoryMenu, onDismissRequest = { showCategoryMenu = false }) {
+                examCategories.forEach { item ->
+                    DropdownMenuItem(text = { Text(item) }, onClick = {
+                        category = if (item == "Tous les domaines") "" else item
+                        showCategoryMenu = false
+                    })
+                }
+            }
+        }
+        OutlinedTextField(category.takeIf { it.isBlank() } ?: "", { category = it },
+            label = { Text("Recherche libre par domaine, spécialité ou métier") },
             modifier = Modifier.fillMaxWidth(), singleLine = true)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { showSelected = false; showCorrections = false; graded = false }) { Text("Choisir des questions") }
