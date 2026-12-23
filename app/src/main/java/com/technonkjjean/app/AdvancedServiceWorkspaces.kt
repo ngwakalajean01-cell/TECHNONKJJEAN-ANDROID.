@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -173,8 +174,8 @@ private fun CourseSummaryWorkspace() {
         OutlinedTextField(source, { source = it; summary = "" }, label = { Text("Collez le texte du cours") }, minLines = 5, modifier = Modifier.fillMaxWidth())
         Button(onClick = {
             val paragraphs = source.split(Regex("\\n\\s*\\n")).map { it.trim() }.filter { it.isNotBlank() }
-            summary = if (source.isBlank()) "Ajoutez d’abord le contenu du cours." else paragraphs.take(5).joinToString("\\n\\n") { p -> p.take(650) } +
-                "\\n\\nPOINTS À RETENIR\\n" + source.split(Regex("[.!?]")).map { it.trim() }.filter { it.length in 25..180 }.take(8).joinToString("\\n• ", prefix = "• ")
+            summary = if (source.isBlank()) "Ajoutez d’abord le contenu du cours." else paragraphs.take(5).joinToString("\n\n") { p -> p.take(650) } +
+                "\n\nPOINTS À RETENIR\n" + source.split(Regex("[.!?]")).map { it.trim() }.filter { it.length in 25..180 }.take(8).joinToString("\n• ", prefix = "• ")
         }, modifier = Modifier.fillMaxWidth()) { Text("GÉNÉRER LA FICHE DE RÉVISION") }
         if (summary.isNotBlank()) SelectionContainer { Text(summary) }
         Text("Traitement local du texte fourni : vérifiez les éléments essentiels avec le cours original.", style = MaterialTheme.typography.bodySmall)
@@ -297,8 +298,13 @@ private fun QrWorkspace() {
             message = if(qr==null) "Impossible de générer ce QR code." else "QR code généré."
         }, enabled=value.isNotBlank()) { Text("GÉNÉRER LE QR CODE") }
         qr?.let { Image(it.asImageBitmap(), null, Modifier.size(240.dp)) }
+        OutlinedButton(onClick = {
+            GmsBarcodeScanning.getClient(context).startScan()
+                .addOnSuccessListener { barcode -> value = barcode.rawValue.orEmpty(); message = if (value.isBlank()) "Aucun contenu lisible." else "QR code lu avec succès." }
+                .addOnFailureListener { message = "Lecture indisponible : vérifiez Google Play Services et réessayez." }
+        }, modifier=Modifier.fillMaxWidth()) { Text("SCANNER UN QR CODE") }
         Text(message)
-        Text("Pour lire un code, ouvrez l’appareil photo ou un lecteur QR installé, puis collez ici le texte obtenu.", style=MaterialTheme.typography.bodySmall)
+        Text("Le scanner utilise Google Code Scanner lorsqu’il est disponible sur l’appareil.", style=MaterialTheme.typography.bodySmall)
     }
 }
 
