@@ -133,7 +133,7 @@ private fun ExamBankWorkspace(sessionToken: String) {
 
     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Text("BANQUE ÉVOLUTIVE DE QUESTIONNAIRES", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text("Objectif de capacité : plus de 5 000 questions. Seules les questions vérifiées, validées et publiées par ADM sont accessibles aux utilisateurs. Chargement par pages.")
+        Text("Banques de plus de 5 000 questions par domaine. Les bonnes réponses et explications restent masquées pendant le questionnaire et sont révélées dans la page de correction après validation. Les nouveaux lots restent identifiés comme en attente de contrôle ADM. Chargement par pages.")
         Text("${questions.size} question(s) chargée(s) • ${selected.size} sélectionnée(s)")
         OutlinedTextField(category, { category = it }, label = { Text("Filtrer par domaine ou métier") },
             modifier = Modifier.fillMaxWidth(), singleLine = true)
