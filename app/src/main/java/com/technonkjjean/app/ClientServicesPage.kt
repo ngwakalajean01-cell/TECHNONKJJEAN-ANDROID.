@@ -71,8 +71,7 @@ private data class ServiceCatalogItem(
     val description: String,
     val price: BigDecimal,
     val feeAmount: BigDecimal,
-    val currency: String,
-    val photoUrl: String
+    val currency: String
 ) {
     val totalPrice: BigDecimal get() = price.add(feeAmount)
 }
@@ -111,162 +110,7 @@ private data class ServiceWorkspaceGuide(
     val nextStep: String
 )
 
-private data class ServiceMenuGroup(
-    val icon: String,
-    val title: String,
-    val description: String,
-    val features: List<String>,
-    val serviceNumbers: Set<Int>,
-    val photoUrl: String
-)
-
-private val serviceMenuGroups = listOf(
-    ServiceMenuGroup(
-        "📖",
-        "DICTIONNAIRE FRANÇAIS",
-        "Recherchez des mots français, consultez leurs définitions et leurs informations linguistiques après validation de votre demande par ADM.",
-        listOf("Recherche de mots", "Définitions", "Informations linguistiques"),
-        setOf(20),
-        "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=1000&q=80"
-    ),
-    ServiceMenuGroup(
-        "🧠",
-        "ASSISTANTS ET OUTILS LINGUISTIQUES",
-        "Découvrez les outils TECHNONKJJEAN pour apprendre, calculer, traduire et transformer la voix en texte.",
-        listOf("Assistant mathématique", "Assistant scolaire", "Traducteur multilingue", "Transcription audio et texte"),
-        setOf(21, 22, 23, 24),
-        "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=1000&q=80"
-    ),
-    ServiceMenuGroup(
-        "🧰",
-        "OUTILS INTELLIGENTS ET PROFESSIONNELS",
-        "Questionnaires, apprentissage numérique, gestion commerciale, QR codes et outils audio.",
-        listOf("Questionnaires et examens", "Résumé de cours", "Initiation numérique", "Correction du français", "Gestion de stock et ventes", "QR codes", "Enregistrement vocal"),
-        setOf(25, 26, 27, 28, 29, 30, 31),
-        "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1000&q=80"
-    )
-)
-
-private suspend fun loadOrDownloadMenuPhoto(context: Context, url: String): Bitmap? =
-    withContext(Dispatchers.IO) {
-        runCatching {
-            val directory = File(context.applicationContext.filesDir, "menu_photos").apply { mkdirs() }
-            val cacheFile = File(directory, "${url.hashCode().toUInt().toString(16)}.jpg")
-            if (cacheFile.exists()) {
-                BitmapFactory.decodeFile(cacheFile.absolutePath)?.let { return@withContext it }
-                cacheFile.delete()
-            }
-
-            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 10000
-                readTimeout = 15000
-                requestMethod = "GET"
-                setRequestProperty("User-Agent", "TECHNONKJJEAN-Android")
-                setRequestProperty("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
-            }
-            try {
-                if (connection.responseCode !in 200..299) return@withContext null
-                val downloaded = connection.inputStream.use { BitmapFactory.decodeStream(it) }
-                    ?: return@withContext null
-                val temporary = File(directory, cacheFile.name + ".tmp")
-                val saved = runCatching {
-                    FileOutputStream(temporary).use { output ->
-                        if (!downloaded.compress(Bitmap.CompressFormat.JPEG, 84, output)) {
-                            throw IOException("Échec de l'enregistrement de la photo.")
-                        }
-                        output.fd.sync()
-                    }
-                    if (!temporary.renameTo(cacheFile)) {
-                        FileOutputStream(cacheFile).use { output ->
-                            if (!downloaded.compress(Bitmap.CompressFormat.JPEG, 84, output)) {
-                                throw IOException("Échec de la mise en cache de la photo.")
-                            }
-                            output.fd.sync()
-                        }
-                        temporary.delete()
-                    }
-                }.isSuccess
-                if (saved) downloaded else {
-                    downloaded.recycle()
-                    null
-                }
-            } finally {
-                connection.disconnect()
-            }
-        }.getOrNull()
-    }
-
-@Composable
-internal fun MenuPresentationPhoto(
-    url: String,
-    description: String,
-    modifier: Modifier = Modifier,
-    fallbackResId: Int? = null
-) {
-    val context = LocalContext.current
-    var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
-    var failed by remember(url) { mutableStateOf(false) }
-
-    LaunchedEffect(url) {
-        bitmap = loadOrDownloadMenuPhoto(context, url)
-        failed = bitmap == null
-    }
-
-    val image = bitmap
-    if (image != null) {
-        Image(
-            bitmap = image.asImageBitmap(),
-            contentDescription = description,
-            contentScale = ContentScale.Crop,
-            modifier = modifier.clip(RoundedCornerShape(12.dp))
-        )
-    } else if (failed && fallbackResId != null) {
-        androidx.compose.foundation.layout.Column(
-            modifier = modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFFE8EEF7)),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Image(
-                painter = androidx.compose.ui.res.painterResource(fallbackResId),
-                contentDescription = description,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().weight(1f)
-            )
-            AppText(
-                "Photo indisponible",
-                color = Color(0xFF52647A),
-                style = MaterialTheme.typography.labelSmall
-            )
-        }
-    } else {
-        androidx.compose.foundation.layout.Box(
-            modifier = modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFFE8EEF7)),
-            contentAlignment = Alignment.Center
-        ) {
-            if (failed) {
-                AppText("Photo indisponible", color = Color(0xFF52647A), style = MaterialTheme.typography.labelSmall)
-            } else {
-                CircularProgressIndicator(strokeWidth = 2.dp)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ServicePhoto(url: String, description: String) {
-    MenuPresentationPhoto(
-        url = url,
-        description = description,
-        modifier = Modifier.fillMaxWidth().height(150.dp)
-    )
-}
-
-private fun servicePhotoForNumber(number: Int): String =
-    serviceMenuGroups.firstOrNull { number in it.serviceNumbers }?.photoUrl
-        ?: serviceMenuGroups.last().photoUrl
+private val serviceDisplayOrder = listOf(20, 25, 26, 27, 28, 29, 30, 31, 21, 22, 23, 24)
 
 @Composable
 internal fun TousLesServicesPage(
@@ -283,7 +127,6 @@ internal fun TousLesServicesPage(
     var requests by remember { mutableStateOf<List<ServiceRequestSummary>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf("") }
-    var selectedGroup by remember { mutableStateOf<ServiceMenuGroup?>(null) }
     var selectedService by remember { mutableStateOf<ServiceCatalogItem?>(null) }
     var selectedRequest by remember { mutableStateOf<ServiceRequestSummary?>(null) }
     var requestDescription by remember { mutableStateOf("") }
@@ -298,12 +141,11 @@ internal fun TousLesServicesPage(
 
     // Android Back follows the same hierarchy as the visible service navigation.
     BackHandler(
-        enabled = selectedRequest != null || selectedService != null || selectedGroup != null
+        enabled = selectedRequest != null || selectedService != null
     ) {
         when {
             selectedRequest != null -> selectedRequest = null
             selectedService != null && !submitting -> selectedService = null
-            selectedGroup != null -> selectedGroup = null
         }
     }
 
@@ -336,17 +178,6 @@ internal fun TousLesServicesPage(
         loading = false
     }
 
-    LaunchedEffect(Unit) {
-        // Précharger les visuels des catégories afin qu'ils restent visibles hors connexion
-        // après le premier chargement réussi. Les images déjà en cache ne sont pas retéléchargées.
-        withContext(Dispatchers.IO) {
-            serviceMenuGroups.map { it.photoUrl }.distinct().forEach { photoUrl ->
-                val cachedBitmap = loadOrDownloadMenuPhoto(context, photoUrl)
-                cachedBitmap?.recycle()
-            }
-        }
-    }
-
     LaunchedEffect(notificationMessage) { reload() }
 
     LaunchedEffect(notificationRequestId, requests, loading) {
@@ -361,12 +192,10 @@ internal fun TousLesServicesPage(
         }
     }
 
-    val visibleGroups = serviceMenuGroups.filter { group ->
-        searchQuery.isBlank() || group.title.contains(searchQuery, ignoreCase = true) ||
-            group.description.contains(searchQuery, ignoreCase = true) ||
-            services.any { service -> service.number in group.serviceNumbers &&
-                (service.title.contains(searchQuery, ignoreCase = true) || service.description.contains(searchQuery, ignoreCase = true)) }
-    }
+    val visibleServices = services
+        .filter { it.number in serviceDisplayOrder }
+        .sortedBy { serviceDisplayOrder.indexOf(it.number) }
+        .filter { searchQuery.isBlank() || it.title.contains(searchQuery, ignoreCase = true) || it.description.contains(searchQuery, ignoreCase = true) }
     if (selectedService == null) {
     Column(modifier = Modifier.fillMaxSize().background(Color(0xFFF5F7FB)).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -380,8 +209,8 @@ internal fun TousLesServicesPage(
         if (searchOpen) {
             OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), singleLine = true, label = { AppText("Rechercher un service ou une catégorie") })
         }
-        if (selectedGroup == null && selectedRequest == null) {
-            AppText("${services.size} service(s) publié(s) • ${visibleGroups.size} catégorie(s)", color = Color(0xFF4527A0), fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+        if (selectedRequest == null) {
+            AppText("${visibleServices.size} service(s) affiché(s) sur 12", color = Color(0xFF4527A0), fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
         }
 
         if (notificationMessage.isNotBlank()) {
@@ -516,107 +345,69 @@ internal fun TousLesServicesPage(
                     }
                 }
             }
-        } else if (selectedGroup == null) {
+        } else {
             if (errorMessage.isNotBlank()) {
                 AppText(errorMessage, color = MaterialTheme.colorScheme.error)
                 OutlinedButton(onClick = { scope.launch { reload() } }) { AppText("Réessayer") }
             }
 
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                items(visibleGroups) { group ->
-                    val count = services.count { it.number in group.serviceNumbers }
-                    Card(
-                        modifier = Modifier.fillMaxWidth().clickable { selectedGroup = group },
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-                            ServicePhoto(group.photoUrl, group.title)
-                            Spacer(Modifier.height(10.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                AppText(group.icon, fontSize = 30.sp)
-                                Spacer(Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    AppText(group.title, fontWeight = FontWeight.Bold)
-                                    AppText(group.description, style = MaterialTheme.typography.bodySmall)
-                                    AppText(
-                                        if (count == 1) "1 service publié" else "$count service(s) publié(s)",
-                                        color = Color(0xFF1565C0),
-                                        style = MaterialTheme.typography.labelMedium
-                                    )
-                                }
-                                AppText("›", fontSize = 26.sp, color = Color(0xFF1565C0))
-                            }
-                        }
-                    }
-                }
-                item {
-                    Spacer(Modifier.height(8.dp))
-                    AppText("MES DEMANDES", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
-                    if (requests.isEmpty()) {
-                        AppText("Aucune demande enregistrée pour le moment.", style = MaterialTheme.typography.bodySmall)
-                    } else {
-                        requests.forEach { request ->
-                            Card(modifier = Modifier.fillMaxWidth().padding(top = 7.dp).clickable { selectedRequest = request }) {
-                                Column(Modifier.padding(12.dp)) {
-                                    AppText(request.serviceTitle, fontWeight = FontWeight.Bold)
-                                    AppText(request.requestTitle)
-                                    AppText("Demande : ${serviceStatusLabel(request.status)}")
-                                    AppText("Paiement : ${paymentStatusLabel(request.paymentStatus)}")
-                                    AppText("Toucher pour consulter votre dossier et les instructions ADM  ›", style = MaterialTheme.typography.labelSmall, color = Color(0xFF1565C0))
-                                    if (request.submittedAt.isNotBlank()) {
-                                        AppText(request.submittedAt, style = MaterialTheme.typography.labelSmall)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
-            val group = selectedGroup!!
-            val groupServices = services.filter { service -> service.number in group.serviceNumbers && (searchQuery.isBlank() || service.title.contains(searchQuery, ignoreCase = true) || service.description.contains(searchQuery, ignoreCase = true)) }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { selectedGroup = null }) { AppText("← Catégories") }
-                Spacer(Modifier.weight(1f))
-                AppText(group.icon, fontSize = 28.sp)
-            }
-            AppText(group.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            AppText(group.description, style = MaterialTheme.typography.bodySmall)
-            Spacer(Modifier.height(8.dp))
-            Spacer(Modifier.height(8.dp))
-            if (groupServices.isEmpty()) {
-                AppText("Aucun service n’est actuellement publié dans cette catégorie. Revenez plus tard.")
-                OutlinedButton(onClick = { scope.launch { reload() } }) { AppText("Réessayer le chargement") }
+            if (visibleServices.isEmpty()) {
+                AppText(
+                    "Les 12 services ne sont pas encore tous publiés ou disponibles. Actualisez le catalogue ou contactez l'administration.",
+                    color = MaterialTheme.colorScheme.error
+                )
+                OutlinedButton(onClick = { scope.launch { reload() } }) { AppText("Actualiser les 12 services") }
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    items(groupServices) { service ->
+                    items(visibleServices) { service ->
+                        val displayNumber = serviceDisplayOrder.indexOf(service.number) + 1
                         Card(
                             modifier = Modifier.fillMaxWidth().clickable {
                                 selectedService = service
                                 requestDescription = ""
                             },
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(10.dp)
                         ) {
-                            Column(Modifier.padding(12.dp)) {
-                                ServicePhoto(service.photoUrl, service.title)
-                                Spacer(Modifier.height(8.dp))
-                                AppText(service.title, fontWeight = FontWeight.Bold)
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
                                 AppText(
-                                    service.description.ifBlank { "Description détaillée à compléter par l'administration." },
-                                    style = MaterialTheme.typography.bodySmall
+                                    "$displayNumber. ${service.title}",
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF1565C0)
                                 )
+                                if (service.description.isNotBlank()) {
+                                    AppText(service.description, style = MaterialTheme.typography.bodySmall)
+                                }
                                 AppText(
                                     servicePriceLabel(service),
                                     color = Color(0xFF1565C0),
                                     fontWeight = FontWeight.SemiBold
                                 )
-                                AppText("Voir les détails et demander ce service  ›", style = MaterialTheme.typography.labelMedium)
+                                AppText("Ouvrir ce service  ›", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
+                    item {
+                        Spacer(Modifier.height(8.dp))
+                        AppText("MES DEMANDES", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                        if (requests.isEmpty()) {
+                            AppText("Aucune demande enregistrée pour le moment.", style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            requests.forEach { request ->
+                                Card(modifier = Modifier.fillMaxWidth().padding(top = 7.dp).clickable { selectedRequest = request }) {
+                                    Column(Modifier.padding(12.dp)) {
+                                        AppText(request.serviceTitle, fontWeight = FontWeight.Bold)
+                                        AppText(request.requestTitle)
+                                        AppText("Demande : ${serviceStatusLabel(request.status)}")
+                                        AppText("Paiement : ${paymentStatusLabel(request.paymentStatus)}")
+                                        AppText("Toucher pour consulter votre dossier et les instructions ADM  ›", style = MaterialTheme.typography.labelSmall, color = Color(0xFF1565C0))
+                                        if (request.submittedAt.isNotBlank()) {
+                                            AppText(request.submittedAt, style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -731,7 +522,6 @@ private fun ServicePaymentPage(
             item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        ServicePhoto(service.photoUrl, service.title)
                         AppText(service.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
                         AppText(service.description.ifBlank { "Description détaillée à compléter par l'administration." })
                     }
@@ -871,7 +661,6 @@ private suspend fun fetchPublishedServiceCatalog(): List<ServiceCatalogItem> =
                             price = runCatching { BigDecimal(item.optString("price", "0")) }.getOrDefault(BigDecimal.ZERO),
                             feeAmount = runCatching { BigDecimal(item.optString("fee_amount", "0")) }.getOrDefault(BigDecimal.ZERO),
                             currency = item.optString("currency", "FC").ifBlank { "FC" },
-                            photoUrl = servicePhotoForNumber(item.optInt("service_number"))
                         )
                     )
                 }
