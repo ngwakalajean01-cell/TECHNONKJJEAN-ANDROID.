@@ -1,5 +1,96 @@
 package com.technonkjjean.app
 
+private val LocalAppLanguage = compositionLocalOf { "Français" }
+
+private fun translateAppText(source: String, language: String): String {
+    if (language == "Français") return source
+    val translations = mapOf(
+        "Langue de l’application" to mapOf(
+            "English" to "App language", "Lingala" to "Lokota ya application",
+            "Kikongo" to "Ndinga ya application", "Kiswahili" to "Lugha ya programu",
+            "Tshiluba" to "Tshiluba wa application"
+        ),
+        "Réglage de l’affichage" to mapOf(
+            "English" to "Display settings", "Lingala" to "Bobongisi ya lolenge ya komona",
+            "Kikongo" to "Bongisi ya mona", "Kiswahili" to "Mipangilio ya mwonekano",
+            "Tshiluba" to "Mibangu ya kumona"
+        ),
+        "Taille du texte : " to mapOf(
+            "English" to "Text size: ", "Lingala" to "Bonene ya makomi: ",
+            "Kikongo" to "Nene ya masono: ", "Kiswahili" to "Ukubwa wa maandishi: ",
+            "Tshiluba" to "Bunene bwa mikanda: "
+        ),
+        "Style de police" to mapOf(
+            "English" to "Font style", "Lingala" to "Lolenge ya makomi",
+            "Kikongo" to "Lutangu lwa masono", "Kiswahili" to "Mtindo wa herufi",
+            "Tshiluba" to "Mushindu wa mikanda"
+        ),
+        "Accessibilité" to mapOf(
+            "English" to "Accessibility", "Lingala" to "Lisungi mpo na bato nyonso",
+            "Kikongo" to "Lusadisu", "Kiswahili" to "Ufikivu",
+            "Tshiluba" to "Lungishilu"
+        ),
+        "Textes plus grands" to mapOf(
+            "English" to "Larger text", "Lingala" to "Makomi minene",
+            "Kikongo" to "Masono manene", "Kiswahili" to "Maandishi makubwa",
+            "Tshiluba" to "Mikanda minene"
+        ),
+        "Contraste renforcé" to mapOf(
+            "English" to "High contrast", "Lingala" to "Bokeseni makasi ya langi",
+            "Kikongo" to "Kuswaswana kwa nitu ya nene", "Kiswahili" to "Tofauti kubwa ya rangi",
+            "Tshiluba" to "Kupingana kua mikala"
+        ),
+        "Notifications en arrière-plan" to mapOf(
+            "English" to "Background notifications", "Lingala" to "Mayebisi ata application ekangami",
+            "Kikongo" to "Nsangu ata application me kangama", "Kiswahili" to "Arifa za chinichini",
+            "Tshiluba" to "Mayisha mu nyuma"
+        ),
+        "Autoriser les notifications Android" to mapOf(
+            "English" to "Allow Android notifications", "Lingala" to "Pesa ndingisa na mayebisi ya Android",
+            "Kikongo" to "Kundula bansangu ya Android", "Kiswahili" to "Ruhusu arifa za Android",
+            "Tshiluba" to "Pesha nzila ku mayisha a Android"
+        ),
+        "Confidentialité et sécurité" to mapOf(
+            "English" to "Privacy and security", "Lingala" to "Bomba ya makambo mpe bobateli",
+            "Kikongo" to "Kinsweki ye lutaninu", "Kiswahili" to "Faragha na usalama",
+            "Tshiluba" to "Bumpue ne budimi"
+        ),
+        "Préférences de navigation" to mapOf(
+            "English" to "Navigation preferences", "Lingala" to "Maponi ya kotambola",
+            "Kikongo" to "Mponza ya tambula", "Kiswahili" to "Mapendeleo ya urambazaji",
+            "Tshiluba" to "Mikandu ya kutambuluisha"
+        ),
+        "Retour aux paramètres" to mapOf(
+            "English" to "Back to settings", "Lingala" to "Zonga na paramètres",
+            "Kikongo" to "Vutuka ku mimbongo", "Kiswahili" to "Rudi kwenye mipangilio",
+            "Tshiluba" to "Bujika ku mibangu"
+        ),
+        "Retour à l’application" to mapOf(
+            "English" to "Back to app", "Lingala" to "Zonga na application",
+            "Kikongo" to "Vutuka ku application", "Kiswahili" to "Rudi kwenye programu",
+            "Tshiluba" to "Bujika ku application"
+        ),
+        "Mon profil" to mapOf(
+            "English" to "My profile", "Lingala" to "Profil na ngai",
+            "Kikongo" to "Profil ya mono", "Kiswahili" to "Wasifu wangu",
+            "Tshiluba" to "Profil wanyi"
+        ),
+        "Choisissez la page que vous souhaitez ouvrir." to mapOf(
+            "English" to "Choose the page you want to open.", "Lingala" to "Pona lokasa oyo olingi kofungola.",
+            "Kikongo" to "Solula lutiti yina nge zola kangula.", "Kiswahili" to "Chagua ukurasa unaotaka kufungua.",
+            "Tshiluba" to "Sungula mukanda udi musue kufungula."
+        ),
+        "Choisissez la langue souhaitée. La préférence est conservée sur cet appareil ; la traduction des textes de l’application sera étendue progressivement." to mapOf(
+            "English" to "Choose your preferred language. Your choice is saved on this device; app translations will be expanded progressively.",
+            "Lingala" to "Pona lokota olingi. Pona na yo ekobombama na telefone oyo; mabongoli ekobakisama mokemoke.",
+            "Kikongo" to "Solula ndinga yina nge zola. Mponza na nge ta bumbama na telefone yayi; mabongoli ta yika bukiki-bukiki.",
+            "Kiswahili" to "Chagua lugha unayopendelea. Chaguo lako litahifadhiwa kwenye kifaa hiki; tafsiri zitaongezwa hatua kwa hatua.",
+            "Tshiluba" to "Sungula ndinga udi musue. Disungula diebe didi dibikidibua pa tshishima etshi; mibalulo ikadi kubakibua buonso buonso."
+        )
+    )
+    return translations[source]?.get(language) ?: source
+}
+
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -561,6 +652,7 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
         }
 
         setContent {
+            var appLanguage by remember { mutableStateOf(prefs.getString("app_language", "Français") ?: "Français") }
             var appTextScale by remember { mutableFloatStateOf(prefs.getFloat("display_text_scale", 1.0f).coerceIn(0.85f, 1.30f)) }
             var appLargeText by remember { mutableStateOf(prefs.getBoolean("large_text_enabled", false)) }
             var appHighContrast by remember { mutableStateOf(prefs.getBoolean("high_contrast_enabled", false)) }
@@ -568,6 +660,7 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
             DisposableEffect(prefs) {
                 val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { shared, key ->
                     when (key) {
+                        "app_language" -> appLanguage = shared.getString("app_language", "Français") ?: "Français"
                         "display_text_scale" -> appTextScale = shared.getFloat("display_text_scale", 1.0f).coerceIn(0.85f, 1.30f)
                         "large_text_enabled" -> appLargeText = shared.getBoolean("large_text_enabled", false)
                         "high_contrast_enabled" -> appHighContrast = shared.getBoolean("high_contrast_enabled", false)
@@ -593,6 +686,7 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
                 )
             } else MaterialTheme.colorScheme
             CompositionLocalProvider(
+                LocalAppLanguage provides appLanguage,
                 LocalDensity provides LocalDensity.current.copy(fontScale = appScale),
                 LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = appFontFamily),
                 LocalContentColor provides if (appHighContrast) Color.Black else LocalContentColor.current
@@ -693,7 +787,7 @@ private fun TECHNONKJJEANSplash() {
             )
 
             Text(
-                text = "TECHNONKJJEAN",
+                text = translateAppText("TECHNONKJJEAN", LocalAppLanguage.current),
                 color = Color(0xFF168A3D),
                 fontSize = 30.sp,
                 fontWeight = FontWeight.Bold,
@@ -791,7 +885,7 @@ private fun TECHNONKJJEANFlow(
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "Autoriser TECHNONKJJEAN à accéder aux appels USSD ?",
+                    text = translateAppText("Autoriser TECHNONKJJEAN à accéder aux appels USSD ?", LocalAppLanguage.current),
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center
                 )
@@ -803,7 +897,7 @@ private fun TECHNONKJJEANFlow(
                         )
                     }
                 ) {
-                    Text("Autoriser et continuer")
+                    Text(translateAppText("Autoriser et continuer", LocalAppLanguage.current))
                 }
             }
         }
@@ -2115,7 +2209,7 @@ private fun AssistantPage(
             )
 
             Text(
-                text = "🎇 Assistant",
+                text = translateAppText("🎇 Assistant", LocalAppLanguage.current),
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color =
@@ -2135,7 +2229,7 @@ private fun AssistantPage(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "🔐 FORFAITS DE L'ASSISTANT",
+                    text = translateAppText("🔐 FORFAITS DE L'ASSISTANT", LocalAppLanguage.current),
                     fontSize = 23.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF8E24AA),
@@ -2145,7 +2239,7 @@ private fun AssistantPage(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "Vous avez épuisé vos demandes gratuites. Choisissez un forfait pour demander des crédits supplémentaires.",
+                    text = translateAppText("Vous avez épuisé vos demandes gratuites. Choisissez un forfait pour demander des crédits supplémentaires.", LocalAppLanguage.current),
                     fontSize = 15.sp,
                     textAlign = TextAlign.Center
                 )
@@ -2273,7 +2367,7 @@ private fun AssistantPage(
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("← Retour à l'Assistant")
+                                Text(translateAppText("← Retour à l'Assistant", LocalAppLanguage.current))
                             }
                         }
                     }
@@ -2282,7 +2376,7 @@ private fun AssistantPage(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "Un paiement en attente ne débloque pas l'Assistant. ADM doit confirmer le paiement avant l'attribution des crédits.",
+                    text = translateAppText("Un paiement en attente ne débloque pas l'Assistant. ADM doit confirmer le paiement avant l'attribution des crédits.", LocalAppLanguage.current),
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center
                 )
@@ -2295,7 +2389,7 @@ private fun AssistantPage(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("← Retour à l'Assistant")
+                    Text(translateAppText("← Retour à l'Assistant", LocalAppLanguage.current))
                 }
             }
 
@@ -2368,7 +2462,7 @@ private fun AssistantPage(
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            text = "•••",
+                            text = translateAppText("•••", LocalAppLanguage.current),
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF8E24AA).copy(alpha = thinkingAlpha)
@@ -2414,7 +2508,7 @@ private fun AssistantPage(
                     modifier = Modifier.size(44.dp)
                 ) {
                     Text(
-                        text = "←",
+                        text = translateAppText("←", LocalAppLanguage.current),
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF424242)
@@ -2430,7 +2524,7 @@ private fun AssistantPage(
                         Modifier.weight(1f),
                     placeholder = {
                         Text(
-                            "Posez votre problème ici..."
+                            translateAppText("Posez votre problème ici...", LocalAppLanguage.current)
                         )
                     },
                     maxLines = 4
@@ -2661,7 +2755,7 @@ assistantSending = true
     }
                 ) {
                     Text(
-                        text = "↑",
+                        text = translateAppText("↑", LocalAppLanguage.current),
                         fontSize = 28.sp,
                         fontWeight =
                             FontWeight.Bold,
@@ -2693,7 +2787,7 @@ private fun PageNavigation(
         Button(
             onClick = onBack
         ) {
-            Text("← Retour")
+            Text(translateAppText("← Retour", LocalAppLanguage.current))
         }
 
         if (nextVisible) {
@@ -2701,7 +2795,7 @@ private fun PageNavigation(
                 onClick = onNext,
                 enabled = nextEnabled
             ) {
-                Text("Suivant →")
+                Text(translateAppText("Suivant →", LocalAppLanguage.current))
             }
         }
     }
@@ -2718,53 +2812,53 @@ private fun PaymentCongratulationsMessage() {
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         Text(
-            text = "🎉 FÉLICITATIONS !",
+            text = translateAppText("🎉 FÉLICITATIONS !", LocalAppLanguage.current),
             color = Color(0xFF1B5E20),
             fontWeight = FontWeight.ExtraBold,
             fontSize = 20.sp
         )
         Text(
-            text = "Votre demande a été envoyée avec succès !",
+            text = translateAppText("Votre demande a été envoyée avec succès !", LocalAppLanguage.current),
             color = Color(0xFF2E7D32),
             fontWeight = FontWeight.Bold,
             fontSize = 16.sp
         )
         Text(
-            text = "Veuillez patienter jusqu'à la réception de votre notification de validation du paiement. Dès que votre paiement sera confirmé par ADM, vous pourrez accéder à votre contenu et commencer à travailler.",
+            text = translateAppText("Veuillez patienter jusqu'à la réception de votre notification de validation du paiement. Dès que votre paiement sera confirmé par ADM, vous pourrez accéder à votre contenu et commencer à travailler.", LocalAppLanguage.current),
             color = Color(0xFF263238),
             fontSize = 14.sp
         )
         Text(
-            text = "🔔 Vous recevrez également une notification après la validation.",
+            text = translateAppText("🔔 Vous recevrez également une notification après la validation.", LocalAppLanguage.current),
             color = Color(0xFF1565C0),
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp
         )
         Text(
-            text = "🔓 Le bouton « Suivant » apparaîtra automatiquement pour vous permettre de continuer.",
+            text = translateAppText("🔓 Le bouton « Suivant » apparaîtra automatiquement pour vous permettre de continuer.", LocalAppLanguage.current),
             color = Color(0xFF1565C0),
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp
         )
         Text(
-            text = "Besoin d'aide ou envie de nous faire une suggestion ?",
+            text = translateAppText("Besoin d'aide ou envie de nous faire une suggestion ?", LocalAppLanguage.current),
             color = Color(0xFF6A1B9A),
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp
         )
         Text(
-            text = "En cas de problème ou si vous avez une préoccupation, rendez-vous dans vos paramètres pour nous laisser un message ou proposer vos avis sur l'application. Vous pouvez également accéder à la page d'accueil pour nous envoyer un message écrit ou audio.",
+            text = translateAppText("En cas de problème ou si vous avez une préoccupation, rendez-vous dans vos paramètres pour nous laisser un message ou proposer vos avis sur l'application. Vous pouvez également accéder à la page d'accueil pour nous envoyer un message écrit ou audio.", LocalAppLanguage.current),
             color = Color(0xFF263238),
             fontSize = 14.sp
         )
         Text(
-            text = "📞 CONTACTEZ-NOUS",
+            text = translateAppText("📞 CONTACTEZ-NOUS", LocalAppLanguage.current),
             color = Color(0xFF1B5E20),
             fontWeight = FontWeight.ExtraBold,
             fontSize = 16.sp
         )
         Text(
-            text = "E-mail : ngwakalajean01@gmail.com\nTéléphone : 0814620569\nWhatsApp : 0992049808",
+            text = translateAppText("E-mail : ngwakalajean01@gmail.com\nTéléphone : 0814620569\nWhatsApp : 0992049808", LocalAppLanguage.current),
             color = Color(0xFF263238),
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp
@@ -2792,7 +2886,7 @@ private fun ContactInformationPage(
                     .padding(16.dp)
             ) {
                 Text(
-                text = "Contact & Informations",
+                text = translateAppText("Contact & Informations", LocalAppLanguage.current),
                 style = MaterialTheme.typography.headlineSmall,
                 color = Blue
             )
@@ -2813,18 +2907,18 @@ private fun ContactInformationPage(
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "Nos coordonnées",
+                text = translateAppText("Nos coordonnées", LocalAppLanguage.current),
                 style = MaterialTheme.typography.titleLarge,
                 color = Dark
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Text("NGWAKALA KUMABOLA JEAN")
+            Text(translateAppText("NGWAKALA KUMABOLA JEAN", LocalAppLanguage.current))
             Spacer(modifier = Modifier.height(8.dp))
-            Text("WhatsApp : +243 992 049 808")
-            Text("Appel : +243 815 648 335")
-            Text("Gmail : ngwakalajean01@gmail.com")
+            Text(translateAppText("WhatsApp : +243 992 049 808", LocalAppLanguage.current))
+            Text(translateAppText("Appel : +243 815 648 335", LocalAppLanguage.current))
+            Text(translateAppText("Gmail : ngwakalajean01@gmail.com", LocalAppLanguage.current))
         }
 
         PageNavigation(
@@ -2888,7 +2982,7 @@ private fun CategoryPage(
                 .padding(12.dp)
         ) {
             Text(
-                text = "Classement",
+                text = translateAppText("Classement", LocalAppLanguage.current),
                 style = MaterialTheme.typography.headlineSmall,
                 color = Blue,
                 modifier = Modifier.fillMaxWidth(),
@@ -2922,7 +3016,7 @@ private fun CategoryPage(
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Posez votre problème ici",
+                text = translateAppText("Posez votre problème ici", LocalAppLanguage.current),
                 modifier = Modifier.fillMaxWidth(),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
@@ -2930,7 +3024,7 @@ private fun CategoryPage(
                 textAlign = TextAlign.Center
             )
             Text(
-                text = "☝️",
+                text = translateAppText("☝️", LocalAppLanguage.current),
                 modifier = Modifier.fillMaxWidth(),
                 fontSize = 24.sp,
                 textAlign = TextAlign.Center
@@ -3735,7 +3829,7 @@ private fun TrouvezIciToutAccueil(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "❄️♻️⚜️🔱 TROUVEZ ICI TOUT",
+                text = translateAppText("❄️♻️⚜️🔱 TROUVEZ ICI TOUT", LocalAppLanguage.current),
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
@@ -3782,12 +3876,12 @@ private fun TrouvezIciToutAccueil(
             when (wizardPage) {
                 1 -> {
                     Text(
-                        "1. Choisir une formation",
+                        translateAppText("1. Choisir une formation", LocalAppLanguage.current),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        "Sélectionnez une catégorie publiée. La catégorie nº 1 n'est pas affichée dans ce parcours."
+                        translateAppText("Sélectionnez une catégorie publiée. La catégorie nº 1 n'est pas affichée dans ce parcours.", LocalAppLanguage.current)
                     )
 
                     if (visibleCategories.isEmpty()) {
@@ -3839,7 +3933,7 @@ private fun TrouvezIciToutAccueil(
 
                 2 -> {
                     Text(
-                        "2. Choisir une sous-catégorie",
+                        translateAppText("2. Choisir une sous-catégorie", LocalAppLanguage.current),
                         style = MaterialTheme.typography.headlineSmall
                     )
                     Text(selectedCategory?.serviceTitle.orEmpty())
@@ -3860,7 +3954,7 @@ private fun TrouvezIciToutAccueil(
 
                 3 -> {
                     Text(
-                        "3. Choisir le type de formation",
+                        translateAppText("3. Choisir le type de formation", LocalAppLanguage.current),
                         style = MaterialTheme.typography.headlineSmall
                     )
                     Text("Sous-catégorie : $selectedSubcategory")
@@ -3906,17 +4000,17 @@ private fun TrouvezIciToutAccueil(
                         enabled = !isCreatingPayment && !paymentRequested && !paymentAuthorized,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("PAYEZ ICI")
+                        Text(translateAppText("PAYEZ ICI", LocalAppLanguage.current))
                     }
                 }
                 5 -> {
                     if (!paymentAuthorized || authorizationId.isBlank()) {
                         Text(
-                            "Accès non autorisé. Revenez à la page de paiement et attendez la confirmation du serveur."
+                            translateAppText("Accès non autorisé. Revenez à la page de paiement et attendez la confirmation du serveur.", LocalAppLanguage.current)
                         )
                     } else {
                         Text(
-                            "5. Votre formation détaillée",
+                            translateAppText("5. Votre formation détaillée", LocalAppLanguage.current),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -3953,18 +4047,18 @@ private fun TrouvezIciToutAccueil(
                         verticalArrangement = Arrangement.spacedBy(18.dp)
                     ) {
                         Text(
-                            "🎓",
+                            translateAppText("🎓", LocalAppLanguage.current),
                             style = MaterialTheme.typography.displayLarge
                         )
                         Text(
-                            "FÉLICITATIONS !",
+                            translateAppText("FÉLICITATIONS !", LocalAppLanguage.current),
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.ExtraBold,
                             color = Blue,
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            "Votre parcours de formation TECHNONKJJEAN est terminé. Merci pour votre confiance et bonne continuation dans vos projets professionnels.",
+                            translateAppText("Votre parcours de formation TECHNONKJJEAN est terminé. Merci pour votre confiance et bonne continuation dans vos projets professionnels.", LocalAppLanguage.current),
                             style = MaterialTheme.typography.bodyLarge,
                             textAlign = TextAlign.Center
                         )
@@ -6103,7 +6197,7 @@ private fun VoirPublicationsAccueil(
             modifier = Modifier.height(40.dp),
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
         ) {
-            Text("←", color = blue, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text(translateAppText("←", LocalAppLanguage.current), color = blue, fontSize = 28.sp, fontWeight = FontWeight.Bold)
         }
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -6115,7 +6209,7 @@ private fun VoirPublicationsAccueil(
                 colors = CardDefaults.cardColors(containerColor = Color.White)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Choisissez votre espace de navigation.")
+                    Text(translateAppText("Choisissez votre espace de navigation.", LocalAppLanguage.current))
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Button(
@@ -6123,7 +6217,7 @@ private fun VoirPublicationsAccueil(
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = blue)
                     ) {
-                        Text("🎟️ ESPACE PUBLIC")
+                        Text(translateAppText("🎟️ ESPACE PUBLIC", LocalAppLanguage.current))
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -6132,7 +6226,7 @@ private fun VoirPublicationsAccueil(
                         onClick = { privateOpen = true },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("📺 NAVIGATION PRIVÉE/SÉCURISÉ")
+                        Text(translateAppText("📺 NAVIGATION PRIVÉE/SÉCURISÉ", LocalAppLanguage.current))
                     }
                 }
             }
@@ -6155,7 +6249,7 @@ private fun VoirPublicationsAccueil(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "TECHNONKJJEAN",
+                    translateAppText("TECHNONKJJEAN", LocalAppLanguage.current),
                     modifier = Modifier.clickable { selectedTab = "Accueil" },
                     color = blue,
                     fontWeight = FontWeight.Bold,
@@ -6177,14 +6271,14 @@ private fun VoirPublicationsAccueil(
                         },
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
-                        Text("+", fontSize = 20.sp)
+                        Text(translateAppText("+", LocalAppLanguage.current), fontSize = 20.sp)
                     }
 
                     OutlinedButton(
                         onClick = { navigationMenuOpen = !navigationMenuOpen },
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                     ) {
-                        Text("☰", fontSize = 19.sp)
+                        Text(translateAppText("☰", LocalAppLanguage.current), fontSize = 19.sp)
                     }
 
                     Box(
@@ -6205,7 +6299,7 @@ private fun VoirPublicationsAccueil(
                                 contentScale = ContentScale.Crop
                             )
                         } else {
-                            Text("👤", fontSize = 27.sp)
+                            Text(translateAppText("👤", LocalAppLanguage.current), fontSize = 27.sp)
                         }
                     }
                 }
@@ -6220,22 +6314,22 @@ private fun VoirPublicationsAccueil(
                         modifier = Modifier.padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text("MENU DE NAVIGATION", color = blue, fontWeight = FontWeight.Bold)
+                        Text(translateAppText("MENU DE NAVIGATION", LocalAppLanguage.current), color = blue, fontWeight = FontWeight.Bold)
                         TextButton(onClick = {
                             selectedTab = "Profil"
                             navigationMenuOpen = false
-                        }) { Text("👤 Mon profil") }
+                        }) { Text(translateAppText("👤 Mon profil", LocalAppLanguage.current)) }
                         TextButton(onClick = {
                             selectedTab = "Suivis"
                             navigationMenuOpen = false
-                        }) { Text("👥 Suivis et abonnés") }
+                        }) { Text(translateAppText("👥 Suivis et abonnés", LocalAppLanguage.current)) }
                         TextButton(onClick = {
                             selectedTab = "Paiements"
                             navigationMenuOpen = false
-                        }) { Text("🎟️ Paiements et tickets") }
+                        }) { Text(translateAppText("🎟️ Paiements et tickets", LocalAppLanguage.current)) }
                         TextButton(onClick = {
                             navigationMenuOpen = false
-                        }) { Text("Fermer") }
+                        }) { Text(translateAppText("Fermer", LocalAppLanguage.current)) }
                     }
                 }
             }
@@ -6246,15 +6340,15 @@ private fun VoirPublicationsAccueil(
                     colors = CardDefaults.cardColors(containerColor = Color.White)
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
-                        Text("MON ESPACE PERSONNEL", color = blue, fontWeight = FontWeight.Bold)
+                        Text(translateAppText("MON ESPACE PERSONNEL", LocalAppLanguage.current), color = blue, fontWeight = FontWeight.Bold)
                         TextButton(onClick = {
                             selectedTab = "Profil"
                             personalMenuOpen = false
-                        }) { Text("Mon profil") }
+                        }) { Text(translateAppText("Mon profil", LocalAppLanguage.current)) }
                         TextButton(onClick = {
                             selectedTab = "Suivis"
                             personalMenuOpen = false
-                        }) { Text("Mes suivis et abonnés") }
+                        }) { Text(translateAppText("Mes suivis et abonnés", LocalAppLanguage.current)) }
 
                         TextButton(onClick = {
                             personalSettingsOpen = !personalSettingsOpen
@@ -6283,7 +6377,7 @@ private fun VoirPublicationsAccueil(
                                     fontSize = 12.sp
                                 )
                                 Text(
-                                    "Pour changer de mode, utilisez les boutons MODE BASIQUE et MODE STANDARD dans la page de navigation.",
+                                    translateAppText("Pour changer de mode, utilisez les boutons MODE BASIQUE et MODE STANDARD dans la page de navigation.", LocalAppLanguage.current),
                                     color = Color.Gray,
                                     fontSize = 12.sp
                                 )
@@ -6292,7 +6386,7 @@ private fun VoirPublicationsAccueil(
                                     personalMenuOpen = false
                                     personalSettingsOpen = false
                                 }) {
-                                    Text("🎟️ Gérer les paiements et tickets")
+                                    Text(translateAppText("🎟️ Gérer les paiements et tickets", LocalAppLanguage.current))
                                 }
                             }
                         }
@@ -6300,18 +6394,18 @@ private fun VoirPublicationsAccueil(
                         TextButton(onClick = {
                             selectedTab = "Paiements"
                             personalMenuOpen = false
-                        }) { Text("🎟️ Paiements et tickets") }
+                        }) { Text(translateAppText("🎟️ Paiements et tickets", LocalAppLanguage.current)) }
 
                         TextButton(onClick = {
                             personalMenuOpen = false
                             personalSettingsOpen = false
-                        }) { Text("Fermer") }
+                        }) { Text(translateAppText("Fermer", LocalAppLanguage.current)) }
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-            Text("MODE DE NAVIGATION", fontWeight = FontWeight.Bold)
+            Text(translateAppText("MODE DE NAVIGATION", LocalAppLanguage.current), fontWeight = FontWeight.Bold)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -6327,13 +6421,13 @@ private fun VoirPublicationsAccueil(
                         containerColor = if (navigationMode == "Basique") green else blue
                     )
                 ) {
-                    Text("MODE SANS MÉGA")
+                    Text(translateAppText("MODE SANS MÉGA", LocalAppLanguage.current))
                 }
                 OutlinedButton(
                     onClick = { showModeChangeDialog = true },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("CHANGER MODE")
+                    Text(translateAppText("CHANGER MODE", LocalAppLanguage.current))
                 }
             }
 
@@ -6341,11 +6435,11 @@ private fun VoirPublicationsAccueil(
                 AlertDialog(
                     onDismissRequest = { showModeChangeDialog = false },
                     title = {
-                        Text("TECHNONKJJEAN", color = blue, fontWeight = FontWeight.Bold)
+                        Text(translateAppText("TECHNONKJJEAN", LocalAppLanguage.current), color = blue, fontWeight = FontWeight.Bold)
                     },
                     text = {
                         Text(
-                            "Chers utilisateurs,\n\n" +
+                            translateAppText("Chers utilisateurs,\n\n", LocalAppLanguage.current) +
                             "L'application TECHNONKJJEAN vous demande ceci : " +
                             "Voulez-vous changer de mode ?"
                         )
@@ -6360,12 +6454,12 @@ private fun VoirPublicationsAccueil(
                                 .apply()
                             showModeChangeDialog = false
                         }) {
-                            Text("OUI", color = green, fontWeight = FontWeight.Bold)
+                            Text(translateAppText("OUI", LocalAppLanguage.current), color = green, fontWeight = FontWeight.Bold)
                         }
                     },
                     dismissButton = {
                         TextButton(onClick = { showModeChangeDialog = false }) {
-                            Text("NON", color = red, fontWeight = FontWeight.Bold)
+                            Text(translateAppText("NON", LocalAppLanguage.current), color = red, fontWeight = FontWeight.Bold)
                         }
                     }
                 )
@@ -6472,7 +6566,7 @@ private fun VoirPublicationsAccueil(
                 ) {
                     when (selectedTab) {
                         "Accueil" -> {
-                            Text("ACCUEIL", color = blue, fontWeight = FontWeight.Bold)
+                            Text(translateAppText("ACCUEIL", LocalAppLanguage.current), color = blue, fontWeight = FontWeight.Bold)
                             Spacer(modifier = Modifier.height(10.dp))
 
                             val storyPosts = communityPosts
@@ -6515,7 +6609,7 @@ private fun VoirPublicationsAccueil(
                             }
 
                             Text(
-                                "STORIES",
+                                translateAppText("STORIES", LocalAppLanguage.current),
                                 color = blue,
                                 fontWeight = FontWeight.Bold
                             )
@@ -6554,11 +6648,11 @@ private fun VoirPublicationsAccueil(
                                                 contentScale = ContentScale.Crop
                                             )
                                         } else {
-                                            Text("👤", fontSize = 30.sp)
+                                            Text(translateAppText("👤", LocalAppLanguage.current), fontSize = 30.sp)
                                         }
                                     }
                                     Text(
-                                        "＋ Ajouter votre story",
+                                        translateAppText("＋ Ajouter votre story", LocalAppLanguage.current),
                                         color = blue,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold
@@ -6595,7 +6689,7 @@ private fun VoirPublicationsAccueil(
                                                     contentScale = ContentScale.Crop
                                                 )
                                             } else {
-                                                Text("📷", fontSize = 27.sp)
+                                                Text(translateAppText("📷", LocalAppLanguage.current), fontSize = 27.sp)
                                             }
                                         }
                                         Row(
@@ -6636,7 +6730,7 @@ private fun VoirPublicationsAccueil(
                                 )
                             ) {
                                 Text(
-                                    "AJOUTEZ PUBLICATION ORD",
+                                    translateAppText("AJOUTEZ PUBLICATION ORD", LocalAppLanguage.current),
                                     color = Color.Black,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -6670,7 +6764,7 @@ private fun VoirPublicationsAccueil(
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
                                                     Text(
-                                                        "NOUVELLE PUBLICATION",
+                                                        translateAppText("NOUVELLE PUBLICATION", LocalAppLanguage.current),
                                                         fontWeight = FontWeight.Bold,
                                                         color = blue
                                                     )
@@ -6679,13 +6773,13 @@ private fun VoirPublicationsAccueil(
                                                             publicationComposerOpen = false
                                                         }
                                                     ) {
-                                                        Text("FERMER")
+                                                        Text(translateAppText("FERMER", LocalAppLanguage.current))
                                                     }
                                                 }
 
                                                 Spacer(modifier = Modifier.height(28.dp))
                                                 Text(
-                                                    "Comment souhaitez-vous publier ?",
+                                                    translateAppText("Comment souhaitez-vous publier ?", LocalAppLanguage.current),
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 18.sp,
                                                     color = Color.DarkGray
@@ -6702,7 +6796,7 @@ private fun VoirPublicationsAccueil(
                                                     )
                                                 ) {
                                                     Text(
-                                                        "CHOISIR UNE PHOTO DE LA GALERIE",
+                                                        translateAppText("CHOISIR UNE PHOTO DE LA GALERIE", LocalAppLanguage.current),
                                                         color = Color.Black,
                                                         fontWeight = FontWeight.Bold
                                                     )
@@ -6720,7 +6814,7 @@ private fun VoirPublicationsAccueil(
                                                     )
                                                 ) {
                                                     Text(
-                                                        "AJOUTER DU TEXTE",
+                                                        translateAppText("AJOUTER DU TEXTE", LocalAppLanguage.current),
                                                         color = Color.White,
                                                         fontWeight = FontWeight.Bold
                                                     )
@@ -6736,10 +6830,10 @@ private fun VoirPublicationsAccueil(
                                                             publicationComposerMode = "choice"
                                                         }
                                                     ) {
-                                                        Text("RETOUR")
+                                                        Text(translateAppText("RETOUR", LocalAppLanguage.current))
                                                     }
                                                     Text(
-                                                        "PUBLICATION PHOTO",
+                                                        translateAppText("PUBLICATION PHOTO", LocalAppLanguage.current),
                                                         fontWeight = FontWeight.Bold,
                                                         color = blue
                                                     )
@@ -6751,7 +6845,7 @@ private fun VoirPublicationsAccueil(
                                                             publicationComposerMode = "choice"
                                                         }
                                                     ) {
-                                                        Text("FERMER")
+                                                        Text(translateAppText("FERMER", LocalAppLanguage.current))
                                                     }
                                                 }
 
@@ -6774,7 +6868,7 @@ private fun VoirPublicationsAccueil(
                                                     },
                                                     modifier = Modifier.fillMaxWidth(),
                                                     label = {
-                                                        Text("Ajouter un texte (facultatif)")
+                                                        Text(translateAppText("Ajouter un texte (facultatif)", LocalAppLanguage.current))
                                                     },
                                                     minLines = 2,
                                                     maxLines = 4
@@ -6811,10 +6905,10 @@ private fun VoirPublicationsAccueil(
                                                             publicationComposerMode = "choice"
                                                         }
                                                     ) {
-                                                        Text("RETOUR")
+                                                        Text(translateAppText("RETOUR", LocalAppLanguage.current))
                                                     }
                                                     Text(
-                                                        "PUBLICATION TEXTE",
+                                                        translateAppText("PUBLICATION TEXTE", LocalAppLanguage.current),
                                                         fontWeight = FontWeight.Bold,
                                                         color = blue
                                                     )
@@ -6836,7 +6930,7 @@ private fun VoirPublicationsAccueil(
 
                                                 Spacer(modifier = Modifier.height(12.dp))
                                                 Text(
-                                                    "CHOISISSEZ UN FOND",
+                                                    translateAppText("CHOISISSEZ UN FOND", LocalAppLanguage.current),
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 12.sp,
                                                     color = Color.DarkGray
@@ -6905,7 +6999,7 @@ private fun VoirPublicationsAccueil(
                                                         },
                                                         modifier = Modifier.fillMaxSize(),
                                                         placeholder = {
-                                                            Text("Écrivez votre publication ici…")
+                                                            Text(translateAppText("Écrivez votre publication ici…", LocalAppLanguage.current))
                                                         },
                                                         minLines = 8,
                                                         maxLines = 16,
@@ -6924,7 +7018,7 @@ private fun VoirPublicationsAccueil(
                             if (storyPhotoSelectionRequested && selectedPhoto != null) {
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    "PHOTO PRÊTE POUR VOTRE STORY",
+                                    translateAppText("PHOTO PRÊTE POUR VOTRE STORY", LocalAppLanguage.current),
                                     color = green,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp
@@ -6961,7 +7055,7 @@ private fun VoirPublicationsAccueil(
                                         storyPhotoSelectionRequested = false
                                     }
                                 ) {
-                                    Text("ANNULER", color = red)
+                                    Text(translateAppText("ANNULER", LocalAppLanguage.current), color = red)
                                 }
                             }
 
@@ -7029,7 +7123,7 @@ private fun VoirPublicationsAccueil(
                                                                 .background(Color(0xFFEAF0FA)),
                                                             contentAlignment = Alignment.Center
                                                         ) {
-                                                            Text("👤", fontSize = 22.sp)
+                                                            Text(translateAppText("👤", LocalAppLanguage.current), fontSize = 22.sp)
                                                         }
                                                     }
                                                     Spacer(modifier = Modifier.width(10.dp))
@@ -7040,7 +7134,7 @@ private fun VoirPublicationsAccueil(
                                                             fontWeight = FontWeight.Bold
                                                         )
                                                         Text(
-                                                            "STORY · 24 H",
+                                                            translateAppText("STORY · 24 H", LocalAppLanguage.current),
                                                             color = Color.Gray,
                                                             fontSize = 11.sp
                                                         )
@@ -7051,7 +7145,7 @@ private fun VoirPublicationsAccueil(
                                                         selectedCommunityStory = null
                                                     }
                                                 ) {
-                                                    Text("FERMER", color = red)
+                                                    Text(translateAppText("FERMER", LocalAppLanguage.current), color = red)
                                                 }
                                             }
 
@@ -7076,7 +7170,7 @@ private fun VoirPublicationsAccueil(
                                                 )
                                             } else if (storyMediaUrl.isBlank()) {
                                                 Text(
-                                                    "Média de cette Story indisponible.",
+                                                    translateAppText("Média de cette Story indisponible.", LocalAppLanguage.current),
                                                     color = Color.Gray
                                                 )
                                             }
@@ -7119,20 +7213,20 @@ private fun VoirPublicationsAccueil(
                                                     },
                                                     enabled = storyMediaUrl.startsWith("http")
                                                 ) {
-                                                    Text("📥 TÉLÉCHARGER", color = blue)
+                                                    Text(translateAppText("📥 TÉLÉCHARGER", LocalAppLanguage.current), color = blue)
                                                 }
                                             }
 
                                             Spacer(modifier = Modifier.height(8.dp))
                                             Text(
-                                                "COMMENTAIRES",
+                                                translateAppText("COMMENTAIRES", LocalAppLanguage.current),
                                                 color = blue,
                                                 fontWeight = FontWeight.Bold
                                             )
 
                                             if (storyComments.length() == 0) {
                                                 Text(
-                                                    "Aucun commentaire pour cette Story.",
+                                                    translateAppText("Aucun commentaire pour cette Story.", LocalAppLanguage.current),
                                                     color = Color.Gray,
                                                     fontSize = 12.sp
                                                 )
@@ -7202,7 +7296,7 @@ private fun VoirPublicationsAccueil(
                                                 },
                                                 modifier = Modifier.fillMaxWidth(),
                                                 label = {
-                                                    Text("Écrire un commentaire sur cette Story…")
+                                                    Text(translateAppText("Écrire un commentaire sur cette Story…", LocalAppLanguage.current))
                                                 },
                                                 minLines = 1,
                                                 maxLines = 3,
@@ -7261,7 +7355,7 @@ private fun VoirPublicationsAccueil(
 
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
-                                "FIL DES PUBLICATIONS",
+                                translateAppText("FIL DES PUBLICATIONS", LocalAppLanguage.current),
                                 color = blue,
                                 fontWeight = FontWeight.Bold
                             )
@@ -7269,7 +7363,7 @@ private fun VoirPublicationsAccueil(
 
                             if (storyPosts.isEmpty() && regularPosts.isEmpty()) {
                                 Text(
-                                    "Aucune publication à afficher pour le moment.",
+                                    translateAppText("Aucune publication à afficher pour le moment.", LocalAppLanguage.current),
                                     color = Color.DarkGray
                                 )
                             } else {
@@ -7389,7 +7483,7 @@ private fun VoirPublicationsAccueil(
                                                             }
                                                         }
                                                     ) {
-                                                        Text("▶ OUVRIR SUR TIKTOK")
+                                                        Text(translateAppText("▶ OUVRIR SUR TIKTOK", LocalAppLanguage.current))
                                                     }
                                                 }
                                             }
@@ -7464,7 +7558,7 @@ private fun VoirPublicationsAccueil(
                                                 TextButton(
                                                     onClick = { showFullVideo = true }
                                                 ) {
-                                                    Text("⛶ AGRANDIR LA VIDÉO", color = blue)
+                                                    Text(translateAppText("⛶ AGRANDIR LA VIDÉO", LocalAppLanguage.current), color = blue)
                                                 }
                                                 if (showFullVideo) {
                                                     Dialog(
@@ -7544,7 +7638,7 @@ private fun VoirPublicationsAccueil(
                                                             }
                                                     }
                                                 ) {
-                                                    Text("COMMENTAIRE", color = blue, fontWeight = FontWeight.Bold)
+                                                    Text(translateAppText("COMMENTAIRE", LocalAppLanguage.current), color = blue, fontWeight = FontWeight.Bold)
                                                 }
                                                 Text(
                                                     "$likesCount réaction(s)",
@@ -7558,7 +7652,7 @@ private fun VoirPublicationsAccueil(
                                             if (postId in expandedCommunityComments && comments.length() > 0) {
                                                 Spacer(modifier = Modifier.height(4.dp))
                                                 Text(
-                                                    "COMMENTAIRES",
+                                                    translateAppText("COMMENTAIRES", LocalAppLanguage.current),
                                                     color = blue,
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 12.sp
@@ -7621,7 +7715,7 @@ private fun VoirPublicationsAccueil(
                                                     commentDrafts[postId] = it
                                                 },
                                                 modifier = Modifier.fillMaxWidth(),
-                                                label = { Text("Écrire un commentaire…") },
+                                                label = { Text(translateAppText("Écrire un commentaire…", LocalAppLanguage.current)) },
                                                 minLines = 1,
                                                 maxLines = 3,
                                                 enabled = commentBusy[postId] != true
@@ -7745,13 +7839,13 @@ private fun VoirPublicationsAccueil(
 
         if (messagingSection == "menu") {
             Text(
-                "MESSAGERIE",
+                translateAppText("MESSAGERIE", LocalAppLanguage.current),
                 color = blue,
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp
             )
             Text(
-                "Vos conversations privées, vos amis et vos groupes",
+                translateAppText("Vos conversations privées, vos amis et vos groupes", LocalAppLanguage.current),
                 color = Color.DarkGray,
                 fontSize = 13.sp
             )
@@ -7775,7 +7869,7 @@ private fun VoirPublicationsAccueil(
                 OutlinedButton(
                     onClick = { messagingSection = "menu" }
                 ) {
-                    Text("← RETOUR")
+                    Text(translateAppText("← RETOUR", LocalAppLanguage.current))
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
@@ -7789,7 +7883,7 @@ private fun VoirPublicationsAccueil(
 
             if (messagingMessages.isEmpty()) {
                 Text(
-                    "Aucun message pour le moment. Commencez la conversation.",
+                    translateAppText("Aucun message pour le moment. Commencez la conversation.", LocalAppLanguage.current),
                     color = Color.DarkGray
                 )
             } else {
@@ -7828,7 +7922,7 @@ private fun VoirPublicationsAccueil(
                             if (message.optBoolean("edited_at") ||
                                 message.optString("edited_at").isNotBlank()
                             ) {
-                                Text("Modifié", color = Color.Gray, fontSize = 10.sp)
+                                Text(translateAppText("Modifié", LocalAppLanguage.current), color = Color.Gray, fontSize = 10.sp)
                             }
                             if (message.optString("attachment_url").isNotBlank()) {
                                 TextButton(
@@ -7847,7 +7941,7 @@ private fun VoirPublicationsAccueil(
                                     }
                                 ) {
                                     Text(
-                                        "📎 " + message.optString("attachment_name", "Ouvrir le fichier"),
+                                        translateAppText("📎 ", LocalAppLanguage.current) + message.optString("attachment_name", "Ouvrir le fichier"),
                                         color = blue
                                     )
                                 }
@@ -7864,7 +7958,7 @@ private fun VoirPublicationsAccueil(
                         showMessageActions = false
                         selectedMessageForActions = null
                     },
-                    title = { Text("OPTIONS DU MESSAGE") },
+                    title = { Text(translateAppText("OPTIONS DU MESSAGE", LocalAppLanguage.current)) },
                     text = {
                         Column {
                             TextButton(
@@ -7874,7 +7968,7 @@ private fun VoirPublicationsAccueil(
                                     showMessageActions = false
                                     selectedMessageForActions = null
                                 }
-                            ) { Text("MODIFIER") }
+                            ) { Text(translateAppText("MODIFIER", LocalAppLanguage.current)) }
                             TextButton(
                                 onClick = {
                                     scope.launch {
@@ -7892,7 +7986,7 @@ private fun VoirPublicationsAccueil(
                                     showMessageActions = false
                                     selectedMessageForActions = null
                                 }
-                            ) { Text("SUPPRIMER POUR MOI") }
+                            ) { Text(translateAppText("SUPPRIMER POUR MOI", LocalAppLanguage.current)) }
                             TextButton(
                                 onClick = {
                                     scope.launch {
@@ -7910,7 +8004,7 @@ private fun VoirPublicationsAccueil(
                                     showMessageActions = false
                                     selectedMessageForActions = null
                                 }
-                            ) { Text("SUPPRIMER POUR TOUT LE MONDE") }
+                            ) { Text(translateAppText("SUPPRIMER POUR TOUT LE MONDE", LocalAppLanguage.current)) }
                         }
                     },
                     confirmButton = {
@@ -7919,7 +8013,7 @@ private fun VoirPublicationsAccueil(
                                 showMessageActions = false
                                 selectedMessageForActions = null
                             }
-                        ) { Text("FERMER") }
+                        ) { Text(translateAppText("FERMER", LocalAppLanguage.current)) }
                     }
                 )
             }
@@ -7927,17 +8021,17 @@ private fun VoirPublicationsAccueil(
             if (showAttachmentOptions) {
                 AlertDialog(
                     onDismissRequest = { showAttachmentOptions = false },
-                    title = { Text("JOINDRE UN FICHIER") },
+                    title = { Text(translateAppText("JOINDRE UN FICHIER", LocalAppLanguage.current)) },
                     text = {
                         Column {
                             TextButton(onClick = {
                                 showAttachmentOptions = false
                                 photoFilePicker.launch(arrayOf("image/*"))
-                            }) { Text("📷 PHOTO") }
+                            }) { Text(translateAppText("📷 PHOTO", LocalAppLanguage.current)) }
                             TextButton(onClick = {
                                 showAttachmentOptions = false
                                 videoFilePicker.launch(arrayOf("video/*"))
-                            }) { Text("🎥 VIDÉO") }
+                            }) { Text(translateAppText("🎥 VIDÉO", LocalAppLanguage.current)) }
                             TextButton(onClick = {
                                 showAttachmentOptions = false
                                 documentFilePicker.launch(
@@ -7952,12 +8046,12 @@ private fun VoirPublicationsAccueil(
                                         "text/plain"
                                     )
                                 )
-                            }) { Text("📄 DOCUMENTS") }
+                            }) { Text(translateAppText("📄 DOCUMENTS", LocalAppLanguage.current)) }
                         }
                     },
                     confirmButton = {
                         TextButton(onClick = { showAttachmentOptions = false }) {
-                            Text("FERMER")
+                            Text(translateAppText("FERMER", LocalAppLanguage.current))
                         }
                     }
                 )
@@ -7968,7 +8062,7 @@ private fun VoirPublicationsAccueil(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 OutlinedButton(onClick = { showAttachmentOptions = true }) {
-                    Text("+")
+                    Text(translateAppText("+", LocalAppLanguage.current))
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
@@ -8006,7 +8100,7 @@ private fun VoirPublicationsAccueil(
                 value = messagingSearch,
                 onValueChange = { messagingSearch = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Rechercher une conversation ou un ami") },
+                label = { Text(translateAppText("Rechercher une conversation ou un ami", LocalAppLanguage.current)) },
                 singleLine = true
             )
 
@@ -8017,11 +8111,11 @@ private fun VoirPublicationsAccueil(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = blue)
             ) {
-                Text("✉️ ÉCRIRE À L'ADMINISTRATION")
+                Text(translateAppText("✉️ ÉCRIRE À L'ADMINISTRATION", LocalAppLanguage.current))
             }
 
             Text(
-                "CONVERSATIONS",
+                translateAppText("CONVERSATIONS", LocalAppLanguage.current),
                 color = blue,
                 fontWeight = FontWeight.Bold
             )
@@ -8032,7 +8126,7 @@ private fun VoirPublicationsAccueil(
 
             if (filteredConversations.isEmpty()) {
                 Text(
-                    "Aucune conversation trouvée.",
+                    translateAppText("Aucune conversation trouvée.", LocalAppLanguage.current),
                     color = Color.DarkGray,
                     fontSize = 13.sp
                 )
@@ -8053,7 +8147,7 @@ private fun VoirPublicationsAccueil(
                                 .padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("💬", fontSize = 22.sp)
+                            Text(translateAppText("💬", LocalAppLanguage.current), fontSize = 22.sp)
                             Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -8067,7 +8161,7 @@ private fun VoirPublicationsAccueil(
                                     fontSize = 12.sp
                                 )
                             }
-                            Text("›", color = blue, fontSize = 22.sp)
+                            Text(translateAppText("›", LocalAppLanguage.current), color = blue, fontSize = 22.sp)
                         }
                     }
                 }
@@ -8075,7 +8169,7 @@ private fun VoirPublicationsAccueil(
 
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                "MES AMIS",
+                translateAppText("MES AMIS", LocalAppLanguage.current),
                 color = blue,
                 fontWeight = FontWeight.Bold
             )
@@ -8089,7 +8183,7 @@ private fun VoirPublicationsAccueil(
 
             if (filteredFriends.isEmpty()) {
                 Text(
-                    "Aucun ami trouvé pour le moment.",
+                    translateAppText("Aucun ami trouvé pour le moment.", LocalAppLanguage.current),
                     color = Color.DarkGray,
                     fontSize = 13.sp
                 )
@@ -8119,7 +8213,7 @@ private fun VoirPublicationsAccueil(
                                 .padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("👤", fontSize = 22.sp)
+                            Text(translateAppText("👤", LocalAppLanguage.current), fontSize = 22.sp)
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
                                 friendName,
@@ -8138,14 +8232,14 @@ private fun VoirPublicationsAccueil(
                                         .padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }
-                            Text("MESSAGE ›", color = blue, fontSize = 12.sp)
+                            Text(translateAppText("MESSAGE ›", LocalAppLanguage.current), color = blue, fontSize = 12.sp)
                         }
                     }
                 }
             }
 
             if (messagingLoading) {
-                Text("Chargement des discussions…", color = blue)
+                Text(translateAppText("Chargement des discussions…", LocalAppLanguage.current), color = blue)
             }
 
             OutlinedButton(
@@ -8158,19 +8252,19 @@ private fun VoirPublicationsAccueil(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !messagingLoading
             ) {
-                Text("↻ ACTUALISER")
+                Text(translateAppText("↻ ACTUALISER", LocalAppLanguage.current))
             }
         }
     }
                         "Paiements" -> {
                             Text(
-                                "💳 CENTRE DE PAIEMENTS",
+                                translateAppText("💳 CENTRE DE PAIEMENTS", LocalAppLanguage.current),
                                 color = blue,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 20.sp
                             )
                             Text(
-                                "Consultez vos paiements et gérez vos tickets communautaires.",
+                                translateAppText("Consultez vos paiements et gérez vos tickets communautaires.", LocalAppLanguage.current),
                                 color = Color.DarkGray,
                                 fontSize = 13.sp
                             )
@@ -8203,42 +8297,42 @@ private fun VoirPublicationsAccueil(
                                     },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("‹ RETOUR AU CENTRE DE PAIEMENTS")
+                                    Text(translateAppText("‹ RETOUR AU CENTRE DE PAIEMENTS", LocalAppLanguage.current))
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
                             }
 
                             when (paymentSection) {
                                 "menu" -> {
-                                    Text("SUIVI DE MES DEMANDES", color = blue, fontWeight = FontWeight.Bold)
+                                    Text(translateAppText("SUIVI DE MES DEMANDES", LocalAppLanguage.current), color = blue, fontWeight = FontWeight.Bold)
 
                                     Button(
                                         onClick = { paymentSection = "validated" },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("🟢 DEMANDES VALIDÉES")
+                                        Text(translateAppText("🟢 DEMANDES VALIDÉES", LocalAppLanguage.current))
                                     }
                                     Button(
                                         onClick = { paymentSection = "pending" },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("🔵 DEMANDES EN ATTENTE")
+                                        Text(translateAppText("🔵 DEMANDES EN ATTENTE", LocalAppLanguage.current))
                                     }
                                     Button(
                                         onClick = { paymentSection = "refused" },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("🔴 DEMANDES REFUSÉES")
+                                        Text(translateAppText("🔴 DEMANDES REFUSÉES", LocalAppLanguage.current))
                                     }
 
                                     Spacer(modifier = Modifier.height(12.dp))
-                                    Text("ACHETER UN TICKET", color = blue, fontWeight = FontWeight.Bold)
+                                    Text(translateAppText("ACHETER UN TICKET", LocalAppLanguage.current), color = blue, fontWeight = FontWeight.Bold)
 
                                     Button(
                                         onClick = { paymentSection = "tickets" },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("🎟️ PAYEZ LES TICKETS")
+                                        Text(translateAppText("🎟️ PAYEZ LES TICKETS", LocalAppLanguage.current))
                                     }
 
                                     OutlinedButton(
@@ -8251,7 +8345,7 @@ private fun VoirPublicationsAccueil(
                                 }
 
                                 "tickets" -> {
-                                    Text("CHOISISSEZ VOTRE TYPE DE TICKET", color = blue, fontWeight = FontWeight.Bold)
+                                    Text(translateAppText("CHOISISSEZ VOTRE TYPE DE TICKET", LocalAppLanguage.current), color = blue, fontWeight = FontWeight.Bold)
 
                                     val ticketCategories = listOf(
                                         Triple("videos", "🎬 TICKETS VIDÉOS", "Vidéos"),
@@ -8290,16 +8384,16 @@ private fun VoirPublicationsAccueil(
 
                                     Text(featureTitle, color = blue, fontWeight = FontWeight.Bold)
                                     Text(
-                                        "Les forfaits et leurs prix sont chargés depuis le catalogue administré par ADM.",
+                                        translateAppText("Les forfaits et leurs prix sont chargés depuis le catalogue administré par ADM.", LocalAppLanguage.current),
                                         color = Color.DarkGray,
                                         fontSize = 12.sp
                                     )
 
                                     if (communityPaymentsLoading) {
-                                        Text("Chargement des forfaits…", color = blue)
+                                        Text(translateAppText("Chargement des forfaits…", LocalAppLanguage.current), color = blue)
                                     } else if (featurePlans.isEmpty()) {
                                         Text(
-                                            "Aucun forfait actif n'est actuellement disponible pour cette catégorie.",
+                                            translateAppText("Aucun forfait actif n'est actuellement disponible pour cette catégorie.", LocalAppLanguage.current),
                                             color = orange
                                         )
                                     } else {
@@ -8381,7 +8475,7 @@ private fun VoirPublicationsAccueil(
 
                                     Text(heading, color = headingColor, fontWeight = FontWeight.Bold)
                                     if (filteredPayments.isEmpty()) {
-                                        Text("Aucune demande dans cette catégorie.", color = Color.DarkGray)
+                                        Text(translateAppText("Aucune demande dans cette catégorie.", LocalAppLanguage.current), color = Color.DarkGray)
                                     } else {
                                         filteredPayments.forEach { request ->
                                             Card(
@@ -8408,7 +8502,7 @@ private fun VoirPublicationsAccueil(
                                                     )
                                                     if (request.optString("payment_reason").startsWith("community_ticket:")) {
                                                         Text(
-                                                            "Demande de ticket communautaire",
+                                                            translateAppText("Demande de ticket communautaire", LocalAppLanguage.current),
                                                             color = blue,
                                                             fontSize = 12.sp
                                                         )
@@ -8422,7 +8516,7 @@ private fun VoirPublicationsAccueil(
                                         modifier = Modifier.fillMaxWidth(),
                                         enabled = !communityPaymentsLoading
                                     ) {
-                                        Text("↻ ACTUALISER MES DEMANDES")
+                                        Text(translateAppText("↻ ACTUALISER MES DEMANDES", LocalAppLanguage.current))
                                     }
                                 }
                             }
@@ -8436,13 +8530,13 @@ private fun VoirPublicationsAccueil(
 
                             if (friendshipPage == "menu") {
                             Text(
-                                "👥 ESPACE AMIS",
+                                translateAppText("👥 ESPACE AMIS", LocalAppLanguage.current),
                                 color = blue,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 20.sp
                             )
                             Text(
-                                "20 amis gratuits au départ — maximum 500 amis par client.",
+                                translateAppText("20 amis gratuits au départ — maximum 500 amis par client.", LocalAppLanguage.current),
                                 color = orange,
                                 fontSize = 12.sp
                             )
@@ -8455,13 +8549,13 @@ private fun VoirPublicationsAccueil(
                                     onClick = { friendshipPage = "menu" },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("← RETOUR AU MENU AMIS")
+                                    Text(translateAppText("← RETOUR AU MENU AMIS", LocalAppLanguage.current))
                                 }
                             }
 
                             if (friendshipPage == "menu") {
                                 Text(
-                                    "MENU AMIS",
+                                    translateAppText("MENU AMIS", LocalAppLanguage.current),
                                     color = blue,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -8475,7 +8569,7 @@ private fun VoirPublicationsAccueil(
                                     },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("TOUS LES MEMBRES")
+                                    Text(translateAppText("TOUS LES MEMBRES", LocalAppLanguage.current))
                                 }
 
                                 Button(
@@ -8509,7 +8603,7 @@ private fun VoirPublicationsAccueil(
                                 when (friendshipPage) {
                                     "members" -> {
                                         Text(
-                                            "TOUS LES MEMBRES INSCRITS",
+                                            translateAppText("TOUS LES MEMBRES INSCRITS", LocalAppLanguage.current),
                                             color = blue,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -8521,8 +8615,8 @@ private fun VoirPublicationsAccueil(
                                                 if (it.isBlank()) friendshipSearchResults.clear()
                                             },
                                             modifier = Modifier.fillMaxWidth(),
-                                            label = { Text("Rechercher un membre") },
-                                            placeholder = { Text("Nom du membre…") },
+                                            label = { Text(translateAppText("Rechercher un membre", LocalAppLanguage.current)) },
+                                            placeholder = { Text(translateAppText("Nom du membre…", LocalAppLanguage.current)) },
                                             singleLine = true
                                         )
 
@@ -8539,7 +8633,7 @@ private fun VoirPublicationsAccueil(
                                             enabled = !friendshipLoading &&
                                                 !friendshipBusy && !friendshipMembersLoading
                                         ) {
-                                            Text("🔎 RECHERCHER")
+                                            Text(translateAppText("🔎 RECHERCHER", LocalAppLanguage.current))
                                         }
 
                                         val displayedMembers =
@@ -8584,7 +8678,7 @@ private fun VoirPublicationsAccueil(
                                                             modifier = Modifier.size(40.dp)
                                                         )
                                                     } else {
-                                                        Text("👤", fontSize = 25.sp)
+                                                        Text(translateAppText("👤", LocalAppLanguage.current), fontSize = 25.sp)
                                                     }
                                                     Spacer(modifier = Modifier.width(8.dp))
                                                     Text(
@@ -8602,14 +8696,14 @@ private fun VoirPublicationsAccueil(
                                                         enabled = memberId.isNotBlank() &&
                                                             !friendshipBusy
                                                     ) {
-                                                        Text("AJOUTER", fontSize = 11.sp)
+                                                        Text(translateAppText("AJOUTER", LocalAppLanguage.current), fontSize = 11.sp)
                                                     }
                                                 }
                                             }
                                         }
 
                                         if (friendshipMembersLoading || friendshipLoading) {
-                                            Text("Chargement…", color = blue, fontSize = 13.sp)
+                                            Text(translateAppText("Chargement…", LocalAppLanguage.current), color = blue, fontSize = 13.sp)
                                         }
 
                                         if (friendshipSearchQuery.isBlank()) {
@@ -8629,7 +8723,7 @@ private fun VoirPublicationsAccueil(
                                                     enabled = friendshipMembersPage > 0 &&
                                                         !friendshipMembersLoading
                                                 ) {
-                                                    Text("PRÉCÉDENT")
+                                                    Text(translateAppText("PRÉCÉDENT", LocalAppLanguage.current))
                                                 }
                                                 Text(
                                                     "Page ${friendshipMembersPage + 1}",
@@ -8646,7 +8740,7 @@ private fun VoirPublicationsAccueil(
                                                     enabled = friendshipMembersHasMore &&
                                                         !friendshipMembersLoading
                                                 ) {
-                                                    Text("SUIVANT")
+                                                    Text(translateAppText("SUIVANT", LocalAppLanguage.current))
                                                 }
                                             }
                                         }
@@ -8661,7 +8755,7 @@ private fun VoirPublicationsAccueil(
 
                                         if (messagingFriends.isEmpty()) {
                                             Text(
-                                                "Vous n'avez pas encore d'ami confirmé.",
+                                                translateAppText("Vous n'avez pas encore d'ami confirmé.", LocalAppLanguage.current),
                                                 color = Color.Gray,
                                                 fontSize = 13.sp
                                             )
@@ -8694,7 +8788,7 @@ private fun VoirPublicationsAccueil(
                                                             modifier = Modifier.size(40.dp)
                                                         )
                                                     } else {
-                                                        Text("🟢", fontSize = 22.sp)
+                                                        Text(translateAppText("🟢", LocalAppLanguage.current), fontSize = 22.sp)
                                                     }
                                                     Spacer(modifier = Modifier.width(8.dp))
                                                     Text(
@@ -8713,7 +8807,7 @@ private fun VoirPublicationsAccueil(
                                                         enabled = friendId.isNotBlank() &&
                                                             !messagingBusy
                                                     ) {
-                                                        Text("MESSAGE", fontSize = 11.sp)
+                                                        Text(translateAppText("MESSAGE", LocalAppLanguage.current), fontSize = 11.sp)
                                                     }
                                                 }
                                             }
@@ -8726,7 +8820,7 @@ private fun VoirPublicationsAccueil(
                                             modifier = Modifier.fillMaxWidth(),
                                             enabled = !friendshipLoading && !friendshipBusy
                                         ) {
-                                            Text("↻ ACTUALISER MES AMIS")
+                                            Text(translateAppText("↻ ACTUALISER MES AMIS", LocalAppLanguage.current))
                                         }
                                     }
 
@@ -8750,14 +8844,14 @@ private fun VoirPublicationsAccueil(
                                                     },
                                                     enabled = !friendshipBusy
                                                 ) {
-                                                    Text("TOUTES", fontSize = 11.sp)
+                                                    Text(translateAppText("TOUTES", LocalAppLanguage.current), fontSize = 11.sp)
                                                 }
                                             }
                                         }
 
                                         if (friendshipIncoming.isEmpty()) {
                                             Text(
-                                                "Aucune demande reçue.",
+                                                translateAppText("Aucune demande reçue.", LocalAppLanguage.current),
                                                 color = Color.Gray,
                                                 fontSize = 13.sp
                                             )
@@ -8796,7 +8890,7 @@ private fun VoirPublicationsAccueil(
                                                                 !friendshipBusy,
                                                             modifier = Modifier.weight(1f)
                                                         ) {
-                                                            Text("ACCEPTER")
+                                                            Text(translateAppText("ACCEPTER", LocalAppLanguage.current))
                                                         }
                                                         OutlinedButton(
                                                             onClick = {
@@ -8810,7 +8904,7 @@ private fun VoirPublicationsAccueil(
                                                                 !friendshipBusy,
                                                             modifier = Modifier.weight(1f)
                                                         ) {
-                                                            Text("REFUSER")
+                                                            Text(translateAppText("REFUSER", LocalAppLanguage.current))
                                                         }
                                                     }
                                                 }
@@ -8826,7 +8920,7 @@ private fun VoirPublicationsAccueil(
 
                                         if (friendshipOutgoing.isEmpty()) {
                                             Text(
-                                                "Aucune demande en attente.",
+                                                translateAppText("Aucune demande en attente.", LocalAppLanguage.current),
                                                 color = Color.Gray,
                                                 fontSize = 13.sp
                                             )
@@ -8850,7 +8944,7 @@ private fun VoirPublicationsAccueil(
                                             modifier = Modifier.fillMaxWidth(),
                                             enabled = !friendshipLoading && !friendshipBusy
                                         ) {
-                                            Text("↻ ACTUALISER LES DEMANDES")
+                                            Text(translateAppText("↻ ACTUALISER LES DEMANDES", LocalAppLanguage.current))
                                         }
                                     }
                                 }
@@ -8863,7 +8957,7 @@ private fun VoirPublicationsAccueil(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    "VIDÉOS TECHNONKJJEAN",
+                                    translateAppText("VIDÉOS TECHNONKJJEAN", LocalAppLanguage.current),
                                     color = blue,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -8872,14 +8966,14 @@ private fun VoirPublicationsAccueil(
                                         onClick = { videoMenuExpanded = true },
                                         enabled = !isPublishing
                                     ) {
-                                        Text("+", color = blue, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                                        Text(translateAppText("+", LocalAppLanguage.current), color = blue, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                                     }
                                     DropdownMenu(
                                         expanded = videoMenuExpanded,
                                         onDismissRequest = { videoMenuExpanded = false }
                                     ) {
                                         DropdownMenuItem(
-                                            text = { Text("Intégrer une vidéo") },
+                                            text = { Text(translateAppText("Intégrer une vidéo", LocalAppLanguage.current)) },
                                             onClick = {
                                                 videoMenuExpanded = false
                                                 videoTabPicker.launch("video/*")
@@ -8904,7 +8998,7 @@ private fun VoirPublicationsAccueil(
                                         verticalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         Text(
-                                            "APERÇU DE VOTRE VIDÉO",
+                                            translateAppText("APERÇU DE VOTRE VIDÉO", LocalAppLanguage.current),
                                             color = blue,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -8941,7 +9035,7 @@ private fun VoirPublicationsAccueil(
                                             onValueChange = {
                                                 if (it.length <= 5000) videoTabDescription = it
                                             },
-                                            label = { Text("Description de la vidéo (facultatif)") },
+                                            label = { Text(translateAppText("Description de la vidéo (facultatif)", LocalAppLanguage.current)) },
                                             modifier = Modifier.fillMaxWidth(),
                                             minLines = 2,
                                             maxLines = 4,
@@ -8972,7 +9066,7 @@ private fun VoirPublicationsAccueil(
                                             },
                                             enabled = !isPublishing
                                         ) {
-                                            Text("ANNULER LA SÉLECTION")
+                                            Text(translateAppText("ANNULER LA SÉLECTION", LocalAppLanguage.current))
                                         }
 
                                         if (communityMessage.isNotBlank()) {
@@ -8985,7 +9079,7 @@ private fun VoirPublicationsAccueil(
                                 }
                             } else {
                                 Text(
-                                    "Balayez vers le haut ou vers le bas pour changer de vidéo.",
+                                    translateAppText("Balayez vers le haut ou vers le bas pour changer de vidéo.", LocalAppLanguage.current),
                                     color = Color.DarkGray,
                                     fontSize = 12.sp
                                 )
@@ -9003,7 +9097,7 @@ private fun VoirPublicationsAccueil(
                                 }
 
                                 if (isLoadingFeed) {
-                                    Text("Chargement des vidéos…", color = blue)
+                                    Text(translateAppText("Chargement des vidéos…", LocalAppLanguage.current), color = blue)
                                 }
 
                                 val tiktokPattern = Regex(
@@ -9082,7 +9176,7 @@ fun recordWebVideoView(videoId: String, external: Boolean, stopPlayback: () -> U
 
 if (videoItems.isEmpty()) {
                                     Text(
-                                        "Aucune vidéo publiée pour le moment.",
+                                        translateAppText("Aucune vidéo publiée pour le moment.", LocalAppLanguage.current),
                                         color = Color.Gray
                                     )
                                 } else {
@@ -9251,7 +9345,7 @@ Column(
                                                                 },
                                                                 modifier = Modifier.fillMaxWidth()
                                                             ) {
-                                                                Text("⛶ Plein écran")
+                                                                Text(translateAppText("⛶ Plein écran", LocalAppLanguage.current))
                                                             }
                                                         } else {
                                                             Box(
@@ -9261,7 +9355,7 @@ Column(
                                                                 contentAlignment = Alignment.Center
                                                             ) {
                                                                 Text(
-                                                                    "Vidéo ADM en attente de son fichier vidéo Supabase.",
+                                                                    translateAppText("Vidéo ADM en attente de son fichier vidéo Supabase.", LocalAppLanguage.current),
                                                                     color = Color.Gray
                                                                 )
                                                             }
@@ -9347,7 +9441,7 @@ Column(
                                                                 },
                                                                 modifier = Modifier.fillMaxWidth()
                                                             ) {
-                                                                Text("⛶ Plein écran")
+                                                                Text(translateAppText("⛶ Plein écran", LocalAppLanguage.current))
                                                             }
                                                         } else {
                                                             Box(
@@ -9357,7 +9451,7 @@ Column(
                                                                 contentAlignment = Alignment.Center
                                                             ) {
                                                                 Text(
-                                                                    "Lecteur vidéo indisponible.",
+                                                                    translateAppText("Lecteur vidéo indisponible.", LocalAppLanguage.current),
                                                                     color = Color.Gray
                                                                 )
                                                             }
@@ -9387,7 +9481,7 @@ Column(
                                                             Arrangement.spacedBy(10.dp)
                                                     ) {
                                                         Text(
-                                                            "COMMENTAIRES",
+                                                            translateAppText("COMMENTAIRES", LocalAppLanguage.current),
                                                             color = blue,
                                                             fontWeight = FontWeight.Bold
                                                         )
@@ -9426,7 +9520,7 @@ Column(
                                                             },
                                                             modifier = Modifier.fillMaxWidth(),
                                                             label = {
-                                                                Text("Écrire un commentaire…")
+                                                                Text(translateAppText("Écrire un commentaire…", LocalAppLanguage.current))
                                                             },
                                                             minLines = 1,
                                                             maxLines = 3,
@@ -9461,7 +9555,7 @@ Column(
                                                             },
                                                             modifier = Modifier.fillMaxWidth()
                                                         ) {
-                                                            Text("FERMER")
+                                                            Text(translateAppText("FERMER", LocalAppLanguage.current))
                                                         }
                                                     }
                                                 }
@@ -9509,7 +9603,7 @@ Column(
                                                                         .align(Alignment.TopEnd)
                                                                         .padding(16.dp)
                                                                 ) {
-                                                                    Text("FERMER")
+                                                                    Text(translateAppText("FERMER", LocalAppLanguage.current))
                                                                 }
                                                             }
                                                         }
@@ -9559,7 +9653,7 @@ Column(
                                                 },
                                                 enabled = videoKind == "member"
                                             ) {
-                                                Text("💌", fontSize = 25.sp)
+                                                Text(translateAppText("💌", LocalAppLanguage.current), fontSize = 25.sp)
                                             }
 
                                             TextButton(
@@ -9573,7 +9667,7 @@ Column(
                                                 enabled = actionVideoUrl.startsWith("https://") ||
                                                     actionVideoUrl.startsWith("http://")
                                             ) {
-                                                Text("📤", fontSize = 25.sp)
+                                                Text(translateAppText("📤", LocalAppLanguage.current), fontSize = 25.sp)
                                             }
                                         }
 }
@@ -9599,7 +9693,7 @@ Column(
                                 enabled = !notificationsLoading && notificationsUnreadCount > 0,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("TOUT MARQUER COMME LU")
+                                Text(translateAppText("TOUT MARQUER COMME LU", LocalAppLanguage.current))
                             }
 
 
@@ -9608,7 +9702,7 @@ Column(
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Text(
-                                    "🔔 MES NOTIFICATIONS",
+                                    translateAppText("🔔 MES NOTIFICATIONS", LocalAppLanguage.current),
                                     color = blue,
                                     fontWeight = FontWeight.ExtraBold
                                 )
@@ -9629,7 +9723,7 @@ Column(
                                         },
                                         enabled = !notificationsLoading
                                     ) {
-                                        Text("ACTUALISER")
+                                        Text(translateAppText("ACTUALISER", LocalAppLanguage.current))
                                     }
                                 }
 
@@ -9646,7 +9740,7 @@ Column(
 
                                 if (!notificationsLoading && communityNotifications.isEmpty()) {
                                     Text(
-                                        "Vous n'avez pas encore de notification.",
+                                        translateAppText("Vous n'avez pas encore de notification.", LocalAppLanguage.current),
                                         color = Color.DarkGray
                                     )
                                 }
@@ -9706,11 +9800,11 @@ Column(
                                                         }
                                                     }
                                                 ) {
-                                                    Text("MARQUER COMME LUE")
+                                                    Text(translateAppText("MARQUER COMME LUE", LocalAppLanguage.current))
                                                 }
                                             } else {
                                                 Text(
-                                                    "Déjà lue",
+                                                    translateAppText("Déjà lue", LocalAppLanguage.current),
                                                     color = green,
                                                     fontSize = 12.sp
                                                 )
@@ -9725,9 +9819,9 @@ Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Text("⭐ MON ESPACE SUIVIS", color = blue, fontWeight = FontWeight.ExtraBold)
+                                Text(translateAppText("⭐ MON ESPACE SUIVIS", LocalAppLanguage.current), color = blue, fontWeight = FontWeight.ExtraBold)
                                 Text(
-                                    "Découvrez les membres, suivez leurs profils et consultez vos abonnements.",
+                                    translateAppText("Découvrez les membres, suivez leurs profils et consultez vos abonnements.", LocalAppLanguage.current),
                                     color = Color.DarkGray
                                 )
                                 OutlinedTextField(
@@ -9735,7 +9829,7 @@ Column(
                                     onValueChange = { followSearchQuery = it },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    label = { Text("Nom ou profil du membre") }
+                                    label = { Text(translateAppText("Nom ou profil du membre", LocalAppLanguage.current)) }
                                 )
                                 Button(
                                     onClick = { scope.launch { searchFollowMembers() } },
@@ -9743,11 +9837,11 @@ Column(
                                     enabled = !followLoading,
                                     colors = ButtonDefaults.buttonColors(containerColor = blue)
                                 ) {
-                                    Text("🔎 RECHERCHER UN MEMBRE")
+                                    Text(translateAppText("🔎 RECHERCHER UN MEMBRE", LocalAppLanguage.current))
                                 }
 
                                 if (followSearchResults.isNotEmpty()) {
-                                    Text("RÉSULTATS DE RECHERCHE", color = green, fontWeight = FontWeight.Bold)
+                                    Text(translateAppText("RÉSULTATS DE RECHERCHE", LocalAppLanguage.current), color = green, fontWeight = FontWeight.Bold)
                                     followSearchResults.forEach { member ->
                                         val memberId = member.optString("id")
                                         val memberName = member.optString("full_name").ifBlank { "Membre TECHNONKJJEAN" }
@@ -9802,7 +9896,7 @@ Column(
                                     modifier = Modifier.fillMaxWidth(),
                                     enabled = !followLoading
                                 ) {
-                                    Text("↻ ACTUALISER MES LISTES")
+                                    Text(translateAppText("↻ ACTUALISER MES LISTES", LocalAppLanguage.current))
                                 }
 
                                 if (followLoading) {
@@ -9875,7 +9969,7 @@ Column(
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text("MON PROFIL", fontWeight = FontWeight.Bold)
+                                Text(translateAppText("MON PROFIL", LocalAppLanguage.current), fontWeight = FontWeight.Bold)
                                 if (profileBitmap != null) {
                                     Image(
                                         bitmap = profileBitmap.asImageBitmap(),
@@ -9886,7 +9980,7 @@ Column(
                                         contentScale = ContentScale.Crop
                                     )
                                 } else {
-                                    Text("👤", fontSize = 64.sp)
+                                    Text(translateAppText("👤", LocalAppLanguage.current), fontSize = 64.sp)
                                 }
 
                                 Text(
@@ -9894,7 +9988,7 @@ Column(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 20.sp
                                 )
-                                Text("INFORMATIONS DU COMPTE", fontWeight = FontWeight.Bold)
+                                Text(translateAppText("INFORMATIONS DU COMPTE", LocalAppLanguage.current), fontWeight = FontWeight.Bold)
                                 Text("Nom complet : ${profileFullName.ifBlank { "Non renseigné" }}")
                                 Text("Téléphone : ${profilePhone.ifBlank { "Non renseigné" }}")
                                 Text("Identifiant client : ${profileUserId.ifBlank { "Non disponible" }}")
@@ -9903,11 +9997,11 @@ Column(
                                     else "Session : non connectée"
                                 )
                                 Text(
-                                    "Ce profil utilise votre compte TECHNONKJJEAN existant. " +
+                                    translateAppText("Ce profil utilise votre compte TECHNONKJJEAN existant. ", LocalAppLanguage.current) +
                                         "Aucune deuxième inscription n'est nécessaire."
                                 )
                                 Text(
-                                    "Votre photo déjà enregistrée sur cet appareil reste visible hors connexion.",
+                                    translateAppText("Votre photo déjà enregistrée sur cet appareil reste visible hors connexion.", LocalAppLanguage.current),
                                     fontSize = 12.sp
                                 )
                             }
@@ -10112,7 +10206,7 @@ private fun LettersPage(
             .padding(16.dp)
     ) {
         Text(
-            text = "📝 TYPE DES LETTRES 🧾",
+            text = translateAppText("📝 TYPE DES LETTRES 🧾", LocalAppLanguage.current),
             style = MaterialTheme.typography.headlineSmall,
             color = Blue,
             fontWeight = FontWeight.Bold
@@ -10121,25 +10215,25 @@ private fun LettersPage(
 
         when (stage) {
             0 -> {
-                Text("Choisissez un type de lettre publié par l'administration.")
+                Text(translateAppText("Choisissez un type de lettre publié par l'administration.", LocalAppLanguage.current))
                 Spacer(modifier = Modifier.height(8.dp))
 
                 OutlinedTextField(
                     value = searchText,
                     onValueChange = { searchText = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("🔎 Rechercher une lettre") },
+                    label = { Text(translateAppText("🔎 Rechercher une lettre", LocalAppLanguage.current)) },
                     singleLine = true
                 )
 
                 if (letterUpdateAvailable) {
                     Text(
-                        text = "🔴 NOUVEAUX TYPES DE LETTRES DISPONIBLES",
+                        text = translateAppText("🔴 NOUVEAUX TYPES DE LETTRES DISPONIBLES", LocalAppLanguage.current),
                         color = Red,
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = "Les types de lettres publiés sont vérifiés automatiquement au retour d'Internet.",
+                        text = translateAppText("Les types de lettres publiés sont vérifiés automatiquement au retour d'Internet.", LocalAppLanguage.current),
                         color = Blue,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -10205,13 +10299,13 @@ private fun LettersPage(
                                 modifier = Modifier.padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("✉️ ")
+                                Text(translateAppText("✉️ ", LocalAppLanguage.current))
                                 Text(
                                     text = item.title,
                                     modifier = Modifier.weight(1f),
                                     fontWeight = FontWeight.SemiBold
                                 )
-                                Text("›", color = Blue)
+                                Text(translateAppText("›", LocalAppLanguage.current), color = Blue)
                             }
                         }
                     }
@@ -10222,7 +10316,7 @@ private fun LettersPage(
                     onClick = onBack,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Retour au menu principal")
+                    Text(translateAppText("Retour au menu principal", LocalAppLanguage.current))
                 }
             }
 
@@ -10233,7 +10327,7 @@ private fun LettersPage(
                     color = Blue,
                     fontWeight = FontWeight.Bold
                 )
-                Text("Complétez les informations de votre lettre.")
+                Text(translateAppText("Complétez les informations de votre lettre.", LocalAppLanguage.current))
 
                 Column(
                     modifier = Modifier
@@ -10244,47 +10338,47 @@ private fun LettersPage(
                 ) {
                     OutlinedTextField(
                         nom, { nom = it }, Modifier.fillMaxWidth(),
-                        label = { Text("Nom") }, singleLine = true
+                        label = { Text(translateAppText("Nom", LocalAppLanguage.current)) }, singleLine = true
                     )
                     OutlinedTextField(
                         postNom, { postNom = it }, Modifier.fillMaxWidth(),
-                        label = { Text("Post-nom") }, singleLine = true
+                        label = { Text(translateAppText("Post-nom", LocalAppLanguage.current)) }, singleLine = true
                     )
                     OutlinedTextField(
                         prenom, { prenom = it }, Modifier.fillMaxWidth(),
-                        label = { Text("Prénom") }, singleLine = true
+                        label = { Text(translateAppText("Prénom", LocalAppLanguage.current)) }, singleLine = true
                     )
                     OutlinedTextField(
                         adresse, { adresse = it }, Modifier.fillMaxWidth(),
-                        label = { Text("Adresse") }, singleLine = true
+                        label = { Text(translateAppText("Adresse", LocalAppLanguage.current)) }, singleLine = true
                     )
                     OutlinedTextField(
                         telephone, { telephone = it }, Modifier.fillMaxWidth(),
-                        label = { Text("Téléphone") }, singleLine = true
+                        label = { Text(translateAppText("Téléphone", LocalAppLanguage.current)) }, singleLine = true
                     )
                     OutlinedTextField(
                         destinataire, { destinataire = it }, Modifier.fillMaxWidth(),
-                        label = { Text("Destinataire / fonction") }, singleLine = true
+                        label = { Text(translateAppText("Destinataire / fonction", LocalAppLanguage.current)) }, singleLine = true
                     )
                     OutlinedTextField(
                         organisation, { organisation = it }, Modifier.fillMaxWidth(),
-                        label = { Text("Entreprise / institution") }, singleLine = true
+                        label = { Text(translateAppText("Entreprise / institution", LocalAppLanguage.current)) }, singleLine = true
                     )
                     OutlinedTextField(
                         lieu, { lieu = it }, Modifier.fillMaxWidth(),
-                        label = { Text("Lieu") }, singleLine = true
+                        label = { Text(translateAppText("Lieu", LocalAppLanguage.current)) }, singleLine = true
                     )
 OutlinedTextField(
                         email, { email = it }, Modifier.fillMaxWidth(),
-                        label = { Text("E-mail") }, singleLine = true
+                        label = { Text(translateAppText("E-mail", LocalAppLanguage.current)) }, singleLine = true
                     )
                     OutlinedTextField(
                         letterDate, { letterDate = it }, Modifier.fillMaxWidth(),
-                        label = { Text("Date de la lettre") }, singleLine = true
+                        label = { Text(translateAppText("Date de la lettre", LocalAppLanguage.current)) }, singleLine = true
                     )
                     OutlinedTextField(
                         salutation, { salutation = it }, Modifier.fillMaxWidth(),
-                        label = { Text("Formule d’appel (Monsieur ou Madame)") }, singleLine = true
+                        label = { Text(translateAppText("Formule d’appel (Monsieur ou Madame)", LocalAppLanguage.current)) }, singleLine = true
                     )
                     if (
                         selectedLetter?.title.orEmpty().contains("emploi", true) ||
@@ -10293,15 +10387,15 @@ OutlinedTextField(
                     ) {
                         OutlinedTextField(
                             profession, { profession = it }, Modifier.fillMaxWidth(),
-                            label = { Text("Métier ou profession") }, singleLine = true
+                            label = { Text(translateAppText("Métier ou profession", LocalAppLanguage.current)) }, singleLine = true
                         )
                         OutlinedTextField(
                             poste, { poste = it }, Modifier.fillMaxWidth(),
-                            label = { Text("Poste demandé") }, singleLine = true
+                            label = { Text(translateAppText("Poste demandé", LocalAppLanguage.current)) }, singleLine = true
                         )
                         OutlinedTextField(
                             experience, { experience = it }, Modifier.fillMaxWidth(),
-                            label = { Text("Durée de l’expérience (si applicable)") }, singleLine = true
+                            label = { Text(translateAppText("Durée de l’expérience (si applicable)", LocalAppLanguage.current)) }, singleLine = true
                         )
                     }
                     OutlinedTextField(
@@ -10352,19 +10446,19 @@ OutlinedTextField(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Aperçu de la lettre")
+                    Text(translateAppText("Aperçu de la lettre", LocalAppLanguage.current))
                 }
                 TextButton(
                     onClick = { stage = 0 },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Retour aux types de lettres")
+                    Text(translateAppText("Retour aux types de lettres", LocalAppLanguage.current))
                 }
             }
 
             2 -> {
                 Text(
-                    "Aperçu du document",
+                    translateAppText("Aperçu du document", LocalAppLanguage.current),
                     style = MaterialTheme.typography.titleLarge,
                     color = Blue,
                     fontWeight = FontWeight.Bold
@@ -10394,7 +10488,7 @@ OutlinedTextField(
                     onClick = { stage = 1 },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Modifier les informations")
+                    Text(translateAppText("Modifier les informations", LocalAppLanguage.current))
                 }
 
                 
@@ -10498,7 +10592,7 @@ OutlinedTextField(
 
                 if (!paid) {
                     Text(
-                        text = "🔒 La génération du PDF sera disponible après confirmation du paiement.",
+                        text = translateAppText("🔒 La génération du PDF sera disponible après confirmation du paiement.", LocalAppLanguage.current),
                         color = Orange,
                         fontWeight = FontWeight.Bold
                     )
@@ -10537,21 +10631,21 @@ Button(
                     onClick = { stage = 0 },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Annuler")
+                    Text(translateAppText("Annuler", LocalAppLanguage.current))
                 }
             }
 
             else -> {
                 Text(
-                    "🎉 Félicitations !",
+                    translateAppText("🎉 Félicitations !", LocalAppLanguage.current),
                     style = MaterialTheme.typography.headlineSmall,
                     color = Blue,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                Text("Votre lettre a été créée avec succès.")
+                Text(translateAppText("Votre lettre a été créée avec succès.", LocalAppLanguage.current))
                 Text("Fichier : $savedFileName")
-                Text("Emplacement : Téléchargements")
+                Text(translateAppText("Emplacement : Téléchargements", LocalAppLanguage.current))
                 Spacer(modifier = Modifier.weight(1f))
 
                 Button(
@@ -10578,13 +10672,13 @@ Button(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Créer une autre lettre")
+                    Text(translateAppText("Créer une autre lettre", LocalAppLanguage.current))
                 }
                 TextButton(
                     onClick = onBack,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Retour au menu")
+                    Text(translateAppText("Retour au menu", LocalAppLanguage.current))
                 }
             }
         }
@@ -10841,7 +10935,7 @@ private fun LetterSignaturePad(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("Signature manuscrite")
+        Text(translateAppText("Signature manuscrite", LocalAppLanguage.current))
 
         Canvas(
             modifier = Modifier
@@ -10903,7 +10997,7 @@ private fun LetterSignaturePad(
             currentStroke = emptyList()
             onStrokesChange(emptyList())
         }) {
-            Text("Effacer la signature")
+            Text(translateAppText("Effacer la signature", LocalAppLanguage.current))
         }
     }
 }
@@ -11184,7 +11278,7 @@ private fun saveLetterPdf(
             )
 
             currentCanvas.drawText(
-                "TECHNONKJJEAN",
+                translateAppText("TECHNONKJJEAN", LocalAppLanguage.current),
                 left,
                 pageHeight - 21f,
                 footerPaint
@@ -11225,7 +11319,7 @@ private fun saveLetterPdf(
 
                 if (pageNumber > 1) {
                     canvas!!.drawText(
-                        "Suite du document",
+                        translateAppText("Suite du document", LocalAppLanguage.current),
                         left,
                         y,
                         footerPaint
@@ -11817,7 +11911,7 @@ private fun PracticalCategoriesPage(
             ) {
 
                 Text(
-                    text = "🛠️ Outils pratiques",
+                    text = translateAppText("🛠️ Outils pratiques", LocalAppLanguage.current),
                     style = MaterialTheme.typography.headlineSmall,
                     color = Blue,
                     fontWeight = FontWeight.Bold
@@ -11829,7 +11923,7 @@ private fun PracticalCategoriesPage(
                     }
                 ) {
                     Text(
-                        text = "🔎",
+                        text = translateAppText("🔎", LocalAppLanguage.current),
                         fontSize = 23.sp
                     )
                 }
@@ -11838,7 +11932,7 @@ private fun PracticalCategoriesPage(
             Spacer(Modifier.height(8.dp))
 
             Text(
-                text = "Choisissez une catégorie.",
+                text = translateAppText("Choisissez une catégorie.", LocalAppLanguage.current),
                 color = Dark,
                 fontSize = 17.sp
             )
@@ -11854,7 +11948,7 @@ private fun PracticalCategoriesPage(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     label = {
-                        Text("Rechercher une catégorie")
+                        Text(translateAppText("Rechercher une catégorie", LocalAppLanguage.current))
                     }
                 )
 
@@ -12303,7 +12397,7 @@ if (isInternetAvailable(context)) {
                     }
                 ) {
                     Text(
-                        "🔎",
+                        translateAppText("🔎", LocalAppLanguage.current),
                         fontSize = 22.sp
                     )
                 }
@@ -12321,7 +12415,7 @@ if (isInternetAvailable(context)) {
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     label = {
-                        Text("Rechercher")
+                        Text(translateAppText("Rechercher", LocalAppLanguage.current))
                     }
                 )
             }
@@ -12336,7 +12430,7 @@ if (isInternetAvailable(context)) {
 
                 Text(
                     text =
-                        "Aucun outil publié dans cette catégorie pour le moment.",
+                        translateAppText("Aucun outil publié dans cette catégorie pour le moment.", LocalAppLanguage.current),
                     color = Dark,
                     fontSize = 16.sp
                 )
@@ -12402,7 +12496,7 @@ if (isInternetAvailable(context)) {
                                     Modifier.fillMaxWidth()
                             ) {
                                 Text(
-                                    "Continuer"
+                                    translateAppText("Continuer", LocalAppLanguage.current)
                                 )
                             }
                         }
@@ -12511,7 +12605,7 @@ private fun PracticalAuthorizationPage(
         ) {
 
             Text(
-                text = "🔐 Autorisation d'accès",
+                text = translateAppText("🔐 Autorisation d'accès", LocalAppLanguage.current),
                 style = MaterialTheme.typography.headlineSmall,
                 color = Blue,
                 fontWeight = FontWeight.Bold
@@ -12530,7 +12624,7 @@ private fun PracticalAuthorizationPage(
 
             Text(
                 text =
-                    "Pour utiliser cet outil, veuillez accepter le paiement. " +
+                    translateAppText("Pour utiliser cet outil, veuillez accepter le paiement. ", LocalAppLanguage.current) +
                         "Après confirmation, vous pourrez accéder à l'interface professionnelle.",
                 color = Dark,
                 lineHeight = 25.sp
@@ -14177,7 +14271,7 @@ $field8
             if (isInvoice) {
 
                 Text(
-                    "FACTURE",
+                    translateAppText("FACTURE", LocalAppLanguage.current),
                     fontSize = 22.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = Green
@@ -14186,7 +14280,7 @@ $field8
                 Spacer(Modifier.height(8.dp))
 
                 Text(
-                    "INFORMATIONS DE LA FACTURE",
+                    translateAppText("INFORMATIONS DE LA FACTURE", LocalAppLanguage.current),
                     fontWeight = FontWeight.Bold,
                     color = Green
                 )
@@ -14201,7 +14295,7 @@ $field8
                 }
 
                 Spacer(Modifier.height(8.dp))
-                Text("ÉMETTEUR — TECHNOKJJEAN", fontWeight = FontWeight.Bold)
+                Text(translateAppText("ÉMETTEUR — TECHNOKJJEAN", LocalAppLanguage.current), fontWeight = FontWeight.Bold)
                 PracticalFieldBox("Nom de l'entreprise", invoiceSellerName) {
                     invoiceSellerName = it
                 }
@@ -14219,7 +14313,7 @@ $field8
                 }
 
                 Spacer(Modifier.height(8.dp))
-                Text("INFORMATIONS DU CLIENT", fontWeight = FontWeight.Bold)
+                Text(translateAppText("INFORMATIONS DU CLIENT", LocalAppLanguage.current), fontWeight = FontWeight.Bold)
                 PracticalFieldBox("Nom du client / entreprise", invoiceClientName) {
                     invoiceClientName = it
                 }
@@ -14231,7 +14325,7 @@ $field8
                 }
 
                 Spacer(Modifier.height(8.dp))
-                Text("PARAMÈTRES FINANCIERS", fontWeight = FontWeight.Bold)
+                Text(translateAppText("PARAMÈTRES FINANCIERS", LocalAppLanguage.current), fontWeight = FontWeight.Bold)
                 PracticalFieldBox("Devise (ex. USD, CDF)", invoiceCurrency) {
                     invoiceCurrency = it
                 }
@@ -14243,7 +14337,7 @@ $field8
                 }
 
                 Spacer(Modifier.height(8.dp))
-                Text("PAIEMENT", fontWeight = FontWeight.Bold)
+                Text(translateAppText("PAIEMENT", LocalAppLanguage.current), fontWeight = FontWeight.Bold)
                 PracticalFieldBox("Mode de paiement (Espèces, M-Pesa, Orange Money, Airtel Money, banque)", invoicePaymentMethod) {
                     invoicePaymentMethod = it
                 }
@@ -14253,7 +14347,7 @@ $field8
 
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    "Tableau professionnel — 10 lignes",
+                    translateAppText("Tableau professionnel — 10 lignes", LocalAppLanguage.current),
                     color = Dark
                 )
 
@@ -14264,35 +14358,35 @@ $field8
                 ) {
 
                     Text(
-                        "N°",
+                        translateAppText("N°", LocalAppLanguage.current),
                         Modifier.weight(.5f),
                         fontWeight =
                             FontWeight.Bold
                     )
 
                     Text(
-                        "Désignation",
+                        translateAppText("Désignation", LocalAppLanguage.current),
                         Modifier.weight(2f),
                         fontWeight =
                             FontWeight.Bold
                     )
 
                     Text(
-                        "Qté",
+                        translateAppText("Qté", LocalAppLanguage.current),
                         Modifier.weight(1f),
                         fontWeight =
                             FontWeight.Bold
                     )
 
                     Text(
-                        "Prix",
+                        translateAppText("Prix", LocalAppLanguage.current),
                         Modifier.weight(1.4f),
                         fontWeight =
                             FontWeight.Bold
                     )
 
                     Text(
-                        "Total",
+                        translateAppText("Total", LocalAppLanguage.current),
                         Modifier.weight(1.4f),
                         fontWeight =
                             FontWeight.Bold
@@ -14405,7 +14499,7 @@ $field8
                 Spacer(Modifier.height(8.dp))
 
                 Text(
-                    "RÉCAPITULATIF FINANCIER",
+                    translateAppText("RÉCAPITULATIF FINANCIER", LocalAppLanguage.current),
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 )
@@ -14479,7 +14573,7 @@ $field8
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("📑 Voir les modèles")
+                    Text(translateAppText("📑 Voir les modèles", LocalAppLanguage.current))
                 }
 
                 if (showModels) {
@@ -14569,7 +14663,7 @@ $field8
                                 )
 
                                 Text(
-                                    text = "Modèle professionnel disponible"
+                                    text = translateAppText("Modèle professionnel disponible", LocalAppLanguage.current)
                                 )
 
                                 Spacer(
@@ -14583,7 +14677,7 @@ $field8
                                     },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("✓ Utiliser ce modèle")
+                                    Text(translateAppText("✓ Utiliser ce modèle", LocalAppLanguage.current))
                                 }
                             }
                         }
@@ -14678,7 +14772,7 @@ $field8
                 }
 
                 Text(
-                    "PHOTO DU CANDIDAT",
+                    translateAppText("PHOTO DU CANDIDAT", LocalAppLanguage.current),
                     fontWeight = FontWeight.Bold,
                     color = Blue
                 )
@@ -14686,7 +14780,7 @@ $field8
                 Button(
                     onClick = { cvPhotoPicker.launch("image/*") }
                 ) {
-                    Text("Ajouter / choisir ma photo")
+                    Text(translateAppText("Ajouter / choisir ma photo", LocalAppLanguage.current))
                 }
 
                 cvPhoto?.let { photo ->
@@ -14700,7 +14794,7 @@ $field8
                 }
 
                 Text(
-                    "SIGNATURE MANUSCRITE",
+                    translateAppText("SIGNATURE MANUSCRITE", LocalAppLanguage.current),
                     fontWeight = FontWeight.Bold,
                     color = Blue
                 )
@@ -15016,7 +15110,7 @@ $field8
             if (isConverter) {
 
                 Text(
-                    "🔄 Convertisseur",
+                    translateAppText("🔄 Convertisseur", LocalAppLanguage.current),
                     fontSize = 20.sp,
                     fontWeight =
                         FontWeight.Bold,
@@ -15128,7 +15222,7 @@ $field8
                 ) {
 
                     Text(
-                        "🧮 CALCULER"
+                        translateAppText("🧮 CALCULER", LocalAppLanguage.current)
                     )
                 }
 
@@ -15184,7 +15278,7 @@ $field8
             ) {
 
                 Text(
-                    "👁️ Aperçu"
+                    translateAppText("👁️ Aperçu", LocalAppLanguage.current)
                 )
             }
         }
@@ -15294,7 +15388,7 @@ Veuillez vérifier les informations avant utilisation et compléter, lorsque cel
         ) {
 
             Text(
-                "PAGE 1 — DOCUMENT",
+                translateAppText("PAGE 1 — DOCUMENT", LocalAppLanguage.current),
                 style =
                     MaterialTheme.typography.titleLarge,
                 color = Blue,
@@ -15332,7 +15426,7 @@ Veuillez vérifier les informations avant utilisation et compléter, lorsque cel
 
 
             Text(
-                "PAGE 2 — EXPLICATION",
+                translateAppText("PAGE 2 — EXPLICATION", LocalAppLanguage.current),
                 style =
                     MaterialTheme.typography.titleLarge,
                 color = Blue,
@@ -15374,7 +15468,7 @@ Veuillez vérifier les informations avant utilisation et compléter, lorsque cel
 
 
             Text(
-                "🌹 FÉLICITATIONS 🌸",
+                translateAppText("🌹 FÉLICITATIONS 🌸", LocalAppLanguage.current),
                 fontSize = 24.sp,
                 fontWeight =
                     FontWeight.ExtraBold,
@@ -15386,7 +15480,7 @@ Veuillez vérifier les informations avant utilisation et compléter, lorsque cel
             )
 
             Text(
-                "Monsieur NGWAKALA JEAN",
+                translateAppText("Monsieur NGWAKALA JEAN", LocalAppLanguage.current),
                 fontWeight =
                     FontWeight.Bold,
                 color = Blue
@@ -15397,7 +15491,7 @@ Veuillez vérifier les informations avant utilisation et compléter, lorsque cel
             )
 
             Text(
-                "Mr NGWAKALA JEAN 💻 vous dit sincèrement " +
+                translateAppText("Mr NGWAKALA JEAN 💻 vous dit sincèrement ", LocalAppLanguage.current) +
                     "félicitations 🎉 et vous jette des bouquets " +
                     "de fleurs 🌹🌸🪷.",
                 color = Dark,
@@ -15411,17 +15505,17 @@ Veuillez vérifier les informations avant utilisation et compléter, lorsque cel
 
 
             Text(
-                "📧 Gmail : ngwakalajean01@gmail.com",
+                translateAppText("📧 Gmail : ngwakalajean01@gmail.com", LocalAppLanguage.current),
                 color = Dark
             )
 
             Text(
-                "💬 WhatsApp : 992049808",
+                translateAppText("💬 WhatsApp : 992049808", LocalAppLanguage.current),
                 color = Dark
             )
 
             Text(
-                "📞 Appel : 814620569",
+                translateAppText("📞 Appel : 814620569", LocalAppLanguage.current),
                 color = Dark
             )
 
@@ -15430,7 +15524,7 @@ Veuillez vérifier les informations avant utilisation et compléter, lorsque cel
             )
 
             Text(
-                "L'informatique c'est notre métier préféré 💻",
+                translateAppText("L'informatique c'est notre métier préféré 💻", LocalAppLanguage.current),
                 color = Green,
                 fontWeight =
                     FontWeight.Bold
@@ -15983,7 +16077,7 @@ private fun savePracticalPdf(
                 y += 24f
 
                 canvas!!.drawText(
-                    "Fait à : ________________________________",
+                    translateAppText("Fait à : ________________________________", LocalAppLanguage.current),
                     left,
                     y,
                     normalPaint
@@ -15992,7 +16086,7 @@ private fun savePracticalPdf(
                 y += 22f
 
                 canvas!!.drawText(
-                    "Date : __________________________________",
+                    translateAppText("Date : __________________________________", LocalAppLanguage.current),
                     left,
                     y,
                     normalPaint
@@ -16001,7 +16095,7 @@ private fun savePracticalPdf(
                 y += 32f
 
                 canvas!!.drawText(
-                    "Signature :",
+                    translateAppText("Signature :", LocalAppLanguage.current),
                     left,
                     y,
                     smallBoldPaint
@@ -16018,7 +16112,7 @@ private fun savePracticalPdf(
                 )
 
                 canvas!!.drawText(
-                    "Signé par :",
+                    translateAppText("Signé par :", LocalAppLanguage.current),
                     left + 270f,
                     y + 17f,
                     smallBoldPaint
@@ -16190,7 +16284,7 @@ private fun savePracticalPdf(
                 y += 8f
 
                 canvas!!.drawText(
-                    "SIGNATURE MANUSCRITE",
+                    translateAppText("SIGNATURE MANUSCRITE", LocalAppLanguage.current),
                     left,
                     y,
                     smallBoldPaint
@@ -16359,7 +16453,7 @@ $explanation
             )
 
             canvas!!.drawText(
-                "TECHNONKJJEAN",
+                translateAppText("TECHNONKJJEAN", LocalAppLanguage.current),
                 left,
                 pageHeight - bottom,
                 smallBoldPaint
@@ -16442,7 +16536,7 @@ private fun DigitalToolDetailPage(
                 .padding(16.dp)
         ) {
             Text(
-                "🔒 Ce module n'est pas encore publié ou disponible.",
+                translateAppText("🔒 Ce module n'est pas encore publié ou disponible.", LocalAppLanguage.current),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = Orange
@@ -16513,7 +16607,7 @@ private fun DigitalToolDetailPage(
         ) {
 
             Text(
-                "TECHNONKJJEAN",
+                translateAppText("TECHNONKJJEAN", LocalAppLanguage.current),
                 fontSize = 22.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Purple
@@ -16533,7 +16627,7 @@ private fun DigitalToolDetailPage(
             if (!showModule) {
 
                 Text(
-                    "Merci d'avoir sélectionné le module.",
+                    translateAppText("Merci d'avoir sélectionné le module.", LocalAppLanguage.current),
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
                     fontSize = 21.sp,
@@ -16544,7 +16638,7 @@ private fun DigitalToolDetailPage(
                 Spacer(Modifier.height(16.dp))
 
                 Text(
-                    "Pour télécharger/voir ce module, veuillez accepter le paiement.",
+                    translateAppText("Pour télécharger/voir ce module, veuillez accepter le paiement.", LocalAppLanguage.current),
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
                     fontSize = 18.sp,
@@ -16692,7 +16786,7 @@ private fun DigitalToolDetailPage(
             } else {
 
                 Text(
-                    "📖 CONTENU DU MODULE",
+                    translateAppText("📖 CONTENU DU MODULE", LocalAppLanguage.current),
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
                     fontSize = 22.sp,
@@ -16711,7 +16805,7 @@ private fun DigitalToolDetailPage(
                     )
                 } else {
                     Text(
-                        "Le contenu de ce module n'est pas encore disponible.",
+                        translateAppText("Le contenu de ce module n'est pas encore disponible.", LocalAppLanguage.current),
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center,
                         color = Orange,
@@ -17384,7 +17478,7 @@ private fun InscriptionScreen(
 
         Spacer(Modifier.height(12.dp))
         Text(
-            "Prenez une photo (obligatoire)",
+            translateAppText("Prenez une photo (obligatoire)", LocalAppLanguage.current),
             color = Red,
             fontWeight = FontWeight.Bold
         )
@@ -17411,7 +17505,7 @@ private fun InscriptionScreen(
                 contentScale = ContentScale.Crop
             )
             Text(
-                "Photo sélectionnée et recadrée au format carré.",
+                translateAppText("Photo sélectionnée et recadrée au format carré.", LocalAppLanguage.current),
                 color = Green,
                 fontWeight = FontWeight.SemiBold
             )
@@ -17420,16 +17514,16 @@ private fun InscriptionScreen(
         if (afficherChoixPhoto) {
             AlertDialog(
                 onDismissRequest = { afficherChoixPhoto = false },
-                title = { Text("Prenez une photo") },
+                title = { Text(translateAppText("Prenez une photo", LocalAppLanguage.current)) },
                 text = {
-                    Text("Choisissez une photo existante ou prenez-en une nouvelle avec l'appareil photo.")
+                    Text(translateAppText("Choisissez une photo existante ou prenez-en une nouvelle avec l'appareil photo.", LocalAppLanguage.current))
                 },
                 confirmButton = {
                     TextButton(onClick = {
                         afficherChoixPhoto = false
                         galerieLauncher.launch("image/*")
                     }) {
-                        Text("Choisir une photo")
+                        Text(translateAppText("Choisir une photo", LocalAppLanguage.current))
                     }
                 },
                 dismissButton = {
@@ -17437,7 +17531,7 @@ private fun InscriptionScreen(
                         afficherChoixPhoto = false
                         cameraLauncher.launch(null)
                     }) {
-                        Text("Prendre une photo")
+                        Text(translateAppText("Prendre une photo", LocalAppLanguage.current))
                     }
                 }
             )
@@ -17502,7 +17596,7 @@ private fun InscriptionScreen(
             onClick = onGoLogin,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("J'ai déjà un compte", color = Blue)
+            Text(translateAppText("J'ai déjà un compte", LocalAppLanguage.current), color = Blue)
         }
 
         if (message.isNotBlank()) {
@@ -17589,7 +17683,7 @@ private fun ConnexionScreen(
             onClick = onGoRegister,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Créer un compte", color = Red)
+            Text(translateAppText("Créer un compte", LocalAppLanguage.current), color = Red)
         }
 
         if (message.isNotBlank()) {
@@ -17619,7 +17713,7 @@ private fun AuthContainer(
         Spacer(Modifier.height(35.dp))
 
         Text(
-            "TECHNONKJJEAN",
+            translateAppText("TECHNONKJJEAN", LocalAppLanguage.current),
             fontSize = 28.sp,
             fontWeight = FontWeight.ExtraBold,
             color = Purple
@@ -17719,7 +17813,7 @@ private fun PresentationPage(
             .padding(16.dp)
     ) {
         Text(
-            "TECHNONKJJEAN",
+            translateAppText("TECHNONKJJEAN", LocalAppLanguage.current),
             modifier = Modifier.fillMaxWidth(),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             fontSize = 28.sp,
@@ -17742,7 +17836,7 @@ private fun PresentationPage(
         Spacer(Modifier.height(12.dp))
 
         Text(
-            "BIENVENUE DANS L'APPLICATION TECHNONKJJEAN",
+            translateAppText("BIENVENUE DANS L'APPLICATION TECHNONKJJEAN", LocalAppLanguage.current),
             fontSize = 21.sp,
             fontWeight = FontWeight.Bold,
             color = Red
@@ -17751,7 +17845,7 @@ private fun PresentationPage(
         Spacer(Modifier.height(7.dp))
 
         Text(
-            "TECHNONKJJEAN est un espace conçu pour vous permettre de découvrir, apprendre et accéder facilement à différents cours, applications, outils et informations utiles. Notre objectif est de vous proposer des contenus pratiques et accessibles, réunis dans une seule application.",
+            translateAppText("TECHNONKJJEAN est un espace conçu pour vous permettre de découvrir, apprendre et accéder facilement à différents cours, applications, outils et informations utiles. Notre objectif est de vous proposer des contenus pratiques et accessibles, réunis dans une seule application.", LocalAppLanguage.current),
             fontSize = 16.sp,
             color = Dark,
             lineHeight = 24.sp
@@ -17772,7 +17866,7 @@ private fun PresentationPage(
         Spacer(Modifier.height(12.dp))
 
         Text(
-            "NOUS SOMMES HEUREUX DE VOUS VOIR PARMI NOUS",
+            translateAppText("NOUS SOMMES HEUREUX DE VOUS VOIR PARMI NOUS", LocalAppLanguage.current),
             fontSize = 21.sp,
             fontWeight = FontWeight.Bold,
             color = Blue
@@ -17781,7 +17875,7 @@ private fun PresentationPage(
         Spacer(Modifier.height(7.dp))
 
         Text(
-            "Merci de nous faire confiance et de suivre TECHNONKJJEAN. Nous travaillons pour vous proposer des contenus utiles, des outils pratiques et une expérience simple et agréable. Explorez nos différents espaces et profitez pleinement des ressources mises à votre disposition.",
+            translateAppText("Merci de nous faire confiance et de suivre TECHNONKJJEAN. Nous travaillons pour vous proposer des contenus utiles, des outils pratiques et une expérience simple et agréable. Explorez nos différents espaces et profitez pleinement des ressources mises à votre disposition.", LocalAppLanguage.current),
             fontSize = 16.sp,
             color = Dark,
             lineHeight = 24.sp
@@ -17801,7 +17895,7 @@ private fun PresentationPage(
                 onClick = onLogout,
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Retour", color = Red)
+                Text(translateAppText("Retour", LocalAppLanguage.current), color = Red)
             }
 
             Button(
@@ -17812,7 +17906,7 @@ private fun PresentationPage(
                 )
             ) {
                 Text(
-                    "Suivant",
+                    translateAppText("Suivant", LocalAppLanguage.current),
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -17833,7 +17927,7 @@ private fun HelpBlock() {
             modifier = Modifier.padding(16.dp)
         ) {
             Text(
-                "besoin d’aide, veuillez nous contacter ici",
+                translateAppText("besoin d’aide, veuillez nous contacter ici", LocalAppLanguage.current),
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 color = Orange
@@ -17842,19 +17936,19 @@ private fun HelpBlock() {
             Spacer(Modifier.height(10.dp))
 
             Text(
-                "Gmail : ngwakalajean01@gmail.com",
+                translateAppText("Gmail : ngwakalajean01@gmail.com", LocalAppLanguage.current),
                 color = Blue,
                 fontWeight = FontWeight.Bold
             )
 
             Text(
-                "WhatsApp : +243 992 049 808",
+                translateAppText("WhatsApp : +243 992 049 808", LocalAppLanguage.current),
                 color = Green,
                 fontWeight = FontWeight.Bold
             )
 
             Text(
-                "Appel : +243 815 648 335",
+                translateAppText("Appel : +243 815 648 335", LocalAppLanguage.current),
                 color = Blue,
                 fontWeight = FontWeight.Bold
             )
@@ -17862,13 +17956,13 @@ private fun HelpBlock() {
             Spacer(Modifier.height(8.dp))
 
             Text(
-                "Merci de nous avoir suivis.",
+                translateAppText("Merci de nous avoir suivis.", LocalAppLanguage.current),
                 color = Purple,
                 fontWeight = FontWeight.Bold
             )
 
             Text(
-                "➡️ Pour en savoir plus, contactez-nous à l’adresse ci-dessus.",
+                translateAppText("➡️ Pour en savoir plus, contactez-nous à l’adresse ci-dessus.", LocalAppLanguage.current),
                 color = Dark
             )
         }
@@ -18135,7 +18229,7 @@ private fun ContentPage(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    "TECHNONKJJEAN",
+                    translateAppText("TECHNONKJJEAN", LocalAppLanguage.current),
                     fontSize = 22.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = Purple
@@ -18147,7 +18241,7 @@ private fun ContentPage(
                             searchOpen = !searchOpen
                         }
                     ) {
-                        Text("🔍", fontSize = 22.sp)
+                        Text(translateAppText("🔍", LocalAppLanguage.current), fontSize = 22.sp)
                     }
 
                     TextButton(
@@ -18168,10 +18262,10 @@ private fun ContentPage(
                                     contentScale = ContentScale.Crop
                                 )
                             } else {
-                                Text("👤", fontSize = 24.sp)
+                                Text(translateAppText("👤", LocalAppLanguage.current), fontSize = 24.sp)
                             }
                             Text(
-                                "⚙️ Paramètres",
+                                translateAppText("⚙️ Paramètres", LocalAppLanguage.current),
                                 color = Blue,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp
@@ -18192,7 +18286,7 @@ private fun ContentPage(
                         onValueChange = { searchText = it },
                         modifier = Modifier.weight(1f),
                         label = {
-                            Text("Rechercher")
+                            Text(translateAppText("Rechercher", LocalAppLanguage.current))
                         },
                         singleLine = true,
                         trailingIcon = {
@@ -18202,7 +18296,7 @@ private fun ContentPage(
                                 }
                             ) {
                                 Text(
-                                    "🔎",
+                                    translateAppText("🔎", LocalAppLanguage.current),
                                     fontSize = 22.sp
                                 )
                             }
@@ -18229,7 +18323,7 @@ private fun ContentPage(
 
             if (loading) {
                 Text(
-                    "Chargement des contenus...",
+                    translateAppText("Chargement des contenus...", LocalAppLanguage.current),
                     color = Blue
                 )
             } else if (loadMessage.isNotBlank()) {
@@ -18272,7 +18366,7 @@ private fun ContentPage(
                         Spacer(Modifier.height(8.dp))
 
                         Text(
-                            "Les contenus publiés apparaîtront ici.",
+                            translateAppText("Les contenus publiés apparaîtront ici.", LocalAppLanguage.current),
                             color = Dark
                         )
                     }
@@ -18323,14 +18417,14 @@ private fun ContentPage(
             ) {
                 if (updateAvailable && !updating) {
                     Text(
-                        "🔴 NOUVEAU CONTENU DISPONIBLE",
+                        translateAppText("🔴 NOUVEAU CONTENU DISPONIBLE", LocalAppLanguage.current),
                         color = Red,
                         fontWeight = FontWeight.ExtraBold,
                         modifier = Modifier.alpha(pulseAlpha)
                     )
 
                     Text(
-                        "⚡ Mise à jour automatique dès la connexion Internet",
+                        translateAppText("⚡ Mise à jour automatique dès la connexion Internet", LocalAppLanguage.current),
                         color = Blue,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
@@ -18482,7 +18576,7 @@ private fun ContentCard(
                 Spacer(Modifier.height(5.dp))
 
                 Text(
-                    "Appuyez pour consulter",
+                    translateAppText("Appuyez pour consulter", LocalAppLanguage.current),
                     color = Green,
                     fontWeight = FontWeight.Bold
                 )
@@ -18554,7 +18648,7 @@ private fun ContentDetailPage(
         ) {
 
             Text(
-                "TECHNONKJJEAN",
+                translateAppText("TECHNONKJJEAN", LocalAppLanguage.current),
                 fontSize = 22.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Purple
@@ -18643,7 +18737,7 @@ private fun ContentDetailPage(
                 Spacer(Modifier.height(16.dp))
 
                 Text(
-                    "TÉLÉCHARGEMENT",
+                    translateAppText("TÉLÉCHARGEMENT", LocalAppLanguage.current),
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
                     fontSize = 23.sp,
@@ -18755,7 +18849,7 @@ private fun ContentDetailPage(
                 )
 
                 Text(
-                    "☝️",
+                    translateAppText("☝️", LocalAppLanguage.current),
                     modifier = Modifier
                         .fillMaxWidth()
                         .offset(y = fingerOffset.dp),
@@ -18771,7 +18865,7 @@ private fun ContentDetailPage(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            "INFORMATION IMPORTANTE",
+                            translateAppText("INFORMATION IMPORTANTE", LocalAppLanguage.current),
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.Center,
                             color = Green,
@@ -18779,7 +18873,7 @@ private fun ContentDetailPage(
                         )
 
                         Text(
-                            "Veuillez patienter pendant que le traitement du téléchargement est en cours.",
+                            translateAppText("Veuillez patienter pendant que le traitement du téléchargement est en cours.", LocalAppLanguage.current),
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.Center,
                             color = Blue,
@@ -18787,7 +18881,7 @@ private fun ContentDetailPage(
                         )
 
                         Text(
-                            "Vous recevrez dans quelques instants un message pour confirmer le paiement, et le téléchargement démarrera automatiquement après confirmation.",
+                            translateAppText("Vous recevrez dans quelques instants un message pour confirmer le paiement, et le téléchargement démarrera automatiquement après confirmation.", LocalAppLanguage.current),
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.Center,
                             color = Color(0xFFE0A000),
@@ -18795,7 +18889,7 @@ private fun ContentDetailPage(
                         )
 
                         Text(
-                            "Traitement en cours....",
+                            translateAppText("Traitement en cours....", LocalAppLanguage.current),
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.Center,
                             color = Red,
@@ -18827,7 +18921,7 @@ private fun ContentDetailPage(
                 onClick = onBack,
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Retour", color = Red)
+                Text(translateAppText("Retour", LocalAppLanguage.current), color = Red)
             }
 
             Button(
@@ -18837,7 +18931,7 @@ private fun ContentDetailPage(
                     containerColor = Green
                 )
             ) {
-                Text("Suivant")
+                Text(translateAppText("Suivant", LocalAppLanguage.current))
             }
         }
     }
@@ -20039,7 +20133,7 @@ if (intent.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
 
             builder
                 .setContentTitle(title)
-                .setContentText("fini le téléchargement !")
+                .setContentText(translateAppText("fini le téléchargement !", LocalAppLanguage.current))
                 .setStyle(NotificationCompat.BigTextStyle().bigText(message))
 
             val pendingFlags =
@@ -20179,7 +20273,7 @@ if (intent.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
 
             builder
                 .setContentTitle(completionTitle)
-                .setContentText("Votre téléchargement est terminé avec succès.")
+                .setContentText(translateAppText("Votre téléchargement est terminé avec succès.", LocalAppLanguage.current))
                 .setStyle(NotificationCompat.BigTextStyle().bigText(message))
         }
 
@@ -20228,7 +20322,7 @@ private fun showPaymentConfirmedNotification(
     )
         .setSmallIcon(android.R.drawable.ic_dialog_info)
         .setContentTitle("TECHNONKJJEAN")
-        .setContentText("🟢 BONNE NOUVELLE !")
+        .setContentText(translateAppText("🟢 BONNE NOUVELLE !", LocalAppLanguage.current))
         .setStyle(NotificationCompat.BigTextStyle().bigText(message))
         .setPriority(NotificationCompat.PRIORITY_HIGH)
         .setAutoCancel(true)
@@ -21070,12 +21164,12 @@ private fun PrivateGroupEphemeralDialog(
         androidx.compose.material3.AlertDialog(
             onDismissRequest = onDismiss,
             title = {
-                androidx.compose.material3.Text("MESSAGES ÉPHÉMÈRES")
+                androidx.compose.material3.Text(translateAppText("MESSAGES ÉPHÉMÈRES", LocalAppLanguage.current))
             },
             text = {
                 Column {
                     androidx.compose.material3.Text(
-                        "Choisissez après combien de temps les messages du groupe doivent disparaître."
+                        translateAppText("Choisissez après combien de temps les messages du groupe doivent disparaître.", LocalAppLanguage.current)
                     )
                     Spacer(modifier = Modifier.height(10.dp))
 
@@ -21092,7 +21186,7 @@ private fun PrivateGroupEphemeralDialog(
 
                     if (saving) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        androidx.compose.material3.Text("Enregistrement en cours…")
+                        androidx.compose.material3.Text(translateAppText("Enregistrement en cours…", LocalAppLanguage.current))
                     }
 
                     if (feedback.isNotBlank()) {
@@ -21109,7 +21203,7 @@ private fun PrivateGroupEphemeralDialog(
                     enabled = !saving,
                     onClick = onConfirm
                 ) {
-                    androidx.compose.material3.Text("ENREGISTRER")
+                    androidx.compose.material3.Text(translateAppText("ENREGISTRER", LocalAppLanguage.current))
                 }
             },
             dismissButton = {
@@ -21117,7 +21211,7 @@ private fun PrivateGroupEphemeralDialog(
                     enabled = !saving,
                     onClick = onDismiss
                 ) {
-                    androidx.compose.material3.Text("ANNULER")
+                    androidx.compose.material3.Text(translateAppText("ANNULER", LocalAppLanguage.current))
                 }
             }
         )
@@ -21137,12 +21231,12 @@ private fun PrivateGroupLeaveDialog(
         androidx.compose.material3.AlertDialog(
             onDismissRequest = onDismiss,
             title = {
-                androidx.compose.material3.Text("QUITTER LE GROUPE ?")
+                androidx.compose.material3.Text(translateAppText("QUITTER LE GROUPE ?", LocalAppLanguage.current))
             },
             text = {
                 Column {
                     androidx.compose.material3.Text(
-                        "Voulez-vous vraiment quitter le groupe " +
+                        translateAppText("Voulez-vous vraiment quitter le groupe ", LocalAppLanguage.current) +
                             conversationTitle +
                             " ? Vous ne pourrez plus participer à ses discussions."
                     )
@@ -21150,7 +21244,7 @@ private fun PrivateGroupLeaveDialog(
                     if (saving) {
                         Spacer(modifier = Modifier.height(8.dp))
                         androidx.compose.material3.Text(
-                            "Départ du groupe en cours…"
+                            translateAppText("Départ du groupe en cours…", LocalAppLanguage.current)
                         )
                     }
 
@@ -21168,7 +21262,7 @@ private fun PrivateGroupLeaveDialog(
                     enabled = !saving,
                     onClick = onConfirm
                 ) {
-                    androidx.compose.material3.Text("QUITTER LE GROUPE")
+                    androidx.compose.material3.Text(translateAppText("QUITTER LE GROUPE", LocalAppLanguage.current))
                 }
             },
             dismissButton = {
@@ -21176,7 +21270,7 @@ private fun PrivateGroupLeaveDialog(
                     enabled = !saving,
                     onClick = onDismiss
                 ) {
-                    androidx.compose.material3.Text("ANNULER")
+                    androidx.compose.material3.Text(translateAppText("ANNULER", LocalAppLanguage.current))
                 }
             }
         )
@@ -21197,11 +21291,11 @@ private fun PrivateGroupClearDialog(
         androidx.compose.material3.AlertDialog(
             onDismissRequest = onDismiss,
             title = {
-                androidx.compose.material3.Text("EFFACER LES DISCUSSIONS")
+                androidx.compose.material3.Text(translateAppText("EFFACER LES DISCUSSIONS", LocalAppLanguage.current))
             },
             text = {
                 androidx.compose.material3.Text(
-                    "Voulez-vous masquer les messages de cette discussion sur cet appareil ? " +
+                    translateAppText("Voulez-vous masquer les messages de cette discussion sur cet appareil ? ", LocalAppLanguage.current) +
                         "Cette action ne supprime pas les messages sur le serveur ni chez les autres membres. " +
                         "Les messages en attente d'envoi restent conservés."
                 )
@@ -21263,14 +21357,14 @@ private fun PrivateGroupClearDialog(
                         }
                     }
                 ) {
-                    androidx.compose.material3.Text("EFFACER")
+                    androidx.compose.material3.Text(translateAppText("EFFACER", LocalAppLanguage.current))
                 }
             },
             dismissButton = {
                 androidx.compose.material3.TextButton(
                     onClick = onDismiss
                 ) {
-                    androidx.compose.material3.Text("ANNULER")
+                    androidx.compose.material3.Text(translateAppText("ANNULER", LocalAppLanguage.current))
                 }
             }
         )
@@ -21293,7 +21387,7 @@ private fun PrivateGroupInfoDialog(
                 onDismiss()
             },
             title = {
-                androidx.compose.material3.Text("INFOS DU GROUPE")
+                androidx.compose.material3.Text(translateAppText("INFOS DU GROUPE", LocalAppLanguage.current))
             },
             text = {
                 Column(
@@ -21361,32 +21455,32 @@ private fun PrivateGroupInfoDialog(
                         Spacer(modifier = Modifier.height(14.dp))
 
                         androidx.compose.material3.Text(
-                            "AUTORISATIONS DU GROUPE",
+                            translateAppText("AUTORISATIONS DU GROUPE", LocalAppLanguage.current),
                             fontWeight = FontWeight.Bold
                         )
 
                         androidx.compose.material3.Text(
-                            "Modifier les paramètres : " +
+                            translateAppText("Modifier les paramètres : ", LocalAppLanguage.current) +
                                 if (groupInfo.optBoolean("members_can_edit_settings", true))
                                     "Autorisé" else "Interdit"
                         )
                         androidx.compose.material3.Text(
-                            "Ajouter des membres : " +
+                            translateAppText("Ajouter des membres : ", LocalAppLanguage.current) +
                                 if (groupInfo.optBoolean("members_can_add_members", true))
                                     "Autorisé" else "Interdit"
                         )
                         androidx.compose.material3.Text(
-                            "Inviter des personnes externes : " +
+                            translateAppText("Inviter des personnes externes : ", LocalAppLanguage.current) +
                                 if (groupInfo.optBoolean("members_can_invite_external", true))
                                     "Autorisé" else "Interdit"
                         )
                         androidx.compose.material3.Text(
-                            "Approbation d'un administrateur : " +
+                            translateAppText("Approbation d'un administrateur : ", LocalAppLanguage.current) +
                                 if (groupInfo.optBoolean("admin_approval_required", false))
                                     "Obligatoire" else "Non obligatoire"
                         )
                         androidx.compose.material3.Text(
-                            "Écrire et appeler : " +
+                            translateAppText("Écrire et appeler : ", LocalAppLanguage.current) +
                                 if (groupInfo.optBoolean("members_can_write_and_call", true))
                                     "Autorisé" else "Interdit"
                         )
@@ -21394,13 +21488,13 @@ private fun PrivateGroupInfoDialog(
                         Spacer(modifier = Modifier.height(14.dp))
 
                         androidx.compose.material3.Text(
-                            "LISTE DES MEMBRES",
+                            translateAppText("LISTE DES MEMBRES", LocalAppLanguage.current),
                             fontWeight = FontWeight.Bold
                         )
 
                         if (activeGroupMembers.isEmpty()) {
                             androidx.compose.material3.Text(
-                                "Aucun membre disponible."
+                                translateAppText("Aucun membre disponible.", LocalAppLanguage.current)
                             )
                         } else {
                             activeGroupMembers.forEachIndexed { index, member ->
@@ -21423,7 +21517,7 @@ private fun PrivateGroupInfoDialog(
                                     "${index + 1}. $memberName — $memberRole"
                                 )
                                 androidx.compose.material3.Text(
-                                    "Messages et appels : " +
+                                    translateAppText("Messages et appels : ", LocalAppLanguage.current) +
                                         if (canWriteAndCall) "Autorisés" else "Bloqués",
                                     color = if (canWriteAndCall) {
                                         Color(0xFF2E7D32)
@@ -21442,7 +21536,7 @@ private fun PrivateGroupInfoDialog(
                         onDismiss()
                     }
                 ) {
-                    androidx.compose.material3.Text("FERMER")
+                    androidx.compose.material3.Text(translateAppText("FERMER", LocalAppLanguage.current))
                 }
             }
         )
@@ -21581,7 +21675,7 @@ private fun PrivateConversationMessagesList(
 
                     if (message.optString("edited_at").isNotBlank()) {
                         Text(
-                            "Modifié",
+                            translateAppText("Modifié", LocalAppLanguage.current),
                             color = Color.Gray,
                             fontSize = 9.sp,
                             modifier = Modifier.align(Alignment.End)
@@ -21603,21 +21697,21 @@ private fun PrivateConversationMessagesList(
                 ) {
                     if (canOpenActions) {
                         DropdownMenuItem(
-                            text = { Text("Supprimer pour moi seul") },
+                            text = { Text(translateAppText("Supprimer pour moi seul", LocalAppLanguage.current)) },
                             onClick = { onDeleteMessage(message, false) }
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("Supprimer pour tout le monde") },
+                        text = { Text(translateAppText("Supprimer pour tout le monde", LocalAppLanguage.current)) },
                         onClick = { onDeleteMessage(message, true) }
                     )
                     DropdownMenuItem(
-                        text = { Text("Modifier") },
+                        text = { Text(translateAppText("Modifier", LocalAppLanguage.current)) },
                         enabled = canOpenActions && type == "text",
                         onClick = { onEditMessage(message) }
                     )
                     DropdownMenuItem(
-                        text = { Text("Copier le texte") },
+                        text = { Text(translateAppText("Copier le texte", LocalAppLanguage.current)) },
                         enabled = message.optString("body").isNotBlank(),
                         onClick = { onCopyMessage(message.optString("body")) }
                     )
@@ -21649,7 +21743,7 @@ private fun AjGroupCandidatesList(
         if (frequent.isNotEmpty()) {
             item {
                 Text(
-                    "CONTACTS FRÉQUENTS",
+                    translateAppText("CONTACTS FRÉQUENTS", LocalAppLanguage.current),
                     color = privateGreen,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(vertical = 8.dp)
@@ -21672,7 +21766,7 @@ private fun AjGroupCandidatesList(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.size(40.dp)
                         )
-                    } ?: Text("👤", fontSize = 24.sp)
+                    } ?: Text(translateAppText("👤", LocalAppLanguage.current), fontSize = 24.sp)
 
                     Text(
                         candidate.optString("full_name", "Membre"),
@@ -21690,7 +21784,7 @@ private fun AjGroupCandidatesList(
 
         item {
             Text(
-                "CONTACTS SUR TECHNONKJJEAN",
+                translateAppText("CONTACTS SUR TECHNONKJJEAN", LocalAppLanguage.current),
                 color = privateGreen,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(vertical = 8.dp)
@@ -21713,7 +21807,7 @@ private fun AjGroupCandidatesList(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.size(40.dp)
                     )
-                } ?: Text("👤", fontSize = 24.sp)
+                } ?: Text(translateAppText("👤", LocalAppLanguage.current), fontSize = 24.sp)
 
                 Text(
                     candidate.optString("full_name", "Membre"),
@@ -21760,7 +21854,7 @@ private fun AjContactsList(
     ) {
         item {
             Text(
-                "CONTACTS SUR TECHNONKJJEAN",
+                translateAppText("CONTACTS SUR TECHNONKJJEAN", LocalAppLanguage.current),
                 color = privateGreen,
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp,
@@ -21776,10 +21870,10 @@ private fun AjContactsList(
                         .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("👤", fontSize = 24.sp)
+                    Text(translateAppText("👤", LocalAppLanguage.current), fontSize = 24.sp)
                     Column(modifier = Modifier.weight(1f)) {
                         Text(clientName, fontWeight = FontWeight.SemiBold)
-                        Text("Vous", color = Color.Gray, fontSize = 12.sp)
+                        Text(translateAppText("Vous", LocalAppLanguage.current), color = Color.Gray, fontSize = 12.sp)
                     }
                 }
             }
@@ -21803,7 +21897,7 @@ private fun AjContactsList(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.size(40.dp)
                     )
-                } ?: Text(" 👤", fontSize = 24.sp)
+                } ?: Text(translateAppText(" 👤", LocalAppLanguage.current), fontSize = 24.sp)
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -21817,7 +21911,7 @@ private fun AjContactsList(
                     )
                 }
                 TextButton(onClick = { onOpenContact(contact) }) {
-                    Text("Discuter", color = privateGreen)
+                    Text(translateAppText("Discuter", LocalAppLanguage.current), color = privateGreen)
                 }
             }
             HorizontalDivider(color = Color(0xFFEFEFEF))
@@ -21825,7 +21919,7 @@ private fun AjContactsList(
 
         item {
             Text(
-                "CONTACTS DU TÉLÉPHONE",
+                translateAppText("CONTACTS DU TÉLÉPHONE", LocalAppLanguage.current),
                 color = privateGreen,
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp,
@@ -21840,13 +21934,13 @@ private fun AjContactsList(
                     .padding(vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("👤", fontSize = 24.sp)
+                Text(translateAppText("👤", LocalAppLanguage.current), fontSize = 24.sp)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(phoneContact.first, fontWeight = FontWeight.Medium)
                     Text(phoneContact.second, color = Color.Gray, fontSize = 12.sp)
                 }
                 TextButton(onClick = { onInvitePhoneContact(phoneContact) }) {
-                    Text("Inviter", color = privateGreen)
+                    Text(translateAppText("Inviter", LocalAppLanguage.current), color = privateGreen)
                 }
             }
             HorizontalDivider(color = Color(0xFFEFEFEF))
@@ -21915,7 +22009,7 @@ private fun PrivateSecondaryPages(
                 .padding(16.dp)
         ) {
             TextButton(onClick = { onNavigatePage("Discussions") }) {
-                Text("← Retour", color = privateGreen)
+                Text(translateAppText("← Retour", LocalAppLanguage.current), color = privateGreen)
             }
 
             Box(
@@ -21929,7 +22023,7 @@ private fun PrivateSecondaryPages(
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
                     Text(
-                        "AUTORISATIONS",
+                        translateAppText("AUTORISATIONS", LocalAppLanguage.current),
                         color = privateGreen,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
@@ -21940,7 +22034,7 @@ private fun PrivateSecondaryPages(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "Autoriser les nouveaux membres à écrire",
+                            translateAppText("Autoriser les nouveaux membres à écrire", LocalAppLanguage.current),
                             modifier = Modifier.weight(1f).padding(end = 12.dp),
                             color = Color.DarkGray
                         )
@@ -21959,7 +22053,7 @@ private fun PrivateSecondaryPages(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "Autoriser les autres à m’ajouter à leurs groupes",
+                            translateAppText("Autoriser les autres à m’ajouter à leurs groupes", LocalAppLanguage.current),
                             modifier = Modifier.weight(1f).padding(end = 12.dp),
                             color = Color.DarkGray
                         )
@@ -21978,7 +22072,7 @@ private fun PrivateSecondaryPages(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "Autoriser les amis à écrire même hors ligne",
+                            translateAppText("Autoriser les amis à écrire même hors ligne", LocalAppLanguage.current),
                             modifier = Modifier.weight(1f).padding(end = 12.dp),
                             color = Color.DarkGray
                         )
@@ -21997,7 +22091,7 @@ private fun PrivateSecondaryPages(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "Autoriser les groupes ADM et leur création",
+                            translateAppText("Autoriser les groupes ADM et leur création", LocalAppLanguage.current),
                             modifier = Modifier.weight(1f).padding(end = 12.dp),
                             color = Color.DarkGray
                         )
@@ -22053,13 +22147,13 @@ private fun PrivateSecondaryPages(
                     })
                 }
             ) {
-                Text("← Retour", color = privateGreen)
+                Text(translateAppText("← Retour", LocalAppLanguage.current), color = privateGreen)
             }
 
             when {
                 activePage == "Paramètres" -> {
                     Text(
-                        "PARAMÈTRES",
+                        translateAppText("PARAMÈTRES", LocalAppLanguage.current),
                         color = privateGreen,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
@@ -22121,7 +22215,7 @@ private fun PrivateSecondaryPages(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Voir la photo agrandie", color = privateGreen)
+                        Text(translateAppText("Voir la photo agrandie", LocalAppLanguage.current), color = privateGreen)
                     }
 
                     if (privatePhotoDialog && privatePhotoBitmap != null) {
@@ -22131,7 +22225,7 @@ private fun PrivateSecondaryPages(
                                 TextButton(
                                     onClick = { onPhotoDialogChange(false) }
                                 ) {
-                                    Text("Fermer")
+                                    Text(translateAppText("Fermer", LocalAppLanguage.current))
                                 }
                             },
                             text = {
@@ -22180,7 +22274,7 @@ private fun PrivateSecondaryPages(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            "Gérer les personnes et les groupes",
+                            translateAppText("Gérer les personnes et les groupes", LocalAppLanguage.current),
                             color = Color.DarkGray
                         )
                     }
@@ -22189,13 +22283,13 @@ private fun PrivateSecondaryPages(
                         onClick = { onNavigatePage("Paiement privé") },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("PAIEMENT", color = privateGreen)
+                        Text(translateAppText("PAIEMENT", LocalAppLanguage.current), color = privateGreen)
                     }
                 }
 
                 activePage == "Paiement privé" -> {
                     Text(
-                        "PAIEMENT",
+                        translateAppText("PAIEMENT", LocalAppLanguage.current),
                         color = privateGreen,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
@@ -22208,19 +22302,19 @@ private fun PrivateSecondaryPages(
                             containerColor = privateGreen
                         )
                     ) {
-                        Text("Quotas /tickets")
+                        Text(translateAppText("Quotas /tickets", LocalAppLanguage.current))
                     }
                     OutlinedButton(
                         onClick = { onNavigatePage("Demande de paiement") },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Initié/demande un paiement")
+                        Text(translateAppText("Initié/demande un paiement", LocalAppLanguage.current))
                     }
                 }
 
                 activePage == "Quotas /tickets" -> {
                     Text(
-                        "QUOTAS /TICKETS",
+                        translateAppText("QUOTAS /TICKETS", LocalAppLanguage.current),
                         color = privateGreen,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
@@ -22257,13 +22351,13 @@ private fun PrivateSecondaryPages(
                                     color = Color.DarkGray,
                                     fontWeight = FontWeight.SemiBold
                                 )
-                                Text("›", color = privateGreen, fontSize = 24.sp)
+                                Text(translateAppText("›", LocalAppLanguage.current), color = privateGreen, fontSize = 24.sp)
                             }
                         }
                     }
 
                     if (privateTicketLoading) {
-                        Text("Chargement des tickets…", color = Color.Gray)
+                        Text(translateAppText("Chargement des tickets…", LocalAppLanguage.current), color = Color.Gray)
                     }
                     if (privateTicketError.isNotBlank()) {
                         Text(privateTicketError, color = Color(0xFFB3261E))
@@ -22291,13 +22385,13 @@ private fun PrivateSecondaryPages(
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Choisissez votre ticket et appuyez sur INITIER.",
+                        translateAppText("Choisissez votre ticket et appuyez sur INITIER.", LocalAppLanguage.current),
                         color = Color.DarkGray
                     )
                     Spacer(Modifier.height(10.dp))
 
                     if (privateTicketLoading) {
-                        Text("Chargement des tickets…", color = Color.Gray)
+                        Text(translateAppText("Chargement des tickets…", LocalAppLanguage.current), color = Color.Gray)
                     } else if (privateTicketError.isNotBlank()) {
                         Text(privateTicketError, color = Color(0xFFB3261E))
                     } else {
@@ -22412,10 +22506,10 @@ private fun PrivateSecondaryPages(
                             onDismissRequest = {
                                 onTicketLoginPromptChange(false)
                             },
-                            title = { Text("Connexion requise") },
+                            title = { Text(translateAppText("Connexion requise", LocalAppLanguage.current)) },
                             text = {
                                 Text(
-                                    "Connectez-vous à votre compte pour initier une demande de ticket. Les tickets restent consultables sans connexion."
+                                    translateAppText("Connectez-vous à votre compte pour initier une demande de ticket. Les tickets restent consultables sans connexion.", LocalAppLanguage.current)
                                 )
                             },
                             confirmButton = {
@@ -22424,7 +22518,7 @@ private fun PrivateSecondaryPages(
                                         onTicketLoginPromptChange(false)
                                     }
                                 ) {
-                                    Text("J'ai compris")
+                                    Text(translateAppText("J'ai compris", LocalAppLanguage.current))
                                 }
                             }
                         )
@@ -22433,14 +22527,14 @@ private fun PrivateSecondaryPages(
 
                 activePage == "Demande de paiement" -> {
                     Text(
-                        "INITIER / DEMANDER UN PAIEMENT",
+                        translateAppText("INITIER / DEMANDER UN PAIEMENT", LocalAppLanguage.current),
                         color = privateGreen,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp
                     )
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        "Le traitement des paiements privés doit être raccordé à son propre service sécurisé. Aucun paiement public ou communautaire n'est utilisé ici.",
+                        translateAppText("Le traitement des paiements privés doit être raccordé à son propre service sécurisé. Aucun paiement public ou communautaire n'est utilisé ici.", LocalAppLanguage.current),
                         color = Color.DarkGray
                     )
                 }
@@ -22476,7 +22570,7 @@ private fun PrivateSecondaryPages(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(onClick = { onNavigatePage("Discussions") }) {
-                    Text("← Retour", color = privateGreen)
+                    Text(translateAppText("← Retour", LocalAppLanguage.current), color = privateGreen)
                 }
                 Text(
                     activePage,
@@ -22485,7 +22579,7 @@ private fun PrivateSecondaryPages(
                 )
             }
             Text(
-                "Cette page sera développée dans son étape dédiée.",
+                translateAppText("Cette page sera développée dans son étape dédiée.", LocalAppLanguage.current),
                 modifier = Modifier.padding(20.dp),
                 color = Color.Gray
             )
@@ -23014,7 +23108,7 @@ private fun PrivateGroupFinalizeScreen(
                                         onDismissRequest = {
                                             ajGroupShowEphemeralOptions = false
                                         },
-                                        title = { Text("Messages éphémères") },
+                                        title = { Text(translateAppText("Messages éphémères", LocalAppLanguage.current)) },
                                         text = {
                                             Column {
                                                 listOf(
@@ -23045,7 +23139,7 @@ private fun PrivateGroupFinalizeScreen(
                                                 onClick = {
                                                     ajGroupShowEphemeralOptions = false
                                                 }
-                                            ) { Text("Fermer") }
+                                            ) { Text(translateAppText("Fermer", LocalAppLanguage.current)) }
                                         }
                                     )
                                 }
@@ -23055,7 +23149,7 @@ private fun PrivateGroupFinalizeScreen(
                                         onDismissRequest = {
                                             ajGroupShowEmojiOptions = false
                                         },
-                                        title = { Text("Choisir un symbole") },
+                                        title = { Text(translateAppText("Choisir un symbole", LocalAppLanguage.current)) },
                                         text = {
                                             Column {
                                                 listOf(
@@ -23085,7 +23179,7 @@ private fun PrivateGroupFinalizeScreen(
                                                 onClick = {
                                                     ajGroupShowEmojiOptions = false
                                                 }
-                                            ) { Text("Fermer") }
+                                            ) { Text(translateAppText("Fermer", LocalAppLanguage.current)) }
                                         }
                                     )
                                 }
@@ -23097,7 +23191,7 @@ private fun PrivateGroupFinalizeScreen(
                                     verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Text(
-                                        "Photo et identité du groupe",
+                                        translateAppText("Photo et identité du groupe", LocalAppLanguage.current),
                                         fontWeight = FontWeight.Bold,
                                         color = privateGreen
                                     )
@@ -23131,7 +23225,7 @@ private fun PrivateGroupFinalizeScreen(
                                             containerColor = privateGreen
                                         )
                                     ) {
-                                        Text("Choisir une photo", color = Color.White)
+                                        Text(translateAppText("Choisir une photo", LocalAppLanguage.current), color = Color.White)
                                     }
 
                                     OutlinedTextField(
@@ -23139,19 +23233,19 @@ private fun PrivateGroupFinalizeScreen(
                                         onValueChange = { ajGroupName = it },
                                         modifier = Modifier.fillMaxWidth(),
                                         singleLine = true,
-                                        label = { Text("Nom du groupe") },
-                                        placeholder = { Text("Nouveau groupe") }
+                                        label = { Text(translateAppText("Nom du groupe", LocalAppLanguage.current)) },
+                                        placeholder = { Text(translateAppText("Nouveau groupe", LocalAppLanguage.current)) }
                                     )
 
                                     OutlinedTextField(
                                         value = ajGroupDescription,
                                         onValueChange = { ajGroupDescription = it },
                                         modifier = Modifier.fillMaxWidth(),
-                                        label = { Text("Description (facultative)") },
-                                        placeholder = { Text("Présentez votre groupe") }
+                                        label = { Text(translateAppText("Description (facultative)", LocalAppLanguage.current)) },
+                                        placeholder = { Text(translateAppText("Présentez votre groupe", LocalAppLanguage.current)) }
                                     )
 
-                                    Text("Symbole", fontWeight = FontWeight.SemiBold)
+                                    Text(translateAppText("Symbole", LocalAppLanguage.current), fontWeight = FontWeight.SemiBold)
                                     Button(
                                         onClick = {
                                             ajGroupShowEmojiOptions = true
@@ -23163,7 +23257,7 @@ private fun PrivateGroupFinalizeScreen(
                                         Text("$ajGroupEmoji  Choisir un symbole", color = Color.White)
                                     }
 
-                                    Text("Couleur du groupe", fontWeight = FontWeight.SemiBold)
+                                    Text(translateAppText("Couleur du groupe", LocalAppLanguage.current), fontWeight = FontWeight.SemiBold)
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceEvenly
@@ -23194,10 +23288,10 @@ private fun PrivateGroupFinalizeScreen(
                                         },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("← Modifier les membres")
+                                        Text(translateAppText("← Modifier les membres", LocalAppLanguage.current))
                                     }
 
-                                    Text("Durée des messages", fontWeight = FontWeight.Bold)
+                                    Text(translateAppText("Durée des messages", LocalAppLanguage.current), fontWeight = FontWeight.Bold)
                                     OutlinedButton(
                                         onClick = {
                                             ajGroupShowEphemeralOptions = true
@@ -23223,7 +23317,7 @@ private fun PrivateGroupFinalizeScreen(
                                             containerColor = privateGreen
                                         )
                                     ) {
-                                        Text("Autorisations du groupe  →", color = Color.White)
+                                        Text(translateAppText("Autorisations du groupe  →", LocalAppLanguage.current), color = Color.White)
                                     }
 
                                     if (ajGroupFeedback.isNotBlank()) {
@@ -25593,14 +25687,14 @@ privateCallStatus = "ringing"
             },
             text = {
                 androidx.compose.material3.Text(
-                    "Votre correspondant vous appelle sur TECHNONKJJEAN."
+                    translateAppText("Votre correspondant vous appelle sur TECHNONKJJEAN.", LocalAppLanguage.current)
                 )
             },
             confirmButton = {
                 androidx.compose.material3.TextButton(
                     onClick = { requestIncomingPrivateCall() }
                 ) {
-                    androidx.compose.material3.Text("ACCEPTER")
+                    androidx.compose.material3.Text(translateAppText("ACCEPTER", LocalAppLanguage.current))
                 }
             },
             dismissButton = {
@@ -25623,7 +25717,7 @@ privateCallStatus = "ringing"
                         }
                     }
                 ) {
-                    androidx.compose.material3.Text("REFUSER")
+                    androidx.compose.material3.Text(translateAppText("REFUSER", LocalAppLanguage.current))
                 }
             }
         )
@@ -25922,7 +26016,7 @@ privateCallStatus = "ringing"
                                 },
                                 modifier = Modifier.weight(1f),
                                 singleLine = true,
-                                label = { Text("Rechercher dans les messages") }
+                                label = { Text(translateAppText("Rechercher dans les messages", LocalAppLanguage.current)) }
                             )
                             androidx.compose.material3.TextButton(
                                 onClick = {
@@ -25930,7 +26024,7 @@ privateCallStatus = "ringing"
                                     activeGroupMenuAction = ""
                                 }
                             ) {
-                                Text("FERMER")
+                                Text(translateAppText("FERMER", LocalAppLanguage.current))
                             }
                         }
                     }
@@ -26144,7 +26238,7 @@ privateCallStatus = "ringing"
                                 ) as android.content.ClipboardManager
         
                                 clipboard.setPrimaryClip(
-                                    android.content.ClipData.newPlainText("Message", text)
+                                    android.content.ClipData.newPlainText(translateAppText("Message", LocalAppLanguage.current), text)
                                 )
         
                                 Toast.makeText(
@@ -26254,35 +26348,35 @@ if (activePage == "Conversation") {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "TECHNONKJJEAN",
+                    text = translateAppText("TECHNONKJJEAN", LocalAppLanguage.current),
                     color = privateGreen,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Box {
                     TextButton(onClick = { menuExpanded = true }) {
-                        Text("⋮", color = Color.DarkGray, fontSize = 28.sp)
+                        Text(translateAppText("⋮", LocalAppLanguage.current), color = Color.DarkGray, fontSize = 28.sp)
                     }
                     DropdownMenu(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false }
                     ) {
                         DropdownMenuItem(
-                            text = { Text("Paramètres") },
+                            text = { Text(translateAppText("Paramètres", LocalAppLanguage.current)) },
                             onClick = {
                                 menuExpanded = false
                                 activePage = "Paramètres"
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("Écrit A ADM") },
+                            text = { Text(translateAppText("Écrit A ADM", LocalAppLanguage.current)) },
                             onClick = {
                                 menuExpanded = false
                                 activePage = "Écrit A ADM"
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("AUTORISATIONS") },
+                            text = { Text(translateAppText("AUTORISATIONS", LocalAppLanguage.current)) },
                             onClick = {
                                 menuExpanded = false
                                 activePage = "AUTORISATIONS"
@@ -26299,8 +26393,8 @@ if (activePage == "Conversation") {
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
                 singleLine = true,
-                label = { Text("Rechercher") },
-                placeholder = { Text("Ami, message, photo ou fichier") }
+                label = { Text(translateAppText("Rechercher", LocalAppLanguage.current)) },
+                placeholder = { Text(translateAppText("Ami, message, photo ou fichier", LocalAppLanguage.current)) }
             )
             }
 
@@ -26348,7 +26442,7 @@ if (activePage == "Conversation") {
                                         }
                                     }
                                 }) {
-                                    Text("←", color = privateGreen, fontSize = 24.sp)
+                                    Text(translateAppText("←", LocalAppLanguage.current), color = privateGreen, fontSize = 24.sp)
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
@@ -26381,8 +26475,8 @@ if (activePage == "Conversation") {
                                     onValueChange = { ajPhoneNumber = it },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    label = { Text("Numéro de téléphone") },
-                                    placeholder = { Text("+243...") },
+                                    label = { Text(translateAppText("Numéro de téléphone", LocalAppLanguage.current)) },
+                                    placeholder = { Text(translateAppText("+243...", LocalAppLanguage.current)) },
                                     keyboardOptions = KeyboardOptions(
                                         keyboardType = KeyboardType.Phone
                                     )
@@ -26467,7 +26561,7 @@ if (activePage == "Conversation") {
                                         containerColor = privateGreen
                                     )
                                 ) {
-                                    Text("Ajouter", color = Color.White)
+                                    Text(translateAppText("Ajouter", LocalAppLanguage.current), color = Color.White)
                                 }
                              } else if (ajScreen == "first_message") {
                                 val target = ajFirstMessageContact
@@ -26481,7 +26575,7 @@ if (activePage == "Conversation") {
                                         modifier = Modifier.padding(vertical = 10.dp)
                                     )
                                     Text(
-                                        "Votre premier message sera envoyé comme demande d’accès. " +
+                                        translateAppText("Votre premier message sera envoyé comme demande d’accès. ", LocalAppLanguage.current) +
                                             "Le destinataire ne pourra lire son contenu qu’après avoir accepté.",
                                         color = Color.DarkGray,
                                         fontSize = 13.sp,
@@ -26495,8 +26589,8 @@ if (activePage == "Conversation") {
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .weight(1f, fill = false),
-                                        label = { Text("Votre premier message") },
-                                        placeholder = { Text("Écrivez votre message ici...") },
+                                        label = { Text(translateAppText("Votre premier message", LocalAppLanguage.current)) },
+                                        placeholder = { Text(translateAppText("Écrivez votre message ici...", LocalAppLanguage.current)) },
                                         minLines = 4,
                                         maxLines = 8
                                     )
@@ -26568,16 +26662,16 @@ if (activePage == "Conversation") {
                                     onValueChange = { ajGroupName = it },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    label = { Text("Nom du groupe") },
-                                    placeholder = { Text("Écrit le nom de votre groupe") }
+                                    label = { Text(translateAppText("Nom du groupe", LocalAppLanguage.current)) },
+                                    placeholder = { Text(translateAppText("Écrit le nom de votre groupe", LocalAppLanguage.current)) }
                                 )
                                 OutlinedTextField(
                                     value = ajGroupSearchQuery,
                                     onValueChange = { ajGroupSearchQuery = it },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    label = { Text("Rechercher un membre") },
-                                    placeholder = { Text("Nom du contact") }
+                                    label = { Text(translateAppText("Rechercher un membre", LocalAppLanguage.current)) },
+                                    placeholder = { Text(translateAppText("Nom du contact", LocalAppLanguage.current)) }
                                 )
                                 Text(
                                     "Membres sélectionnés : ${ajGroupSelectedMembers.size}",
@@ -26688,7 +26782,7 @@ if (activePage == "Conversation") {
                                         containerColor = privateGreen
                                     )
                                 ) {
-                                    Text("Continuer  →", color = Color.White)
+                                    Text(translateAppText("Continuer  →", LocalAppLanguage.current), color = Color.White)
                                 }
 
                             } else if (ajScreen == "group_finalize") {
@@ -26736,7 +26830,7 @@ PrivateGroupFinalizeScreen(
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
                                     Text(
-                                        "Définissez ce que les membres peuvent faire.",
+                                        translateAppText("Définissez ce que les membres peuvent faire.", LocalAppLanguage.current),
                                         color = Color.Gray
                                     )
 
@@ -26745,9 +26839,9 @@ PrivateGroupFinalizeScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(Modifier.weight(1f)) {
-                                            Text("Modifier les paramètres")
+                                            Text(translateAppText("Modifier les paramètres", LocalAppLanguage.current))
                                             Text(
-                                                "Nom, photo, description et durée des messages",
+                                                translateAppText("Nom, photo, description et durée des messages", LocalAppLanguage.current),
                                                 color = Color.Gray,
                                                 fontSize = 12.sp
                                             )
@@ -26767,14 +26861,14 @@ PrivateGroupFinalizeScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(Modifier.weight(1f)) {
-                                            Text("Envoyer des messages")
+                                            Text(translateAppText("Envoyer des messages", LocalAppLanguage.current))
                                             Text(
-                                                "Autorisé pour les membres",
+                                                translateAppText("Autorisé pour les membres", LocalAppLanguage.current),
                                                 color = Color.Gray,
                                                 fontSize = 12.sp
                                             )
                                         }
-                                        Text("Activé", color = privateGreen)
+                                        Text(translateAppText("Activé", LocalAppLanguage.current), color = privateGreen)
                                     }
 
                                     Divider()
@@ -26784,9 +26878,9 @@ PrivateGroupFinalizeScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(Modifier.weight(1f)) {
-                                            Text("Ajouter des membres")
+                                            Text(translateAppText("Ajouter des membres", LocalAppLanguage.current))
                                             Text(
-                                                "Autoriser les membres à ajouter des personnes",
+                                                translateAppText("Autoriser les membres à ajouter des personnes", LocalAppLanguage.current),
                                                 color = Color.Gray,
                                                 fontSize = 12.sp
                                             )
@@ -26806,9 +26900,9 @@ PrivateGroupFinalizeScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(Modifier.weight(1f)) {
-                                            Text("Inviter des personnes externes")
+                                            Text(translateAppText("Inviter des personnes externes", LocalAppLanguage.current))
                                             Text(
-                                                "Fonction désactivée pour le moment",
+                                                translateAppText("Fonction désactivée pour le moment", LocalAppLanguage.current),
                                                 color = Color.Gray,
                                                 fontSize = 12.sp
                                             )
@@ -26827,9 +26921,9 @@ PrivateGroupFinalizeScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(Modifier.weight(1f)) {
-                                            Text("Approbation d'un administrateur")
+                                            Text(translateAppText("Approbation d'un administrateur", LocalAppLanguage.current))
                                             Text(
-                                                "Les demandes d'ajout doivent être approuvées",
+                                                translateAppText("Les demandes d'ajout doivent être approuvées", LocalAppLanguage.current),
                                                 color = Color.Gray,
                                                 fontSize = 12.sp
                                             )
@@ -26851,7 +26945,7 @@ PrivateGroupFinalizeScreen(
                                             containerColor = privateGreen
                                         )
                                     ) {
-                                        Text("Terminer", color = Color.White)
+                                        Text(translateAppText("Terminer", LocalAppLanguage.current), color = Color.White)
                                     }
                                 }
                             } else {
@@ -26866,7 +26960,7 @@ PrivateGroupFinalizeScreen(
                                         containerColor = privateGreen
                                     )
                                 ) {
-                                    Text("＋  Ajouter un contact", color = Color.White)
+                                    Text(translateAppText("＋  Ajouter un contact", LocalAppLanguage.current), color = Color.White)
                                 }
 
                                 Spacer(modifier = Modifier.height(8.dp))
@@ -26885,7 +26979,7 @@ PrivateGroupFinalizeScreen(
                                         containerColor = privateGreen
                                     )
                                 ) {
-                                    Text("＋  Créer un groupe", color = Color.White)
+                                    Text(translateAppText("＋  Créer un groupe", LocalAppLanguage.current), color = Color.White)
                                 }
 
                                 Spacer(modifier = Modifier.height(10.dp))
@@ -26894,8 +26988,8 @@ PrivateGroupFinalizeScreen(
                                     onValueChange = { ajSearchQuery = it },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    label = { Text("Rechercher un compte") },
-                                    placeholder = { Text("Nom ou numéro de téléphone") }
+                                    label = { Text(translateAppText("Rechercher un compte", LocalAppLanguage.current)) },
+                                    placeholder = { Text(translateAppText("Nom ou numéro de téléphone", LocalAppLanguage.current)) }
                                 )
 
                                 if (ajLoading) {
@@ -27038,12 +27132,12 @@ PrivateGroupFinalizeScreen(
                                             .padding(12.dp)
                                     ) {
                                         Text(
-                                            "✉️ INVITATIONS DE GROUPE",
+                                            translateAppText("✉️ INVITATIONS DE GROUPE", LocalAppLanguage.current),
                                             color = privateGreen,
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
-                                            "Rejoignez un groupe après avoir accepté son invitation.",
+                                            translateAppText("Rejoignez un groupe après avoir accepté son invitation.", LocalAppLanguage.current),
                                             color = Color.DarkGray,
                                             fontSize = 12.sp
                                         )
@@ -27144,7 +27238,7 @@ PrivateGroupFinalizeScreen(
                                                             containerColor = privateGreen
                                                         )
                                                     ) {
-                                                        Text("Accepter", color = Color.White)
+                                                        Text(translateAppText("Accepter", LocalAppLanguage.current), color = Color.White)
                                                     }
 
                                                     Button(
@@ -27193,7 +27287,7 @@ PrivateGroupFinalizeScreen(
                                                             containerColor = Color(0xFFB3261E)
                                                         )
                                                     ) {
-                                                        Text("Refuser", color = Color.White)
+                                                        Text(translateAppText("Refuser", LocalAppLanguage.current), color = Color.White)
                                                     }
                                                 }
                                             }
@@ -27244,13 +27338,13 @@ if (pendingAccessLoading) {
                                             .padding(12.dp)
                                     ) {
                                         Text(
-                                            "🛑 ALERTE ET DEMANDE D'ACCÈS",
+                                            translateAppText("🛑 ALERTE ET DEMANDE D'ACCÈS", LocalAppLanguage.current),
                                             color = Color(0xFFB3261E),
                                             fontWeight = FontWeight.Bold
                                         )
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
-                                            "TECHNONKJJEAN",
+                                            translateAppText("TECHNONKJJEAN", LocalAppLanguage.current),
                                             color = privateGreen,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -27338,7 +27432,7 @@ if (pendingAccessLoading) {
                                                             containerColor = privateGreen
                                                         )
                                                     ) {
-                                                        Text("Accepter", color = Color.White)
+                                                        Text(translateAppText("Accepter", LocalAppLanguage.current), color = Color.White)
                                                     }
 
                                                     Button(
@@ -27385,7 +27479,7 @@ if (pendingAccessLoading) {
                                                             containerColor = Color(0xFFB3261E)
                                                         )
                                                     ) {
-                                                        Text("Refuser", color = Color.White)
+                                                        Text(translateAppText("Refuser", LocalAppLanguage.current), color = Color.White)
                                                     }
                                                 }
                                             }
@@ -27403,7 +27497,7 @@ if (pendingAccessLoading) {
                                 !groupInvitationsLoading) {
                                 item {
                                     Text(
-                                        "Aucune discussion privée pour le moment.",
+                                        translateAppText("Aucune discussion privée pour le moment.", LocalAppLanguage.current),
                                         color = Color.Gray,
                                         modifier = Modifier.padding(vertical = 24.dp)
                                     )
@@ -27444,7 +27538,7 @@ if (pendingAccessLoading) {
                             Text(activeTab, fontWeight = FontWeight.Bold)
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                "Cette section sera configurée séparément, " +
+                                translateAppText("Cette section sera configurée séparément, ", LocalAppLanguage.current) +
                                     "conformément aux prochaines étapes."
                             )
                         }
@@ -27462,7 +27556,7 @@ if (pendingAccessLoading) {
                             containerColor = privateGreen
                         )
                     ) {
-                        Text("A/J", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(translateAppText("A/J", LocalAppLanguage.current), color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -27607,7 +27701,7 @@ private fun PrivateCallScreen(
                     contentScale = ContentScale.Crop
                 )
             } else {
-                Text("👤", fontSize = 48.sp)
+                Text(translateAppText("👤", LocalAppLanguage.current), fontSize = 48.sp)
             }
         }
 
@@ -27783,7 +27877,7 @@ private fun PrivateCallScreen(
             ),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("RACCROCHER")
+            Text(translateAppText("RACCROCHER", LocalAppLanguage.current))
         }
     }
 }
@@ -27832,11 +27926,11 @@ var admAudioPreviewPlaying by remember { mutableStateOf(false) }
                     privateAdmMessage = ""
                 }
             ) {
-                Text("← Retour", color = privateGreen)
+                Text(translateAppText("← Retour", LocalAppLanguage.current), color = privateGreen)
             }
 
             Text(
-                "ÉCRIT ICI POUR QUE ADM VOUS LIS ET ÉCOUTE",
+                translateAppText("ÉCRIT ICI POUR QUE ADM VOUS LIS ET ÉCOUTE", LocalAppLanguage.current),
                 color = privateGreen,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp
@@ -27851,7 +27945,7 @@ var admAudioPreviewPlaying by remember { mutableStateOf(false) }
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f, fill = false),
-                placeholder = { Text("Écrivez votre message à ADM…") },
+                placeholder = { Text(translateAppText("Écrivez votre message à ADM…", LocalAppLanguage.current)) },
                 minLines = 4,
                 maxLines = 8
             )
@@ -27863,7 +27957,7 @@ var admAudioPreviewPlaying by remember { mutableStateOf(false) }
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Message audio")
+                Text(translateAppText("Message audio", LocalAppLanguage.current))
             }
 
             Button(
@@ -27926,7 +28020,7 @@ var admAudioPreviewPlaying by remember { mutableStateOf(false) }
                 enabled = !privateAudioRecording && privateAudioFile?.exists() == true,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Lire votre Audio")
+                Text(translateAppText("Lire votre Audio", LocalAppLanguage.current))
             }
 
             if (privateAudioMessage.isNotBlank()) {
@@ -27963,7 +28057,7 @@ var admAudioPreviewPlaying by remember { mutableStateOf(false) }
                     },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Supprimer")
+                    Text(translateAppText("Supprimer", LocalAppLanguage.current))
                 }
 
                 Button(
@@ -28074,14 +28168,14 @@ var admAudioPreviewPlaying by remember { mutableStateOf(false) }
 
             Spacer(Modifier.height(12.dp))
             HorizontalDivider()
-            Text("Votre confiance est notre priorité 🙏", color = Color.DarkGray)
-            Text("Pour plus d'aide Contactsz nous ici", color = Color.DarkGray)
-            Text("TECHNONKJJEAN", color = privateGreen, fontWeight = FontWeight.Bold)
-            Text("NGWAKALA KUMABOLA JEAN", color = Color.DarkGray)
-            Text("WHATSAPP 0992049808", color = Color.DarkGray)
-            Text("TEL. 081462056.", color = Color.DarkGray)
-            Text("E-MAIL ngwakalajean01@gmail.com", color = Color.DarkGray)
-            Text("OUTLOOK ngwakalajean@outlook.com", color = Color.DarkGray)
+            Text(translateAppText("Votre confiance est notre priorité 🙏", LocalAppLanguage.current), color = Color.DarkGray)
+            Text(translateAppText("Pour plus d'aide Contactsz nous ici", LocalAppLanguage.current), color = Color.DarkGray)
+            Text(translateAppText("TECHNONKJJEAN", LocalAppLanguage.current), color = privateGreen, fontWeight = FontWeight.Bold)
+            Text(translateAppText("NGWAKALA KUMABOLA JEAN", LocalAppLanguage.current), color = Color.DarkGray)
+            Text(translateAppText("WHATSAPP 0992049808", LocalAppLanguage.current), color = Color.DarkGray)
+            Text(translateAppText("TEL. 081462056.", LocalAppLanguage.current), color = Color.DarkGray)
+            Text(translateAppText("E-MAIL ngwakalajean01@gmail.com", LocalAppLanguage.current), color = Color.DarkGray)
+            Text(translateAppText("OUTLOOK ngwakalajean@outlook.com", LocalAppLanguage.current), color = Color.DarkGray)
         }
 }
 
@@ -28287,7 +28381,7 @@ private fun PrivateConversationComposer(
                             privateAttachmentMime = ""
                         }
                     ) {
-                        Text("Annuler", color = Color.Red)
+                        Text(translateAppText("Annuler", LocalAppLanguage.current), color = Color.Red)
                     }
                 }
             }
@@ -28306,7 +28400,7 @@ private fun PrivateConversationComposer(
                         ),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
                     ) {
-                        Text("+", fontSize = 23.sp)
+                        Text(translateAppText("+", LocalAppLanguage.current), fontSize = 23.sp)
                     }
 
                     DropdownMenu(
@@ -28316,21 +28410,21 @@ private fun PrivateConversationComposer(
                         }
                     ) {
                         DropdownMenuItem(
-                            text = { Text("📄 DOCUMENTS") },
+                            text = { Text(translateAppText("📄 DOCUMENTS", LocalAppLanguage.current)) },
                             onClick = {
                                 privateAttachmentMenuExpanded = false
                                 onPickDocument()
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("🖼️ IMAGES") },
+                            text = { Text(translateAppText("🖼️ IMAGES", LocalAppLanguage.current)) },
                             onClick = {
                                 privateAttachmentMenuExpanded = false
                                 onPickImage()
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("🎥 VIDÉO") },
+                            text = { Text(translateAppText("🎥 VIDÉO", LocalAppLanguage.current)) },
                             onClick = {
                                 privateAttachmentMenuExpanded = false
                                 onPickVideo()
@@ -28434,7 +28528,7 @@ private fun PrivateConversationComposer(
                                 privateChatAudioMessage = ""
                             }
                         ) {
-                            Text("Annuler", color = Color.Red)
+                            Text(translateAppText("Annuler", LocalAppLanguage.current), color = Color.Red)
                         }
                     }
                 }
@@ -28446,7 +28540,7 @@ private fun PrivateConversationComposer(
                             messageDraft = ""
                         }
                     ) {
-                        Text("Annuler", color = Color.Red)
+                        Text(translateAppText("Annuler", LocalAppLanguage.current), color = Color.Red)
                     }
                 }
 
@@ -28676,7 +28770,7 @@ private fun PrivateConversationHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         TextButton(onClick = onBack) {
-            Text("←", color = privateGreen, fontSize = 22.sp)
+            Text(translateAppText("←", LocalAppLanguage.current), color = privateGreen, fontSize = 22.sp)
         }
 
         Box(
@@ -28694,7 +28788,7 @@ private fun PrivateConversationHeader(
                     contentScale = ContentScale.Crop
                 )
             } else {
-                Text("👤", fontSize = 27.sp)
+                Text(translateAppText("👤", LocalAppLanguage.current), fontSize = 27.sp)
             }
         }
 
@@ -28711,11 +28805,11 @@ private fun PrivateConversationHeader(
 
         if (conversationType == "direct" && calleeUserId.isNotBlank()) {
             TextButton(onClick = { onCall("audio") }) {
-                Text("📞", fontSize = 20.sp)
+                Text(translateAppText("📞", LocalAppLanguage.current), fontSize = 20.sp)
             }
 
             TextButton(onClick = { onCall("video") }) {
-                Text("🎥", fontSize = 20.sp)
+                Text(translateAppText("🎥", LocalAppLanguage.current), fontSize = 20.sp)
             }
         }
 
@@ -28724,7 +28818,7 @@ private fun PrivateConversationHeader(
                 TextButton(
                     onClick = { onGroupMenuExpandedChange(true) }
                 ) {
-                    Text("⋮", color = privateGreen, fontSize = 25.sp)
+                    Text(translateAppText("⋮", LocalAppLanguage.current), color = privateGreen, fontSize = 25.sp)
                 }
 
                 DropdownMenu(
@@ -28734,35 +28828,35 @@ private fun PrivateConversationHeader(
                     }
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Infos du groupe") },
+                        text = { Text(translateAppText("Infos du groupe", LocalAppLanguage.current)) },
                         onClick = {
                             onGroupMenuExpandedChange(false)
                             onGroupMenuAction("info")
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Recherche") },
+                        text = { Text(translateAppText("Recherche", LocalAppLanguage.current)) },
                         onClick = {
                             onGroupMenuExpandedChange(false)
                             onGroupMenuAction("search")
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Messages éphémères") },
+                        text = { Text(translateAppText("Messages éphémères", LocalAppLanguage.current)) },
                         onClick = {
                             onGroupMenuExpandedChange(false)
                             onGroupMenuAction("ephemeral")
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Effacer discussions") },
+                        text = { Text(translateAppText("Effacer discussions", LocalAppLanguage.current)) },
                         onClick = {
                             onGroupMenuExpandedChange(false)
                             onGroupMenuAction("clear")
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Quittez le groupe") },
+                        text = { Text(translateAppText("Quittez le groupe", LocalAppLanguage.current)) },
                         onClick = {
                             onGroupMenuExpandedChange(false)
                             onGroupMenuAction("leave")
@@ -28794,7 +28888,7 @@ private fun ClientMessageBlock(
             modifier = Modifier.padding(15.dp)
         ) {
             Text(
-                "CHERS UTILISATEURS, VEUILLEZ NOUS ÉCRIRE ET NOUS DIRE LES DIFFICULTÉS QUE VOUS RENCONTREZ ICI",
+                translateAppText("CHERS UTILISATEURS, VEUILLEZ NOUS ÉCRIRE ET NOUS DIRE LES DIFFICULTÉS QUE VOUS RENCONTREZ ICI", LocalAppLanguage.current),
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 color = Orange
@@ -28803,7 +28897,7 @@ private fun ClientMessageBlock(
             Spacer(Modifier.height(6.dp))
 
             Text(
-                "➡️ Écrivez votre message ci-dessous :",
+                translateAppText("➡️ Écrivez votre message ci-dessous :", LocalAppLanguage.current),
                 color = Blue,
                 fontWeight = FontWeight.Bold
             )
@@ -28816,7 +28910,7 @@ private fun ClientMessageBlock(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 110.dp),
-                label = { Text("Votre message") }
+                label = { Text(translateAppText("Votre message", LocalAppLanguage.current)) }
             )
 
             Spacer(Modifier.height(8.dp))
@@ -28978,14 +29072,14 @@ private fun ClientVoiceMessageBlock(
     ) {
         Column(Modifier.padding(15.dp)) {
             Text(
-                "🎙️ ENVOYER UN MESSAGE VOCAL",
+                translateAppText("🎙️ ENVOYER UN MESSAGE VOCAL", LocalAppLanguage.current),
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 color = Orange
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                "Enregistrez votre voix pour expliquer votre demande. " +
+                translateAppText("Enregistrez votre voix pour expliquer votre demande. ", LocalAppLanguage.current) +
                     "Durée maximale : 5 minutes.",
                 color = Dark
             )
@@ -29141,7 +29235,7 @@ private fun AccountPage(
             .padding(18.dp)
     ) {
         Text(
-            "Mon compte",
+            translateAppText("Mon compte", LocalAppLanguage.current),
             fontSize = 28.sp,
             fontWeight = FontWeight.ExtraBold,
             color = Blue
@@ -29174,7 +29268,7 @@ private fun AccountPage(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                "Se déconnecter",
+                translateAppText("Se déconnecter", LocalAppLanguage.current),
                 color = Red
             )
         }
@@ -29189,7 +29283,7 @@ private fun AccountPage(
                 onClick = onBack,
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Retour", color = Red)
+                Text(translateAppText("Retour", LocalAppLanguage.current), color = Red)
             }
 
             Button(
@@ -29199,7 +29293,7 @@ private fun AccountPage(
                     containerColor = Green
                 )
             ) {
-                Text("Suivant")
+                Text(translateAppText("Suivant", LocalAppLanguage.current))
             }
         }
     }
@@ -29350,7 +29444,7 @@ private fun EndPage(
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            "Félicitations !",
+            translateAppText("Félicitations !", LocalAppLanguage.current),
             fontSize = 30.sp,
             fontWeight = FontWeight.ExtraBold,
             color = Green,
@@ -29360,7 +29454,7 @@ private fun EndPage(
         Spacer(Modifier.height(20.dp))
 
         Text(
-            "Vous êtes arrivé à la fin de la page.",
+            translateAppText("Vous êtes arrivé à la fin de la page.", LocalAppLanguage.current),
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             color = Blue,
@@ -29370,7 +29464,7 @@ private fun EndPage(
         Spacer(Modifier.height(18.dp))
 
         Text(
-            "Pour trouver des contenus, veuillez retourner derrière.",
+            translateAppText("Pour trouver des contenus, veuillez retourner derrière.", LocalAppLanguage.current),
             fontSize = 17.sp,
             color = Dark,
             lineHeight = 25.sp,
@@ -29386,7 +29480,7 @@ private fun EndPage(
                 containerColor = Blue
             )
         ) {
-            Text("← Retour")
+            Text(translateAppText("← Retour", LocalAppLanguage.current))
         }
 
         Spacer(Modifier.height(8.dp))
@@ -29396,7 +29490,7 @@ private fun EndPage(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                "Se déconnecter",
+                translateAppText("Se déconnecter", LocalAppLanguage.current),
                 color = Red
             )
         }
@@ -29412,7 +29506,7 @@ private fun LocationConfirmationDialog(
         onDismissRequest = { },
         title = {
             Text(
-                text = "📍 Bien arrivé dans l’interface TECHNONKJJEAN",
+                text = translateAppText("📍 Bien arrivé dans l’interface TECHNONKJJEAN", LocalAppLanguage.current),
                 fontWeight = FontWeight.Bold
             )
         },
@@ -29430,15 +29524,15 @@ private fun LocationConfirmationDialog(
                 )
 
                 Text(
-                    "Pour plus d’informations ou d’assistance, contactez-nous :"
+                    translateAppText("Pour plus d’informations ou d’assistance, contactez-nous :", LocalAppLanguage.current)
                 )
 
-                Text("📧 Gmail : ngwakalajean01@gmail.com")
-                Text("💬 WhatsApp : 0992049808")
-                Text("📞 Téléphone : 0814620569")
+                Text(translateAppText("📧 Gmail : ngwakalajean01@gmail.com", LocalAppLanguage.current))
+                Text(translateAppText("💬 WhatsApp : 0992049808", LocalAppLanguage.current))
+                Text(translateAppText("📞 Téléphone : 0814620569", LocalAppLanguage.current))
 
                 Text(
-                    "Veuillez confirmer votre localisation pour continuer."
+                    translateAppText("Veuillez confirmer votre localisation pour continuer.", LocalAppLanguage.current)
                 )
 
                 if (message.isNotBlank()) {
@@ -29453,7 +29547,7 @@ private fun LocationConfirmationDialog(
             Button(
                 onClick = onConfirm
             ) {
-                Text("Confirmez votre localisation")
+                Text(translateAppText("Confirmez votre localisation", LocalAppLanguage.current))
             }
         }
     )
@@ -29469,7 +29563,7 @@ private fun BackgroundLocationOptionalDialog(
         onDismissRequest = { },
         title = {
             Text(
-                text = "📍 Suivi GPS permanent (facultatif)",
+                text = translateAppText("📍 Suivi GPS permanent (facultatif)", LocalAppLanguage.current),
                 fontWeight = FontWeight.Bold
             )
         },
@@ -29487,13 +29581,13 @@ private fun BackgroundLocationOptionalDialog(
                 )
 
                 Text(
-                    "Votre première position a été confirmée. Vous pouvez utiliser TECHNONKJJEAN sans activer le suivi permanent."
+                    translateAppText("Votre première position a été confirmée. Vous pouvez utiliser TECHNONKJJEAN sans activer le suivi permanent.", LocalAppLanguage.current)
                 )
                 Text(
-                    "Si vous souhaitez partager votre position lorsque l'application est fermée, choisissez « Continuer » et autorisez « Autoriser tout le temps » dans les paramètres Android."
+                    translateAppText("Si vous souhaitez partager votre position lorsque l'application est fermée, choisissez « Continuer » et autorisez « Autoriser tout le temps » dans les paramètres Android.", LocalAppLanguage.current)
                 )
                 Text(
-                    "Vous pouvez choisir « Ignorer ». Votre première position sera conservée et les autres fonctionnalités resteront accessibles."
+                    translateAppText("Vous pouvez choisir « Ignorer ». Votre première position sera conservée et les autres fonctionnalités resteront accessibles.", LocalAppLanguage.current)
                 )
                 if (message.isNotBlank()) {
                     Text(
@@ -29505,12 +29599,12 @@ private fun BackgroundLocationOptionalDialog(
         },
         confirmButton = {
             Button(onClick = onContinue) {
-                Text("Continuer")
+                Text(translateAppText("Continuer", LocalAppLanguage.current))
             }
         },
         dismissButton = {
             androidx.compose.material3.TextButton(onClick = onIgnore) {
-                Text("Ignorer")
+                Text(translateAppText("Ignorer", LocalAppLanguage.current))
             }
         }
     )
@@ -29671,7 +29765,7 @@ private fun SettingsPage(
 
         if (currentPage == "menu") {
             Text(
-                "Choisissez la page que vous souhaitez ouvrir.",
+                translateAppText("Choisissez la page que vous souhaitez ouvrir.", LocalAppLanguage.current),
                 color = Dark,
                 textAlign = TextAlign.Center
             )
@@ -29717,7 +29811,7 @@ private fun SettingsPage(
                     contentScale = ContentScale.Crop
                 )
             } else {
-                Text("👤", fontSize = 64.sp)
+                Text(translateAppText("👤", LocalAppLanguage.current), fontSize = 64.sp)
             }
 
             Row(
@@ -29727,11 +29821,11 @@ private fun SettingsPage(
                 OutlinedButton(
                     onClick = { profileGalleryLauncher.launch("image/*") },
                     modifier = Modifier.weight(1f)
-                ) { Text("Galerie") }
+                ) { Text(translateAppText("Galerie", LocalAppLanguage.current)) }
                 OutlinedButton(
                     onClick = { profileCameraLauncher.launch(null) },
                     modifier = Modifier.weight(1f)
-                ) { Text("Appareil photo") }
+                ) { Text(translateAppText("Appareil photo", LocalAppLanguage.current)) }
             }
 
             if (editedProfilePhoto != null) {
@@ -29830,14 +29924,14 @@ private fun SettingsPage(
 
             Spacer(Modifier.height(12.dp))
             Text(
-                "Informations personnelles",
+                translateAppText("Informations personnelles", LocalAppLanguage.current),
                 fontWeight = FontWeight.Bold,
                 color = Blue
             )
             OutlinedTextField(
                 value = editedFullName,
                 onValueChange = { editedFullName = it },
-                label = { Text("Nom complet") },
+                label = { Text(translateAppText("Nom complet", LocalAppLanguage.current)) },
                 singleLine = true,
                 enabled = !sending,
                 modifier = Modifier.fillMaxWidth()
@@ -29846,7 +29940,7 @@ private fun SettingsPage(
             OutlinedTextField(
                 value = editedPhone,
                 onValueChange = { editedPhone = it.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' } },
-                label = { Text("Numéro de téléphone") },
+                label = { Text(translateAppText("Numéro de téléphone", LocalAppLanguage.current)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 singleLine = true,
                 enabled = !sending,
@@ -29915,7 +30009,7 @@ private fun SettingsPage(
             }
             Spacer(Modifier.height(20.dp))
             Text(
-                "Modifier le mot de passe",
+                translateAppText("Modifier le mot de passe", LocalAppLanguage.current),
                 fontWeight = FontWeight.Bold,
                 color = Blue
             )
@@ -29923,7 +30017,7 @@ private fun SettingsPage(
             OutlinedTextField(
                 value = currentPassword,
                 onValueChange = { currentPassword = it },
-                label = { Text("Mot de passe actuel") },
+                label = { Text(translateAppText("Mot de passe actuel", LocalAppLanguage.current)) },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 modifier = Modifier.fillMaxWidth()
@@ -29931,7 +30025,7 @@ private fun SettingsPage(
             OutlinedTextField(
                 value = newPassword,
                 onValueChange = { newPassword = it },
-                label = { Text("Nouveau mot de passe (6 à 8 chiffres)") },
+                label = { Text(translateAppText("Nouveau mot de passe (6 à 8 chiffres)", LocalAppLanguage.current)) },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 modifier = Modifier.fillMaxWidth()
@@ -29939,7 +30033,7 @@ private fun SettingsPage(
             OutlinedTextField(
                 value = confirmPassword,
                 onValueChange = { confirmPassword = it },
-                label = { Text("Confirmer le nouveau mot de passe") },
+                label = { Text(translateAppText("Confirmer le nouveau mot de passe", LocalAppLanguage.current)) },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 modifier = Modifier.fillMaxWidth()
@@ -30005,8 +30099,8 @@ private fun SettingsPage(
         }
 
         if (currentPage == "contacts") {
-            Text("ADMINISTRATEUR", color = Blue, fontWeight = FontWeight.Bold)
-            Text("NGWAKALA JEAN", color = Dark)
+            Text(translateAppText("ADMINISTRATEUR", LocalAppLanguage.current), color = Blue, fontWeight = FontWeight.Bold)
+            Text(translateAppText("NGWAKALA JEAN", LocalAppLanguage.current), color = Dark)
             Spacer(Modifier.height(12.dp))
             TextButton(onClick = {
                 try {
@@ -30016,7 +30110,7 @@ private fun SettingsPage(
                 } catch (_: Exception) {
                     message = "Impossible d’ouvrir l’application Téléphone."
                 }
-            }) { Text("Téléphone : 0814620569") }
+            }) { Text(translateAppText("Téléphone : 0814620569", LocalAppLanguage.current)) }
 
             TextButton(onClick = {
                 try {
@@ -30026,7 +30120,7 @@ private fun SettingsPage(
                 } catch (_: Exception) {
                     message = "Impossible d’ouvrir WhatsApp."
                 }
-            }) { Text("WhatsApp : 099204980") }
+            }) { Text(translateAppText("WhatsApp : 099204980", LocalAppLanguage.current)) }
 
             TextButton(onClick = {
                 try {
@@ -30036,7 +30130,7 @@ private fun SettingsPage(
                 } catch (_: Exception) {
                     message = "Impossible d’ouvrir l’application e-mail."
                 }
-            }) { Text("E-mail : ngwakalajean01@gmail.com") }
+            }) { Text(translateAppText("E-mail : ngwakalajean01@gmail.com", LocalAppLanguage.current)) }
 
             if (message.isNotBlank()) Text(message, color = Red)
         }
@@ -30054,7 +30148,7 @@ private fun SettingsPage(
             OutlinedTextField(
                 value = subject,
                 onValueChange = { subject = it },
-                label = { Text("Sujet") },
+                label = { Text(translateAppText("Sujet", LocalAppLanguage.current)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -30063,7 +30157,7 @@ private fun SettingsPage(
                 OutlinedTextField(
                     value = reportType,
                     onValueChange = { reportType = it },
-                    label = { Text("Type de problème") },
+                    label = { Text(translateAppText("Type de problème", LocalAppLanguage.current)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -30079,12 +30173,12 @@ private fun SettingsPage(
 
             Spacer(Modifier.height(12.dp))
             Text(
-                "Photo facultative",
+                translateAppText("Photo facultative", LocalAppLanguage.current),
                 color = Blue,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                "Vous pouvez joindre une photo pour illustrer votre demande.",
+                translateAppText("Vous pouvez joindre une photo pour illustrer votre demande.", LocalAppLanguage.current),
                 color = Dark
             )
 
@@ -30097,14 +30191,14 @@ private fun SettingsPage(
                     enabled = !sending,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Galerie")
+                    Text(translateAppText("Galerie", LocalAppLanguage.current))
                 }
                 OutlinedButton(
                     onClick = { feedbackCameraLauncher.launch(null) },
                     enabled = !sending,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Appareil photo")
+                    Text(translateAppText("Appareil photo", LocalAppLanguage.current))
                 }
             }
 
@@ -30125,7 +30219,7 @@ private fun SettingsPage(
                     },
                     enabled = !sending
                 ) {
-                    Text("Supprimer la photo")
+                    Text(translateAppText("Supprimer la photo", LocalAppLanguage.current))
                 }
             }
 
@@ -30261,13 +30355,13 @@ Jean Ngwakala — Administrateur""",
                 } catch (_: Exception) {
                     message = "Impossible d’ouvrir l’application e-mail."
                 }
-            }) { Text("Écrire à l’administrateur") }
+            }) { Text(translateAppText("Écrire à l’administrateur", LocalAppLanguage.current)) }
         }
 
 
         if (currentPage == "language") {
-            Text("Langue de l’application", fontWeight = FontWeight.Bold, color = Blue)
-            Text("Choisissez la langue souhaitée. La préférence est conservée sur cet appareil ; la traduction des textes de l’application sera étendue progressivement.")
+            Text(translateAppText("Langue de l’application", LocalAppLanguage.current), fontWeight = FontWeight.Bold, color = Blue)
+            Text(translateAppText("Choisissez la langue souhaitée. La préférence est conservée sur cet appareil ; la traduction des textes de l’application sera étendue progressivement.", LocalAppLanguage.current))
             val languageOptions = listOf(
                 "Français", "Lingala", "Kikongo", "Kiswahili", "Tshiluba",
                 "English", "Português", "Español", "العربية", "中文", "Deutsch", "Italiano",
@@ -30296,8 +30390,8 @@ Jean Ngwakala — Administrateur""",
         }
 
         if (currentPage == "display") {
-            Text("Réglage de l’affichage", fontWeight = FontWeight.Bold, color = Blue)
-            Text("Taille du texte : " + (displayTextScale * 100).toInt() + " %")
+            Text(translateAppText("Réglage de l’affichage", LocalAppLanguage.current), fontWeight = FontWeight.Bold, color = Blue)
+            Text(translateAppText("Taille du texte : ", LocalAppLanguage.current) + (displayTextScale * 100).toInt() + " %")
             Slider(
                 value = displayTextScale,
                 onValueChange = {
@@ -30306,8 +30400,8 @@ Jean Ngwakala — Administrateur""",
                 },
                 valueRange = 0.85f..1.30f
             )
-            Text("La taille du texte est appliquée immédiatement à cet écran et enregistrée pour les prochaines ouvertures.")
-            Text("Style de police", fontWeight = FontWeight.Bold, color = Blue)
+            Text(translateAppText("La taille du texte est appliquée immédiatement à cet écran et enregistrée pour les prochaines ouvertures.", LocalAppLanguage.current))
+            Text(translateAppText("Style de police", LocalAppLanguage.current), fontWeight = FontWeight.Bold, color = Blue)
             listOf("Sans Serif", "Serif", "Monospace", "Cursive").forEach { fontStyle ->
                 OutlinedButton(
                     onClick = {
@@ -30320,43 +30414,43 @@ Jean Ngwakala — Administrateur""",
         }
 
         if (currentPage == "accessibility") {
-            Text("Accessibilité", fontWeight = FontWeight.Bold, color = Blue)
+            Text(translateAppText("Accessibilité", LocalAppLanguage.current), fontWeight = FontWeight.Bold, color = Blue)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Textes plus grands", modifier = Modifier.weight(1f))
+                Text(translateAppText("Textes plus grands", LocalAppLanguage.current), modifier = Modifier.weight(1f))
                 Switch(checked = largeTextEnabled, onCheckedChange = {
                     largeTextEnabled = it
                     prefs.edit().putBoolean("large_text_enabled", it).apply()
                 })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Contraste renforcé", modifier = Modifier.weight(1f))
+                Text(translateAppText("Contraste renforcé", LocalAppLanguage.current), modifier = Modifier.weight(1f))
                 Switch(checked = highContrastEnabled, onCheckedChange = {
                     highContrastEnabled = it
                     prefs.edit().putBoolean("high_contrast_enabled", it).apply()
                 })
             }
-            Text("Le texte agrandi et le contraste renforcé sont appliqués immédiatement à cet écran. Les préférences sont conservées sur cet appareil.")
+            Text(translateAppText("Le texte agrandi et le contraste renforcé sont appliqués immédiatement à cet écran. Les préférences sont conservées sur cet appareil.", LocalAppLanguage.current))
         }
 
         if (currentPage == "notifications") {
-            Text("Notifications en arrière-plan", fontWeight = FontWeight.Bold, color = Blue)
-            Text("Gérez les messages reçus lorsque TECHNONKJJEAN est en arrière-plan ou fermé.")
+            Text(translateAppText("Notifications en arrière-plan", LocalAppLanguage.current), fontWeight = FontWeight.Bold, color = Blue)
+            Text(translateAppText("Gérez les messages reçus lorsque TECHNONKJJEAN est en arrière-plan ou fermé.", LocalAppLanguage.current))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Nouveaux services et mises à jour", modifier = Modifier.weight(1f))
+                Text(translateAppText("Nouveaux services et mises à jour", LocalAppLanguage.current), modifier = Modifier.weight(1f))
                 Switch(checked = notifyServices, onCheckedChange = {
                     notifyServices = it
                     prefs.edit().putBoolean("notify_services", it).apply()
                 })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Demandes et validations par ADM", modifier = Modifier.weight(1f))
+                Text(translateAppText("Demandes et validations par ADM", LocalAppLanguage.current), modifier = Modifier.weight(1f))
                 Switch(checked = notifyServiceStatus, onCheckedChange = {
                     notifyServiceStatus = it
                     prefs.edit().putBoolean("notify_service_status", it).apply()
                 })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Mises à jour de la Bible", modifier = Modifier.weight(1f))
+                Text(translateAppText("Mises à jour de la Bible", LocalAppLanguage.current), modifier = Modifier.weight(1f))
                 Switch(checked = notifyBible, onCheckedChange = {
                     notifyBible = it
                     prefs.edit().putBoolean("notify_bible", it).apply()
@@ -30374,13 +30468,13 @@ Jean Ngwakala — Administrateur""",
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Autoriser les notifications Android") }
+            ) { Text(translateAppText("Autoriser les notifications Android", LocalAppLanguage.current)) }
             if (message.isNotBlank()) Text(message, color = Blue)
         }
 
         if (currentPage == "privacy") {
-            Text("Confidentialité et sécurité", fontWeight = FontWeight.Bold, color = Blue)
-            Text("Protégez votre compte et vérifiez les autorisations accordées à TECHNONKJJEAN.")
+            Text(translateAppText("Confidentialité et sécurité", LocalAppLanguage.current), fontWeight = FontWeight.Bold, color = Blue)
+            Text(translateAppText("Protégez votre compte et vérifiez les autorisations accordées à TECHNONKJJEAN.", LocalAppLanguage.current))
             OutlinedButton(
                 onClick = {
                     runCatching {
@@ -30392,25 +30486,25 @@ Jean Ngwakala — Administrateur""",
                     }.onFailure { message = "Impossible d’ouvrir les paramètres Android." }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Gérer les autorisations Android") }
+            ) { Text(translateAppText("Gérer les autorisations Android", LocalAppLanguage.current)) }
             TextButton(onClick = {
                 runCatching {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://ngwakalajean01-cell.github.io/technonkjjean/privacy.html")))
                 }.onFailure { message = "Impossible d’ouvrir la politique de confidentialité." }
-            }) { Text("Consulter la politique de confidentialité") }
+            }) { Text(translateAppText("Consulter la politique de confidentialité", LocalAppLanguage.current)) }
             if (message.isNotBlank()) Text(message, color = Blue)
         }
 
         if (currentPage == "navigation") {
-            Text("Préférences de navigation", fontWeight = FontWeight.Bold, color = Blue)
+            Text(translateAppText("Préférences de navigation", LocalAppLanguage.current), fontWeight = FontWeight.Bold, color = Blue)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Mémoriser la dernière rubrique choisie", modifier = Modifier.weight(1f))
+                Text(translateAppText("Mémoriser la dernière rubrique choisie", LocalAppLanguage.current), modifier = Modifier.weight(1f))
                 Switch(checked = rememberLastMenu, onCheckedChange = {
                     rememberLastMenu = it
                     prefs.edit().putBoolean("remember_last_menu", it).apply()
                 })
             }
-            Text("Votre préférence sera conservée sur cet appareil.")
+            Text(translateAppText("Votre préférence sera conservée sur cet appareil.", LocalAppLanguage.current))
         }
 
         Spacer(Modifier.height(20.dp))
@@ -30422,14 +30516,14 @@ Jean Ngwakala — Administrateur""",
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Retour aux paramètres")
+                Text(translateAppText("Retour aux paramètres", LocalAppLanguage.current))
             }
         } else {
             OutlinedButton(
                 onClick = onBack,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Retour à l’application")
+                Text(translateAppText("Retour à l’application", LocalAppLanguage.current))
             }
         }
     }
