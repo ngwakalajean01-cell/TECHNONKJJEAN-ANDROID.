@@ -2,9 +2,7 @@ package com.technonkjjean.app
 
 private val LocalAppLanguage = compositionLocalOf { "Français" }
 
-private fun translateAppText(source: String, language: String): String {
-    if (language == "Français") return source
-    val translations = mapOf(
+private val APP_TEXT_TRANSLATIONS = mapOf(
         "Langue de l’application" to mapOf(
             "English" to "App language", "Lingala" to "Lokota ya application",
             "Kikongo" to "Ndinga ya application", "Kiswahili" to "Lugha ya programu",
@@ -88,6 +86,10 @@ private fun translateAppText(source: String, language: String): String {
             "Tshiluba" to "Sungula ndinga udi musue. Disungula diebe didi dibikidibua pa tshishima etshi; mibalulo ikadi kubakibua buonso buonso."
         )
     )
+
+private fun translateAppText(source: String, language: String): String {
+    if (language == "Français") return source
+
     return translations[source]?.get(language) ?: source
 }
 
