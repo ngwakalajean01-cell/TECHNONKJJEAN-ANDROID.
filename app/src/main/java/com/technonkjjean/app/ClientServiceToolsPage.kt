@@ -102,10 +102,19 @@ internal fun ClientServiceToolsPage(
 
     fun runAi(task: String, extra: JSONObject = JSONObject()) {
         if (input.isBlank()) { error = "Saisissez d'abord un texte ou un exercice."; return }
+        val dictionaryKey = "dictionary_cache_" + input.trim().lowercase(Locale.ROOT)
+        if (task == "dictionary_lookup") {
+            val cached = prefs.getString(dictionaryKey, null)
+            if (!cached.isNullOrBlank()) { result = cached; error = "Résultat du cache local (consultable hors connexion)."; return }
+        }
         scope.launch {
             busy = true; error = ""; result = ""
-            try { result = callTool(task, extra.put("text", input.trim())).optString("answer") }
-            catch (e: Exception) { error = e.message ?: "Traitement impossible." }
+            try {
+                result = callTool(task, extra.put("text", input.trim())).optString("answer")
+                if (task == "dictionary_lookup" && result.isNotBlank()) {
+                    prefs.edit().putString(dictionaryKey, result).apply()
+                }
+            } catch (e: Exception) { error = e.message ?: "Traitement impossible." }
             finally { busy = false }
         }
     }
@@ -344,7 +353,16 @@ internal fun ClientServiceToolsPage(
                         qrBitmap = bitmap; error = ""
                     }.onFailure { error = "Génération impossible." }
                 }, modifier = Modifier.fillMaxWidth()) { Text("GÉNÉRER LE QR CODE") }
-                qrBitmap?.let { Image(it.asImageBitmap(), "QR code généré", Modifier.fillMaxWidth().height(230.dp)) }
+                qrBitmap?.let { bitmap ->
+                    Image(bitmap.asImageBitmap(), "QR code généré", Modifier.fillMaxWidth().height(230.dp))
+                    OutlinedButton(onClick = {
+                        runCatching {
+                            val file = File(context.filesDir, "QR_${System.currentTimeMillis()}.png")
+                            file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                            result = "QR code enregistré dans les fichiers de l'application : ${file.name}"
+                        }.onFailure { error = "Enregistrement du QR impossible." }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("ENREGISTRER LE QR CODE") }
+                }
                 Button(onClick = { scanLauncher.launch(ScanOptions().setPrompt("Scanner un QR code").setBeepEnabled(false).setOrientationLocked(false)) }, modifier = Modifier.fillMaxWidth()) { Text("SCANNER UN QR CODE") }
                 if (scanned.isNotBlank()) Text("Résultat : $scanned")
             }
