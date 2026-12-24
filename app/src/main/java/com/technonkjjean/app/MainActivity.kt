@@ -1368,6 +1368,36 @@ var selectedGuideFolder by remember { mutableStateOf("") }
     var selectedGuideTitle by remember { mutableStateOf("") }
     var selectedDigitalModule by remember { mutableStateOf("") }
 
+    // Retour système Android : navigation de secours pour tous les écrans racine.
+    // Les BackHandler des écrans enfants gardent la priorité pour leurs sous-écrans.
+    BackHandler(
+        enabled = page != 1 && (page != 4 || locationDialogOpen || backgroundDialogOpen ||
+            settingsOpen || tousLesServicesOpen || bibleOpen || digitalToolsOpen ||
+            practicalToolsOpen || assistantOpen || lettersOpen || trouvezIciToutOpen ||
+            voirPublicationsOpen)
+    ) {
+        when {
+            page == 6 -> page = 5
+            page == 5 -> page = 4
+            page == 4 && locationDialogOpen -> Unit // Confirmation obligatoire : ne pas la fermer.
+            page == 4 && backgroundDialogOpen -> {
+                backgroundDialogOpen = false
+                locationPermissionMessage = ""
+            }
+            page == 4 && settingsOpen -> settingsOpen = false
+            page == 4 && tousLesServicesOpen -> tousLesServicesOpen = false
+            page == 4 && bibleOpen -> bibleOpen = false
+            page == 4 && digitalToolsOpen -> digitalToolsOpen = false
+            page == 4 && practicalToolsOpen -> practicalToolsOpen = false
+            page == 4 && assistantOpen -> assistantOpen = false
+            page == 4 && lettersOpen -> lettersOpen = false
+            page == 4 && trouvezIciToutOpen -> trouvezIciToutOpen = false
+            page == 4 && voirPublicationsOpen -> voirPublicationsOpen = false
+            page == 3 -> page = 1
+            page == 2 -> page = 1
+        }
+    }
+
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
@@ -29669,6 +29699,14 @@ private fun SettingsPage(
     onBack: () -> Unit
 ) {
     var currentPage by remember { mutableStateOf("menu") }
+    BackHandler(enabled = currentPage != "menu" || true) {
+        if (currentPage != "menu") {
+            currentPage = "menu"
+            message = ""
+        } else {
+            onBack()
+        }
+    }
     var subject by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var reportType by remember { mutableStateOf("Problème technique") }
