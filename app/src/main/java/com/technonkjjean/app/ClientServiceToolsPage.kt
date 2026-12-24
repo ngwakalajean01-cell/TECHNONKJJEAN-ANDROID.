@@ -503,20 +503,9 @@ internal fun ClientServiceToolsPage(
                                                     .put("category", selectedExamDomain)
                                                     .put("responses", responses)
                                             )
-                                            val rows = graded.optJSONArray("results") ?: JSONArray()
-                                            val report = StringBuilder(
-                                                "RÉSULTAT : ${graded.optInt("score")} / ${graded.optInt("total")}\n\n"
-                                            )
-                                            for (i in 0 until rows.length()) {
-                                                val row = rows.optJSONObject(i) ?: continue
-                                                report.append(if (row.optBoolean("correct")) "✓ " else "✗ ")
-                                                    .append(row.optString("prompt"))
-                                                    .append("\nVotre réponse : ").append(row.optString("userAnswer"))
-                                                    .append("\nRéponse correcte : ").append(row.optString("expectedAnswer"))
-                                                    .append("\nExplication : ").append(row.optString("explanation"))
-                                                    .append("\n\n")
-                                            }
-                                            examFinalResult = report.toString()
+                                            examFinalResult =
+                                                "RÉSULTAT : ${graded.optInt("score")} / ${graded.optInt("total")}\n\n" +
+                                                "Votre évaluation a été enregistrée. Les réponses correctes et les explications détaillées ont été présentées question par question."
                                             examStage = "results"
                                         } catch (e: Exception) {
                                             error = e.message ?: "Impossible d'enregistrer le résultat."
