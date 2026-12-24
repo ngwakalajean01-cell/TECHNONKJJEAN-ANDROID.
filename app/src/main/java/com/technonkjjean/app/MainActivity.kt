@@ -21074,6 +21074,7 @@ private suspend fun loadLatestPublishedContentId(): Long {
 
         parameter("select", "id")
         parameter("is_published", "eq.true")
+        parameter("content_type", "neq.exam_question")
         parameter("order", "id.desc")
         parameter("limit", "1")
     }
@@ -21087,83 +21088,72 @@ private suspend fun loadLatestPublishedContentId(): Long {
 }
 
 private suspend fun loadPublishedContent(): List<ContentItem> {
+    // Les questions d'examen sont chargées séparément dans TOUS LES SERVICES.
+    // Les exclure ici évite qu'elles saturent la limite PostgREST et masquent
+    // les cours, applications, annonces et outils déjà publiés.
+    val result = mutableListOf<ContentItem>()
+    val pageSize = 500
+    var offset = 0
 
-    val response = httpClient.get(
-        "${BuildConfig.SUPABASE_URL}/rest/v1/content"
-    ) {
-        headers {
-            append("apikey", BuildConfig.SUPABASE_KEY)
-            append(
-                "Authorization",
-                "Bearer ${BuildConfig.SUPABASE_KEY}"
+    while (true) {
+        val response = httpClient.get(
+            "${BuildConfig.SUPABASE_URL}/rest/v1/content"
+        ) {
+            headers {
+                append("apikey", BuildConfig.SUPABASE_KEY)
+                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
+            }
+
+            parameter(
+                "select",
+                "id,title,description,content_type,file_url,price,currency,is_published"
+            )
+            parameter("is_published", "eq.true")
+            parameter("content_type", "neq.exam_question")
+            parameter("order", "id.desc")
+            parameter("limit", pageSize.toString())
+            parameter("offset", offset.toString())
+        }
+
+        if (!response.status.isSuccess()) {
+            throw IllegalStateException(
+                "Synchronisation impossible : HTTP ${response.status.value}"
             )
         }
 
-        parameter(
-            "select",
-            "id,title,description,content_type,file_url,price,currency,is_published"
-        )
+        val text = response.body<String>()
+        if (text.isBlank()) {
+            throw IllegalStateException("Réponse serveur vide pendant la synchronisation")
+        }
 
-        parameter(
-            "is_published",
-            "eq.true"
-        )
-
-        parameter(
-            "order",
-            "id.desc"
-        )
-    }
-
-    if (!response.status.isSuccess()) {
-        throw IllegalStateException(
-            "Synchronisation impossible : HTTP ${response.status.value}"
-        )
-    }
-
-    val text = response.body<String>()
-
-    if (text.isBlank()) {
-        throw IllegalStateException(
-            "Réponse serveur vide"
-        )
-    }
-
-    val array =
-        try {
+        val array = try {
             JSONArray(text)
         } catch (e: Exception) {
-            throw IllegalStateException(
-                "Réponse serveur invalide",
-                e
+            throw IllegalStateException("Réponse serveur invalide", e)
+        }
+
+        for (i in 0 until array.length()) {
+            val obj = array.getJSONObject(i)
+            result.add(
+                ContentItem(
+                    id = obj.optLong("id"),
+                    title = obj.optString("title"),
+                    description = obj.optString("description"),
+                    contentType = obj.optString("content_type"),
+                    fileUrl = obj.optString("file_url"),
+                    price = obj.optString("price"),
+                    currency = obj.optString("currency").ifBlank { "CDF" }
+                )
             )
         }
 
-    val result =
-        mutableListOf<ContentItem>()
-
-    for (i in 0 until array.length()) {
-
-        val obj =
-            array.getJSONObject(i)
-
-        result.add(
-            ContentItem(
-                id = obj.optLong("id"),
-                title = obj.optString("title"),
-                description = obj.optString("description"),
-                contentType = obj.optString("content_type"),
-                fileUrl = obj.optString("file_url"),
-                price = obj.optString("price"),
-                currency = obj.optString("currency")
-                    .ifBlank { "CDF" }
-            )
-        )
+        if (array.length() < pageSize) break
+        offset += array.length()
     }
 
-    return result
+    // Protection contre d'éventuels doublons entre deux pages.
+    return result.distinctBy { it.id }
 }
-
 
 
 @Composable
