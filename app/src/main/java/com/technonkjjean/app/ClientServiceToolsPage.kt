@@ -286,6 +286,25 @@ internal fun ClientServiceToolsPage(
                     scope.launch {
                         busy = true
                         try {
+                            val history = callTool("exam_history")
+                            val attempts = history.optJSONArray("attempts") ?: JSONArray()
+                            val report = StringBuilder("HISTORIQUE DES ÉVALUATIONS\\n\\n")
+                            for (i in 0 until attempts.length()) {
+                                val attempt = attempts.optJSONObject(i) ?: continue
+                                report.append(attempt.optString("discipline")).append(" — ")
+                                    .append(attempt.optInt("score")).append("/")
+                                    .append(attempt.optInt("total")).append(" (")
+                                    .append(attempt.optInt("score_percent")).append("%)\\n")
+                            }
+                            result = if (attempts.length() == 0) "Aucune évaluation enregistrée." else report.toString()
+                        } catch (e: Exception) { error = e.message ?: "Historique indisponible." }
+                        finally { busy = false }
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("MON HISTORIQUE") }
+                OutlinedButton(enabled = !busy, onClick = {
+                    scope.launch {
+                        busy = true
+                        try {
                             val response = callTool("exam_list", JSONObject().put("category", examCategory).put("offset", examOffset).put("limit", 30))
                             val array = response.optJSONArray("questions") ?: JSONArray()
                             val next = (0 until array.length()).mapNotNull { i ->
