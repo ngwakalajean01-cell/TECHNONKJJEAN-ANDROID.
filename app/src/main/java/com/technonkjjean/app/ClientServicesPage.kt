@@ -72,6 +72,7 @@ private data class ServiceMenuGroup(
     val serviceNumbers: Set<Int>
 )
 
+// Les services TECHNONKJJEAN publiés portent les numéros 20 à 31 et sont rattachés ci-dessous à leurs catégories.
 private val serviceMenuGroups = listOf(
     ServiceMenuGroup("🎓", "Apprentissage et accompagnement des élèves", "Soutien scolaire et accompagnement pédagogique.", listOf("Soutien scolaire", "Accompagnement pédagogique", "Exercices et révisions", "Préparation aux examens", "Orientation scolaire"), setOf(16, 21, 22, 25, 26)),
     ServiceMenuGroup("🏫", "Écoles, universités et vie étudiante", "Informations sur les établissements et la vie étudiante.", listOf("Informations sur les établissements", "Orientation universitaire", "Inscriptions et démarches", "Informations sur les formations", "Vie étudiante"), setOf(14)),
