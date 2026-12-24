@@ -71,6 +71,22 @@ private data class ServiceRequestSummary(
 
 private val serviceDisplayOrder = listOf(20, 25, 26, 27, 28, 29, 30, 31, 21, 22, 23, 24)
 
+private fun serviceDisplayTitle(serviceNumber: Int, fallback: String): String = when (serviceNumber) {
+    20 -> "Dictionnaire français"
+    25 -> "Questionnaires et examens"
+    26 -> "Résumé de cours"
+    27 -> "Initiation à l'informatique et au numérique"
+    28 -> "Correcteur de français"
+    29 -> "Gestion de stock et ventes"
+    30 -> "Lecteur et générateur de QR codes"
+    31 -> "Enregistreur vocal et convertisseur audio"
+    21 -> "Assistant mathématique"
+    22 -> "Assistant scolaire"
+    23 -> "Traducteur multilingue"
+    24 -> "Transcription audio et texte"
+    else -> fallback
+}
+
 
 @Composable
 internal fun TousLesServicesPage(
@@ -128,7 +144,7 @@ internal fun TousLesServicesPage(
     selectedTool?.let { tool ->
         ClientServiceToolsPage(
             serviceNumber = tool.number,
-            serviceTitle = tool.title,
+            serviceTitle = serviceDisplayTitle(tool.number, tool.title),
             prefs = prefs,
             onBack = { selectedTool = null }
         )
@@ -213,7 +229,7 @@ internal fun TousLesServicesPage(
                         ) {
                             Column(Modifier.padding(14.dp)) {
                                 Text(
-                                    "${serviceDisplayOrder.indexOf(service.number) + 1}. ${service.title}",
+                                    "${serviceDisplayOrder.indexOf(service.number) + 1}. ${serviceDisplayTitle(service.number, service.title)}",
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(service.description, style = MaterialTheme.typography.bodySmall)
@@ -236,7 +252,7 @@ internal fun TousLesServicesPage(
                             requests.forEach { request ->
                                 Card(modifier = Modifier.fillMaxWidth().padding(top = 7.dp)) {
                                     Column(Modifier.padding(12.dp)) {
-                                        Text(request.serviceTitle, fontWeight = FontWeight.Bold)
+                                        Text(serviceDisplayTitle(request.serviceNumber, request.serviceTitle), fontWeight = FontWeight.Bold)
                                         Text(request.requestTitle)
                                         Text("Demande : ${serviceStatusLabel(request.status)}")
                                         Text("Paiement : ${paymentStatusLabel(request.paymentStatus)}")
@@ -288,7 +304,7 @@ internal fun TousLesServicesPage(
                                             modifier = Modifier.fillMaxWidth().padding(12.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text(catalogItem.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                            Text(serviceDisplayTitle(catalogItem.number, catalogItem.title), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                             Text("OUVRIR  ›", color = Color(0xFF1565C0))
                                         }
                                     }
@@ -322,7 +338,7 @@ internal fun TousLesServicesPage(
                     ) { Text("← RETOUR AUX SERVICES") }
 
                     Text(
-                        service.title,
+                        serviceDisplayTitle(service.number, service.title),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF1565C0)
