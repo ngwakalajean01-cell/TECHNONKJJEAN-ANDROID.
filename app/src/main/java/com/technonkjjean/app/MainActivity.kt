@@ -3699,7 +3699,7 @@ private fun TrouvezIciToutAccueil(
                                         authorizationId = ""
                                         paymentMessage = ""
                                         confirmationNotificationShown = false
-                                        wizardPage = 2
+                                        wizardPage = 4
                                     },
                                 colors = CardDefaults.cardColors(
                                     containerColor = Color.White
@@ -3767,47 +3767,23 @@ private fun TrouvezIciToutAccueil(
                 }
 
                 4 -> {
+                    // Écran initial de paiement : montant et bouton uniquement.
                     Text(
-                        "4. Paiement et validation administrative",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        "\${selectedCategory?.price ?: "—"} \${selectedCategory?.currency ?: "FC"}",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = Blue,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    Text(
-                        selectedCategory?.serviceTitle.orEmpty(),
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text("Sous-catégorie : $selectedSubcategory")
-                    Text("Formation : $selectedTrainingType")
-
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = Color.White
-                        )
-                    ) {
-                        Column(
-                            Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text("Montant à payer", fontWeight = FontWeight.Bold)
-                            Text(
-                                "${selectedCategory?.price ?: "—"} ${selectedCategory?.currency ?: "FC"}",
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = Blue,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                "Le tarif est celui publié dans Supabase. La demande est transmise au système de paiement et reste soumise à la validation de l'administration."
-                            )
-                        }
-                    }
 
                     Button(
                         onClick = {
                             scope.launch {
-                                if (isCreatingPayment) return@launch
+                                if (isCreatingPayment || paymentRequested || paymentAuthorized) {
+                                    return@launch
+                                }
                                 isCreatingPayment = true
-                                paymentMessage = "Enregistrement de votre demande…"
                                 try {
                                     createTrainingPaymentRequest()
                                 } finally {
@@ -3815,58 +3791,12 @@ private fun TrouvezIciToutAccueil(
                                 }
                             }
                         },
-                        enabled = !isCreatingPayment && !paymentAuthorized,
+                        enabled = !isCreatingPayment && !paymentRequested && !paymentAuthorized,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            if (isCreatingPayment) "Enregistrement…"
-                            else if (paymentAuthorized) "Paiement déjà autorisé"
-                            else if (paymentPending) "Demande enregistrée"
-                            else "Envoyer ma demande de paiement"
-                        )
-                    }
-
-                    if (paymentMessage.isNotBlank()) {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(
-                                containerColor = Color.White
-                            )
-                        ) {
-                            Column(Modifier.padding(16.dp)) {
-                                Text(
-                                    paymentMessage,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                if (paymentPending) {
-                                    Spacer(Modifier.height(8.dp))
-                                    Text("⏳ En attente de confirmation ADM.")
-                                    Text("La vérification automatique s'effectue régulièrement.")
-                                    Text("Ne quittez pas votre compte et vérifiez vos notifications.")
-                                }
-                                if (paymentAuthorized) {
-                                    Spacer(Modifier.height(8.dp))
-                                    Text(
-                                        "✓ Accès confirmé par le serveur.",
-                                        color = Color(0xFF168447),
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    if (paymentAuthorized) {
-                        Text(
-                            "Votre formation est maintenant déverrouillée. Vous pouvez passer au cours détaillé."
-                        )
-                    } else {
-                        Text(
-                            "Important : une demande enregistrée ne constitue pas une autorisation. Seule la confirmation du serveur après validation ADM permet d'accéder au cours."
-                        )
+                        Text("PAYEZ ICI")
                     }
                 }
-
                 5 -> {
                     if (!paymentAuthorized || authorizationId.isBlank()) {
                         Text(
@@ -3931,6 +3861,7 @@ private fun TrouvezIciToutAccueil(
             }
         }
 
+        if (wizardPage != 4 || paymentAuthorized) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -3989,6 +3920,7 @@ private fun TrouvezIciToutAccueil(
             ) {
                 Text(if (wizardPage == 6) "Terminer" else "Suivant")
             }
+        }
         }
     }
 }
