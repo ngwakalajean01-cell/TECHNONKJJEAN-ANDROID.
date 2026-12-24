@@ -1203,11 +1203,12 @@ private fun ExamQuestionBankCard() {
                     OutlinedButton(
                         onClick = {
                             val nextOffset = questions.size
+                            val domain = selectedDomain!!
                             loadingQuestions = true
                             error = ""
                             scope.launch {
                                 try {
-                                    val next = fetchExamQuestions(selectedDomain!!.discipline, nextOffset)
+                                    val next = fetchExamQuestions(domain.discipline, nextOffset)
                                     questions = questions + next
                                 } catch (failure: Exception) {
                                     error = failure.message ?: "Impossible de charger la suite."
