@@ -92,6 +92,8 @@ internal fun ClientServiceToolsPage(
     var examReview by remember { mutableStateOf<ExamReview?>(null) }
     var examFinalResult by remember { mutableStateOf("") }
     var examLoading by remember { mutableStateOf(false) }
+    var examHistory by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var examHistoryLoading by remember { mutableStateOf(false) }
 
     suspend fun callTool(task: String, extra: JSONObject = JSONObject()): JSONObject = withContext(Dispatchers.IO) {
         val token = prefs.getString("SESSION_TOKEN", "").orEmpty()
@@ -146,6 +148,17 @@ internal fun ClientServiceToolsPage(
         }
         questions = loaded
         if (loaded.isEmpty()) error = "Aucune question publiée et exploitable dans ce domaine."
+    }
+
+    suspend fun loadExamHistory() {
+        examHistoryLoading = true
+        try {
+            val response = callTool("exam_history")
+            val array = response.optJSONArray("attempts") ?: JSONArray()
+            examHistory = (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+        } finally {
+            examHistoryLoading = false
+        }
     }
 
     LaunchedEffect(serviceNumber) {
@@ -284,6 +297,24 @@ internal fun ClientServiceToolsPage(
                 when (examStage) {
                     "domains" -> {
                         Text("CHOISISSEZ UN DOMAINE", fontWeight = FontWeight.Bold)
+                        OutlinedButton(
+                            enabled = !examHistoryLoading,
+                            onClick = {
+                                scope.launch {
+                                    examHistoryLoading = true
+                                    error = ""
+                                    try {
+                                        loadExamHistory()
+                                        examStage = "history"
+                                    } catch (e: Exception) {
+                                        error = e.message ?: "Impossible de charger l'historique des examens."
+                                    } finally {
+                                        examHistoryLoading = false
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("MON HISTORIQUE DES EXAMENS") }
                         Text("Les domaines sont classés par ordre alphabétique. Sélectionnez celui que vous souhaitez étudier.")
                         if (examLoading) {
                             CircularProgressIndicator()
@@ -523,9 +554,58 @@ internal fun ClientServiceToolsPage(
                             )
                         }
                     }
+                    "history" -> {
+                        TextButton(onClick = { examStage = "domains" }) { Text("← RETOUR AUX DOMAINES") }
+                        Text("HISTORIQUE DE MES EXAMENS", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        if (examHistoryLoading) {
+                            CircularProgressIndicator()
+                            Text("Chargement de votre historique…")
+                        } else if (examHistory.isEmpty()) {
+                            Text("Aucun examen terminé n'est encore enregistré.")
+                        } else {
+                            examHistory.forEach { attempt ->
+                                Card(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                                    Column(Modifier.padding(12.dp)) {
+                                        Text(attempt.optString("discipline", "Examen"), fontWeight = FontWeight.Bold)
+                                        Text("Score : ${attempt.optInt("score")} / ${attempt.optInt("total")}")
+                                        Text("Résultat : ${attempt.optInt("score_percent")}%")
+                                        Text("Date : ${attempt.optString("created_at")}", style = MaterialTheme.typography.bodySmall)
+                                        val responses = attempt.optJSONArray("responses") ?: JSONArray()
+                                        if (responses.length() > 0) {
+                                            Spacer(Modifier.height(8.dp))
+                                            Text("CORRECTIONS ENREGISTRÉES", fontWeight = FontWeight.Bold)
+                                            for (index in 0 until responses.length()) {
+                                                val response = responses.optJSONObject(index) ?: continue
+                                                Text("${index + 1}. ${response.optString("prompt")}", fontWeight = FontWeight.SemiBold)
+                                                Text("Votre réponse : ${response.optString("userAnswer")}")
+                                                Text("Réponse correcte : ${response.optString("expectedAnswer")}")
+                                                Text("Explication : ${response.optString("explanation")}")
+                                                Spacer(Modifier.height(5.dp))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                     "results" -> {
                         Text("RÉSULTAT FINAL", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(examFinalResult)
+                        OutlinedButton(
+                            enabled = !examHistoryLoading,
+                            onClick = {
+                                scope.launch {
+                                    error = ""
+                                    try {
+                                        loadExamHistory()
+                                        examStage = "history"
+                                    } catch (e: Exception) {
+                                        error = e.message ?: "Impossible de charger l'historique des examens."
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("VOIR MON HISTORIQUE") }
                         Button(
                             onClick = {
                                 examStage = "domains"
