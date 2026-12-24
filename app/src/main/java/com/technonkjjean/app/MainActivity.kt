@@ -2263,8 +2263,7 @@ private fun AssistantPage(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Text(
-                    text = "Solde actuel : ${assistantQuota.totalRemaining} demande(s)",
+                Text(text = translateAppText("Solde actuel : ${assistantQuota.totalRemaining} demande(s)", LocalAppLanguage.current),
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF8E24AA)
                 )
@@ -2284,14 +2283,12 @@ private fun AssistantPage(
                         Column(
                             modifier = Modifier.padding(12.dp)
                         ) {
-                            Text(
-                                text = "${plan.tickets} tickets — ${plan.price} FC",
+                            Text(text = translateAppText("${plan.tickets} tickets — ${plan.price} FC", LocalAppLanguage.current),
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold
                             )
 
-                            Text(
-                                text = "${plan.requests} demandes achetées + ${plan.bonus} bonus = ${plan.requests + plan.bonus} demandes au total",
+                            Text(text = translateAppText("${plan.requests} demandes achetées + ${plan.bonus} bonus = ${plan.requests + plan.bonus} demandes au total", LocalAppLanguage.current),
                                 fontSize = 14.sp
                             )
 
@@ -3860,8 +3857,7 @@ private fun TrouvezIciToutAccueil(
             }
         }
 
-        Text(
-            text = "Page $wizardPage sur 6",
+        Text(text = translateAppText("Page $wizardPage sur 6", LocalAppLanguage.current),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelLarge,
             color = Blue
@@ -3929,8 +3925,7 @@ private fun TrouvezIciToutAccueil(
                                 )
                             ) {
                                 Column(Modifier.padding(16.dp)) {
-                                    Text(
-                                        "${category.serviceNumber}. ${category.serviceTitle}",
+                                    Text(translateAppText("${category.serviceNumber}. ${category.serviceTitle}", LocalAppLanguage.current),
                                         fontWeight = FontWeight.Bold,
                                         color = Blue
                                     )
@@ -3938,8 +3933,7 @@ private fun TrouvezIciToutAccueil(
                                         Spacer(Modifier.height(4.dp))
                                         Text(category.description)
                                     }
-                                    Text(
-                                        "Tarif : ${category.price} ${category.currency}",
+                                    Text(translateAppText("Tarif : ${category.price} ${category.currency}", LocalAppLanguage.current),
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
@@ -3974,7 +3968,7 @@ private fun TrouvezIciToutAccueil(
                         translateAppText("3. Choisir le type de formation", LocalAppLanguage.current),
                         style = MaterialTheme.typography.headlineSmall
                     )
-                    Text("Sous-catégorie : $selectedSubcategory")
+                    Text(translateAppText("Sous-catégorie : $selectedSubcategory", LocalAppLanguage.current))
 
                     trainingTypes.forEach { item ->
                         OutlinedButton(
@@ -3991,8 +3985,7 @@ private fun TrouvezIciToutAccueil(
 
                 4 -> {
                     // Écran initial de paiement : montant et bouton uniquement.
-                    Text(
-                        "${selectedCategory?.price ?: "—"} ${selectedCategory?.currency ?: "FC"}",
+                    Text(translateAppText("${selectedCategory?.price ?: ", LocalAppLanguage.current)—"} ${selectedCategory?.currency ?: "FC"}",
                         style = MaterialTheme.typography.headlineMedium,
                         color = Blue,
                         fontWeight = FontWeight.Bold,
@@ -4037,8 +4030,8 @@ private fun TrouvezIciToutAccueil(
                             fontWeight = FontWeight.Bold,
                             color = Blue
                         )
-                        Text("Parcours : $selectedTrainingType")
-                        Text("Module : $selectedSubcategory")
+                        Text(translateAppText("Parcours : $selectedTrainingType", LocalAppLanguage.current))
+                        Text(translateAppText("Module : $selectedSubcategory", LocalAppLanguage.current))
 
                         Card(
                             modifier = Modifier.fillMaxWidth(),
@@ -6380,8 +6373,7 @@ private fun VoirPublicationsAccueil(
                                     .padding(start = 12.dp, end = 8.dp, bottom = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                Text(
-                                    "MODE ACTUEL : $navigationMode",
+                                Text(translateAppText("MODE ACTUEL : $navigationMode", LocalAppLanguage.current),
                                     color = blue,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -7213,8 +7205,7 @@ private fun VoirPublicationsAccueil(
                                                     )
                                                 }
 
-                                                Text(
-                                                    "$storyLikesCount réaction(s)",
+                                                Text(translateAppText("$storyLikesCount réaction(s)", LocalAppLanguage.current),
                                                     color = Color.DarkGray,
                                                     fontSize = 12.sp
                                                 )
@@ -7657,8 +7648,7 @@ private fun VoirPublicationsAccueil(
                                                 ) {
                                                     Text(translateAppText("COMMENTAIRE", LocalAppLanguage.current), color = blue, fontWeight = FontWeight.Bold)
                                                 }
-                                                Text(
-                                                    "$likesCount réaction(s)",
+                                                Text(translateAppText("$likesCount réaction(s)", LocalAppLanguage.current),
                                                     color = Color.DarkGray,
                                                     fontSize = 12.sp
                                                 )
@@ -8239,8 +8229,7 @@ private fun VoirPublicationsAccueil(
                                 fontWeight = FontWeight.Medium
                             )
                             if (unreadCount > 0) {
-                                Text(
-                                    "($unreadCount)",
+                                Text(translateAppText("($unreadCount)", LocalAppLanguage.current),
                                     color = Color.White,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier
@@ -8434,20 +8423,17 @@ private fun VoirPublicationsAccueil(
                                                 shape = RoundedCornerShape(12.dp)
                                             ) {
                                                 Column(modifier = Modifier.padding(12.dp)) {
-                                                    Text(
-                                                        "FORFAIT N° ${plan.optInt("plan_number")}",
+                                                    Text(translateAppText("FORFAIT N° ${plan.optInt(", LocalAppLanguage.current)plan_number")}",
                                                         color = blue,
                                                         fontWeight = FontWeight.Bold
                                                     )
-                                                    Text("Quantité : $quantity")
-                                                    Text("Bonus offert : $bonus", color = green)
-                                                    Text(
-                                                        "TOTAL : $total",
+                                                    Text(translateAppText("Quantité : $quantity", LocalAppLanguage.current))
+                                                    Text(translateAppText("Bonus offert : $bonus", LocalAppLanguage.current), color = green)
+                                                    Text(translateAppText("TOTAL : $total", LocalAppLanguage.current),
                                                         color = Color(0xFF166534),
                                                         fontWeight = FontWeight.Bold
                                                     )
-                                                    Text(
-                                                        "PRIX : ${String.format(java.util.Locale.FRANCE, "%,d", price)} FC",
+                                                    Text(translateAppText("PRIX : ${String.format(java.util.Locale.FRANCE, ", LocalAppLanguage.current)%,d", price)} FC",
                                                         color = Color.DarkGray,
                                                         fontWeight = FontWeight.Bold
                                                     )
@@ -8508,12 +8494,10 @@ private fun VoirPublicationsAccueil(
                                                         color = blue,
                                                         fontWeight = FontWeight.Bold
                                                     )
-                                                    Text(
-                                                        "Montant : ${request.optString("amount", "0")} ${request.optString("currency", "FC")}"
+                                                    Text(translateAppText("Montant : ${request.optString(", LocalAppLanguage.current)amount", "0")} ${request.optString("currency", "FC")}"
                                                     )
-                                                    Text("Statut : ${request.optString("status")}", color = headingColor)
-                                                    Text(
-                                                        "Date : ${request.optString("created_at")}",
+                                                    Text(translateAppText("Statut : ${request.optString(", LocalAppLanguage.current)status")}", color = headingColor)
+                                                    Text(translateAppText("Date : ${request.optString(", LocalAppLanguage.current)created_at")}",
                                                         color = Color.DarkGray,
                                                         fontSize = 11.sp
                                                     )
@@ -8596,7 +8580,7 @@ private fun VoirPublicationsAccueil(
                                     },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("MES AMIS (${messagingFriends.size})")
+                                    Text(translateAppText("MES AMIS (${messagingFriends.size})", LocalAppLanguage.current))
                                 }
 
                                 Button(
@@ -8606,7 +8590,7 @@ private fun VoirPublicationsAccueil(
                                     },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("DEMANDES D’AMITIÉ (${friendshipIncoming.size})")
+                                    Text(translateAppText("DEMANDES D’AMITIÉ (${friendshipIncoming.size})", LocalAppLanguage.current))
                                 }
                             } else {
                                 if (friendshipNotice.isNotBlank()) {
@@ -8742,8 +8726,7 @@ private fun VoirPublicationsAccueil(
                                                 ) {
                                                     Text(translateAppText("PRÉCÉDENT", LocalAppLanguage.current))
                                                 }
-                                                Text(
-                                                    "Page ${friendshipMembersPage + 1}",
+                                                Text(translateAppText("Page ${friendshipMembersPage + 1}", LocalAppLanguage.current),
                                                     color = Color.DarkGray
                                                 )
                                                 Button(
@@ -8764,8 +8747,7 @@ private fun VoirPublicationsAccueil(
                                     }
 
                                     "friends" -> {
-                                        Text(
-                                            "MES AMIS CONFIRMÉS (${messagingFriends.size})",
+                                        Text(translateAppText("MES AMIS CONFIRMÉS (${messagingFriends.size})", LocalAppLanguage.current),
                                             color = blue,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -8846,8 +8828,7 @@ private fun VoirPublicationsAccueil(
                                             modifier = Modifier.fillMaxWidth(),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text(
-                                                "DEMANDES REÇUES (${friendshipIncoming.size})",
+                                            Text(translateAppText("DEMANDES REÇUES (${friendshipIncoming.size})", LocalAppLanguage.current),
                                                 modifier = Modifier.weight(1f),
                                                 color = blue,
                                                 fontWeight = FontWeight.Bold
@@ -8887,8 +8868,7 @@ private fun VoirPublicationsAccueil(
                                                 shape = RoundedCornerShape(10.dp)
                                             ) {
                                                 Column(modifier = Modifier.padding(9.dp)) {
-                                                    Text(
-                                                        "👤 $memberName",
+                                                    Text(translateAppText("👤 $memberName", LocalAppLanguage.current),
                                                         fontWeight = FontWeight.Medium
                                                     )
                                                     Row(
@@ -8929,8 +8909,7 @@ private fun VoirPublicationsAccueil(
                                         }
 
                                         Spacer(modifier = Modifier.height(12.dp))
-                                        Text(
-                                            "DEMANDES ENVOYÉES (${friendshipOutgoing.size})",
+                                        Text(translateAppText("DEMANDES ENVOYÉES (${friendshipOutgoing.size})", LocalAppLanguage.current),
                                             color = blue,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -8947,8 +8926,7 @@ private fun VoirPublicationsAccueil(
                                                     request.optJSONObject("member")
                                                         ?.optString("full_name")
                                                         ?.ifBlank { "Membre" } ?: "Membre"
-                                                Text(
-                                                    "🕓 $memberName — En attente",
+                                                Text(translateAppText("🕓 $memberName — En attente", LocalAppLanguage.current),
                                                     color = Color.DarkGray
                                                 )
                                             }
@@ -9020,8 +8998,7 @@ private fun VoirPublicationsAccueil(
                                             fontWeight = FontWeight.Bold
                                         )
 
-                                        Text(
-                                            "$videoTabMime • ${"%.1f".format(videoTabSize / (1024.0 * 1024.0))} Mo",
+                                        Text(translateAppText("$videoTabMime • ${", LocalAppLanguage.current)%.1f".format(videoTabSize / (1024.0 * 1024.0))} Mo",
                                             color = Color.DarkGray,
                                             fontSize = 12.sp
                                         )
@@ -9252,8 +9229,7 @@ if (videoItems.isEmpty()) {
                                                 modifier = Modifier.fillMaxSize(),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Text(
-                                                    "Vidéo ${page + 1}",
+                                                Text(translateAppText("Vidéo ${page + 1}", LocalAppLanguage.current),
                                                     color = Color.Gray
                                                 )
                                             }
@@ -9280,8 +9256,7 @@ Column(
                                                         val description = item.optString("description", "")
                                                         val embedUrl = item.optString("embed_url", "").trim()
 
-                                                        Text(
-                                                            "ADM • ${source.uppercase()}",
+                                                        Text(translateAppText("ADM • ${source.uppercase()}", LocalAppLanguage.current),
                                                             color = blue,
                                                             fontWeight = FontWeight.Bold
                                                         )
@@ -9520,8 +9495,7 @@ Column(
                                                                 ""
                                                             )
                                                             if (message.isNotBlank()) {
-                                                                Text(
-                                                                    "$author : $message",
+                                                                Text(translateAppText("$author : $message", LocalAppLanguage.current),
                                                                     color = Color.DarkGray
                                                                 )
                                                             }
@@ -9626,8 +9600,7 @@ Column(
                                                         }
                                                     }
 
-                                                    Text(
-                                                        "${page + 1} / ${videoItems.size}",
+                                                    Text(translateAppText("${page + 1} / ${videoItems.size}", LocalAppLanguage.current),
                                                         modifier = Modifier
                                                             .fillMaxWidth()
                                                             .padding(top = 4.dp),
@@ -9729,8 +9702,7 @@ Column(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        "$notificationsUnreadCount non lue(s)",
+                                    Text(translateAppText("$notificationsUnreadCount non lue(s)", LocalAppLanguage.current),
                                         color = if (notificationsUnreadCount > 0) red else green,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -9870,7 +9842,7 @@ Column(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text("👤 $memberName", modifier = Modifier.weight(1f), color = Color(0xFF173B70))
+                                            Text(translateAppText("👤 $memberName", LocalAppLanguage.current), modifier = Modifier.weight(1f), color = Color(0xFF173B70))
                                             Button(
                                                 onClick = { scope.launch { changeMemberFollow(memberId, !isFollowing) } },
                                                 enabled = !followBusy && memberId.isNotBlank(),
@@ -9895,7 +9867,7 @@ Column(
                                             containerColor = if (followListMode == "following") blue else Color(0xFF78909C)
                                         )
                                     ) {
-                                        Text("⭐ ABONNEMENTS (${followingMembers.size})")
+                                        Text(translateAppText("⭐ ABONNEMENTS (${followingMembers.size})", LocalAppLanguage.current))
                                     }
                                     Button(
                                         onClick = { followListMode = "followers" },
@@ -9904,7 +9876,7 @@ Column(
                                             containerColor = if (followListMode == "followers") green else Color(0xFF78909C)
                                         )
                                     ) {
-                                        Text("👥 ABONNÉS (${followerMembers.size})")
+                                        Text(translateAppText("👥 ABONNÉS (${followerMembers.size})", LocalAppLanguage.current))
                                     }
                                 }
 
@@ -9951,7 +9923,7 @@ Column(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text("👤 $memberName", modifier = Modifier.weight(1f), color = Color(0xFF263746))
+                                            Text(translateAppText("👤 $memberName", LocalAppLanguage.current), modifier = Modifier.weight(1f), color = Color(0xFF263746))
                                             Button(
                                                 onClick = { scope.launch { changeMemberFollow(memberId, !isFollowing) } },
                                                 enabled = !followBusy && memberId.isNotBlank(),
@@ -10006,9 +9978,9 @@ Column(
                                     fontSize = 20.sp
                                 )
                                 Text(translateAppText("INFORMATIONS DU COMPTE", LocalAppLanguage.current), fontWeight = FontWeight.Bold)
-                                Text("Nom complet : ${profileFullName.ifBlank { "Non renseigné" }}")
-                                Text("Téléphone : ${profilePhone.ifBlank { "Non renseigné" }}")
-                                Text("Identifiant client : ${profileUserId.ifBlank { "Non disponible" }}")
+                                Text(translateAppText("Nom complet : ${profileFullName.ifBlank { ", LocalAppLanguage.current)Non renseigné" }}")
+                                Text(translateAppText("Téléphone : ${profilePhone.ifBlank { ", LocalAppLanguage.current)Non renseigné" }}")
+                                Text(translateAppText("Identifiant client : ${profileUserId.ifBlank { ", LocalAppLanguage.current)Non disponible" }}")
                                 Text(
                                     if (sessionToken.isNotBlank()) "Session : connectée"
                                     else "Session : non connectée"
@@ -10510,8 +10482,7 @@ OutlinedTextField(
 
                 
                 Spacer(Modifier.height(12.dp))
-                Text(
-                    text = "Prix : ${selectedLetter?.price ?: 0} ${selectedLetter?.currency.orEmpty()}",
+                Text(text = translateAppText("Prix : ${selectedLetter?.price ?: 0} ${selectedLetter?.currency.orEmpty()}", LocalAppLanguage.current),
                     color = Orange,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 20.sp
@@ -10661,7 +10632,7 @@ Button(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(translateAppText("Votre lettre a été créée avec succès.", LocalAppLanguage.current))
-                Text("Fichier : $savedFileName")
+                Text(translateAppText("Fichier : $savedFileName", LocalAppLanguage.current))
                 Text(translateAppText("Emplacement : Téléchargements", LocalAppLanguage.current))
                 Spacer(modifier = Modifier.weight(1f))
 
@@ -12494,9 +12465,7 @@ if (isInternetAvailable(context)) {
                                 Modifier.height(8.dp)
                             )
 
-                            Text(
-                                text =
-                                    "Prix : ${tool.price} ${tool.currency}",
+                            Text(text = translateAppText("Prix : ${tool.price} ${tool.currency}", LocalAppLanguage.current),
                                 color = Orange,
                                 fontWeight = FontWeight.Bold
                             )
@@ -12649,9 +12618,7 @@ private fun PracticalAuthorizationPage(
 
             Spacer(Modifier.height(18.dp))
 
-            Text(
-                text =
-                    "Prix : ${tool.price} ${tool.currency}",
+            Text(text = translateAppText("Prix : ${tool.price} ${tool.currency}", LocalAppLanguage.current),
                 fontSize = 23.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Orange
@@ -14426,8 +14393,7 @@ $field8
                             )
                     ) {
 
-                        Text(
-                            "${i + 1}",
+                        Text(translateAppText("${i + 1}", LocalAppLanguage.current),
                             Modifier.weight(.5f)
                         )
 
@@ -14521,25 +14487,21 @@ $field8
                     fontSize = 16.sp
                 )
 
-                Text(
-                    "SOUS-TOTAL : ${format(invoiceSubtotal)} ${invoiceCurrency}",
+                Text(translateAppText("SOUS-TOTAL : ${format(invoiceSubtotal)} ${invoiceCurrency}", LocalAppLanguage.current),
                     fontWeight = FontWeight.SemiBold
                 )
 
                 if (invoiceDiscount.isNotBlank()) {
-                    Text(
-                        "REMISE : -${format(invoiceDiscountValue)} ${invoiceCurrency}"
+                    Text(translateAppText("REMISE : -${format(invoiceDiscountValue)} ${invoiceCurrency}", LocalAppLanguage.current)
                     )
                 }
 
                 if (invoiceTaxAmount.isNotBlank()) {
-                    Text(
-                        "TAXES : +${format(invoiceTaxValue)} ${invoiceCurrency}"
+                    Text(translateAppText("TAXES : +${format(invoiceTaxValue)} ${invoiceCurrency}", LocalAppLanguage.current)
                     )
                 }
 
-                Text(
-                    "NET À PAYER : ${format(invoiceNetAmount)} ${invoiceCurrency}",
+                Text(translateAppText("NET À PAYER : ${format(invoiceNetAmount)} ${invoiceCurrency}", LocalAppLanguage.current),
                     color = Orange,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 20.sp
@@ -15456,9 +15418,7 @@ Veuillez vérifier les informations avant utilisation et compléter, lorsque cel
             )
 
 
-            Text(
-                text =
-                    "Monsieur $userName, veuillez trouver ci-joint votre document. " +
+            Text(text = translateAppText("Monsieur $userName, veuillez trouver ci-joint votre document. ", LocalAppLanguage.current) +
                         "Votre document a été préparé avec succès.",
                 color = Green,
                 fontWeight =
@@ -16666,8 +16626,7 @@ private fun DigitalToolDetailPage(
 
                 Spacer(Modifier.height(20.dp))
 
-                Text(
-                    "Prix : ${content.price} ${content.currency}",
+                Text(translateAppText("Prix : ${content.price} ${content.currency}", LocalAppLanguage.current),
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
                     fontSize = 23.sp,
@@ -17071,8 +17030,7 @@ private fun DigitalToolsPage(
                         emptyList()
                     }
 
-                    Text(
-                        text = "📚 Modules disponibles : ${modules.size}",
+                    Text(text = translateAppText("📚 Modules disponibles : ${modules.size}", LocalAppLanguage.current),
                         style = MaterialTheme.typography.titleMedium,
                         color = Purple
                     )
@@ -18351,8 +18309,7 @@ private fun ContentPage(
                 )
             }
 
-            Text(
-                "${filtered.size} contenu(s) disponible(s)",
+            Text(translateAppText("${filtered.size} contenu(s) disponible(s)", LocalAppLanguage.current),
                 color = Purple,
                 fontWeight = FontWeight.Bold
             )
@@ -18584,8 +18541,7 @@ private fun ContentCard(
             if (showPrice) {
                 Spacer(Modifier.height(8.dp))
 
-                Text(
-                    "Prix : ${item.price} ${item.currency}",
+                Text(translateAppText("Prix : ${item.price} ${item.currency}", LocalAppLanguage.current),
                     color = Orange,
                     fontWeight = FontWeight.Bold
                 )
@@ -18695,8 +18651,7 @@ private fun ContentDetailPage(
 
                 Spacer(Modifier.height(18.dp))
 
-                Text(
-                    "Prix : ${content.price} ${content.currency}",
+                Text(translateAppText("Prix : ${content.price} ${content.currency}", LocalAppLanguage.current),
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
                     color = Orange
@@ -21451,23 +21406,19 @@ private fun PrivateGroupInfoDialog(
                             activeGroupMembers.size
                         )
 
-                        androidx.compose.material3.Text(
-                            "Nom du groupe : $groupName"
+                        androidx.compose.material3.Text(translateAppText("Nom du groupe : $groupName", LocalAppLanguage.current)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        androidx.compose.material3.Text(
-                            "Description : $description"
+                        androidx.compose.material3.Text(translateAppText("Description : $description", LocalAppLanguage.current)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        androidx.compose.material3.Text(
-                            "Membres : $memberCount"
+                        androidx.compose.material3.Text(translateAppText("Membres : $memberCount", LocalAppLanguage.current)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        androidx.compose.material3.Text(
-                            "Messages éphémères : $disappearingLabel"
+                        androidx.compose.material3.Text(translateAppText("Messages éphémères : $disappearingLabel", LocalAppLanguage.current)
                         )
                         Spacer(modifier = Modifier.height(14.dp))
 
@@ -21530,8 +21481,7 @@ private fun PrivateGroupInfoDialog(
                                     member.optBoolean("can_write_and_call", true)
 
                                 Spacer(modifier = Modifier.height(7.dp))
-                                androidx.compose.material3.Text(
-                                    "${index + 1}. $memberName — $memberRole"
+                                androidx.compose.material3.Text(translateAppText("${index + 1}. $memberName — $memberRole", LocalAppLanguage.current)
                                 )
                                 androidx.compose.material3.Text(
                                     translateAppText("Messages et appels : ", LocalAppLanguage.current) +
@@ -22433,21 +22383,17 @@ private fun PrivateSecondaryPages(
                                         Column(
                                             modifier = Modifier.weight(1f)
                                         ) {
-                                            Text(
-                                                "NUMÉRO : $ticketNumber",
+                                            Text(translateAppText("NUMÉRO : $ticketNumber", LocalAppLanguage.current),
                                                 color = Color.DarkGray,
                                                 fontWeight = FontWeight.Bold
                                             )
-                                            Text(
-                                                "BONUS : ${plan.optInt("bonus_quantity")}",
+                                            Text(translateAppText("BONUS : ${plan.optInt(", LocalAppLanguage.current)bonus_quantity")}",
                                                 color = Color(0xFF128C4A)
                                             )
-                                            Text(
-                                                "INITIAL : ${plan.optInt("initial_quantity")}",
+                                            Text(translateAppText("INITIAL : ${plan.optInt(", LocalAppLanguage.current)initial_quantity")}",
                                                 color = Color.DarkGray
                                             )
-                                            Text(
-                                                "PRIX : ${plan.optInt("price_fc")} FC",
+                                            Text(translateAppText("PRIX : ${plan.optInt(", LocalAppLanguage.current)price_fc")} FC",
                                                 color = Color.Gray,
                                                 fontSize = 12.sp
                                             )
@@ -23271,7 +23217,7 @@ private fun PrivateGroupFinalizeScreen(
                                             containerColor = privateGreen
                                         )
                                     ) {
-                                        Text("$ajGroupEmoji  Choisir un symbole", color = Color.White)
+                                        Text(translateAppText("$ajGroupEmoji  Choisir un symbole", LocalAppLanguage.current), color = Color.White)
                                     }
 
                                     Text(translateAppText("Couleur du groupe", LocalAppLanguage.current), fontWeight = FontWeight.SemiBold)
@@ -23291,12 +23237,11 @@ private fun PrivateGroupFinalizeScreen(
                                         }
                                     }
 
-                                    Text(
-                                        "Membres (${ajGroupSelectedMembers.size})",
+                                    Text(translateAppText("Membres (${ajGroupSelectedMembers.size})", LocalAppLanguage.current),
                                         fontWeight = FontWeight.Bold
                                     )
                                     ajGroupSelectedMembers.forEach { member ->
-                                        Text("• ${member.optString("full_name", "Membre")}")
+                                        Text(translateAppText("• ${member.optString(", LocalAppLanguage.current)full_name", "Membre")}")
                                     }
 
                                     OutlinedButton(
@@ -23322,7 +23267,7 @@ private fun PrivateGroupFinalizeScreen(
                                             7776000 -> "90 jours"
                                             else -> "Désactivés"
                                         }
-                                        Text("Messages éphémères : $durationLabel")
+                                        Text(translateAppText("Messages éphémères : $durationLabel", LocalAppLanguage.current))
                                     }
 
                                     Button(
@@ -26476,8 +26421,7 @@ if (activePage == "Conversation") {
                                         fontSize = 18.sp
                                     )
                                     if (ajScreen == "list") {
-                                        Text(
-                                            "${ajContacts.size + 1} contacts sur TECHNONKJJEAN",
+                                        Text(translateAppText("${ajContacts.size + 1} contacts sur TECHNONKJJEAN", LocalAppLanguage.current),
                                             color = Color.Gray,
                                             fontSize = 12.sp
                                         )
@@ -26585,8 +26529,7 @@ if (activePage == "Conversation") {
                                 if (target == null) {
                                     ajScreen = "list"
                                 } else {
-                                    Text(
-                                        "Destinataire : ${target.optString("full_name", "Contact")}",
+                                    Text(translateAppText("Destinataire : ${target.optString(", LocalAppLanguage.current)full_name", "Contact")}",
                                         color = privateGreen,
                                         fontWeight = FontWeight.SemiBold,
                                         modifier = Modifier.padding(vertical = 10.dp)
@@ -26690,8 +26633,7 @@ if (activePage == "Conversation") {
                                     label = { Text(translateAppText("Rechercher un membre", LocalAppLanguage.current)) },
                                     placeholder = { Text(translateAppText("Nom du contact", LocalAppLanguage.current)) }
                                 )
-                                Text(
-                                    "Membres sélectionnés : ${ajGroupSelectedMembers.size}",
+                                Text(translateAppText("Membres sélectionnés : ${ajGroupSelectedMembers.size}", LocalAppLanguage.current),
                                     color = privateGreen,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.padding(vertical = 8.dp)
@@ -27084,8 +27026,7 @@ PrivateGroupFinalizeScreen(
                             )
                         ) {
                             item {
-                                Text(
-                                    "Bienvenue, $clientName",
+                                Text(translateAppText("Bienvenue, $clientName", LocalAppLanguage.current),
                                     color = Color.DarkGray,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -27179,8 +27120,7 @@ PrivateGroupFinalizeScreen(
                                                     color = Color.DarkGray,
                                                     fontWeight = FontWeight.Bold
                                                 )
-                                                Text(
-                                                    "$inviterName vous invite à rejoindre ce groupe.",
+                                                Text(translateAppText("$inviterName vous invite à rejoindre ce groupe.", LocalAppLanguage.current),
                                                     color = Color.DarkGray
                                                 )
                                                 Spacer(modifier = Modifier.height(8.dp))
@@ -27377,8 +27317,7 @@ if (pendingAccessLoading) {
                                                     .fillMaxWidth()
                                                     .padding(top = 10.dp)
                                             ) {
-                                                Text(
-                                                    "$senderName souhaite discuter avec vous.",
+                                                Text(translateAppText("$senderName souhaite discuter avec vous.", LocalAppLanguage.current),
                                                     color = Color.DarkGray
                                                 )
                                                 Spacer(modifier = Modifier.height(8.dp))
@@ -30322,8 +30261,7 @@ private fun SettingsPage(
         }
 
         if (currentPage == "help") {
-            Text(
-                """PAGE D’AIDE — TECHNONKJJEAN
+            Text(translateAppText("", LocalAppLanguage.current)"PAGE D’AIDE — TECHNONKJJEAN
 
 Chèr(e) utilisateur(trice),
 
