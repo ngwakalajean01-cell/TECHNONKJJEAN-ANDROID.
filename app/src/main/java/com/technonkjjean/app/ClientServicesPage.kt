@@ -1203,7 +1203,7 @@ private fun ExamQuestionBankCard() {
                 if (questions.isNotEmpty() && offset + questions.size < selectedDomain!!.questionCount) {
                     OutlinedButton(
                         onClick = {
-                            val nextOffset = offset + questions.size
+                            val nextOffset = questions.size
                             loadingQuestions = true
                             error = ""
                             scope.launch {
