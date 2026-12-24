@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -111,6 +112,17 @@ private data class ServiceWorkspaceGuide(
     val nextStep: String
 )
 
+private data class ExamDomain(val discipline: String, val questionCount: Int)
+
+private data class ExamQuestion(
+    val id: Long,
+    val title: String,
+    val question: String,
+    val options: List<String>,
+    val answer: String,
+    val explanation: String
+)
+
 private data class ServiceMenuGroup(
     val icon: String,
     val title: String,
@@ -128,6 +140,14 @@ private val serviceMenuGroups = listOf(
         listOf("Recherche de mots", "Définitions", "Informations linguistiques"),
         setOf(20),
         "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=1000&q=80"
+    ),
+    ServiceMenuGroup(
+        "📝",
+        "QUESTIONNAIRES ET EXAMENS",
+        "Accédez aux domaines publiés, consultez leurs questions, les choix de réponses et les explications.",
+        listOf("Domaines de questions", "Questions à choix multiples", "Réponses et explications"),
+        setOf(25),
+        "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=1000&q=80"
     )
 )
 
@@ -980,6 +1000,256 @@ private fun formatServiceFileSize(bytes: Long): String = when {
 }
 
 
+private suspend fun fetchExamDomains(): List<ExamDomain> = withContext(Dispatchers.IO) {
+    val url = BuildConfig.SUPABASE_URL.trimEnd('/') + "/rest/v1/rpc/exam_published_domains"
+    val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+        requestMethod = "POST"
+        connectTimeout = 15000
+        readTimeout = 25000
+        doOutput = true
+        setRequestProperty("apikey", BuildConfig.SUPABASE_KEY)
+        setRequestProperty("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
+        setRequestProperty("Content-Type", "application/json")
+        setRequestProperty("Accept", "application/json")
+    }
+    try {
+        connection.outputStream.use { it.write("{}".toByteArray(Charsets.UTF_8)) }
+        val status = connection.responseCode
+        val body = (if (status in 200..299) connection.inputStream else connection.errorStream)
+            ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+        if (status !in 200..299) throw IOException("Chargement des domaines impossible (HTTP $status).")
+        val array = JSONArray(body)
+        buildList {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val name = item.optString("discipline").trim()
+                if (name.isNotBlank()) add(ExamDomain(name, item.optInt("question_count")))
+            }
+        }
+    } finally {
+        connection.disconnect()
+    }
+}
+
+private suspend fun fetchExamQuestions(
+    discipline: String,
+    offset: Int,
+    limit: Int = 30
+): List<ExamQuestion> = withContext(Dispatchers.IO) {
+    val url = BuildConfig.SUPABASE_URL.trimEnd('/') + "/rest/v1/rpc/exam_distinct_questions"
+    val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+        requestMethod = "POST"
+        connectTimeout = 15000
+        readTimeout = 30000
+        doOutput = true
+        setRequestProperty("apikey", BuildConfig.SUPABASE_KEY)
+        setRequestProperty("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
+        setRequestProperty("Content-Type", "application/json")
+        setRequestProperty("Accept", "application/json")
+    }
+    try {
+        val payload = JSONObject()
+            .put("p_category", discipline)
+            .put("p_offset", offset.coerceAtLeast(0))
+            .put("p_limit", limit.coerceIn(1, 100))
+        connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+        val status = connection.responseCode
+        val body = (if (status in 200..299) connection.inputStream else connection.errorStream)
+            ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+        if (status !in 200..299) throw IOException("Chargement des questions impossible (HTTP $status).")
+        val array = JSONArray(body)
+        buildList {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val raw = item.optString("description")
+                val details = runCatching { JSONObject(raw) }.getOrNull()
+                val optionsArray = details?.optJSONArray("options")
+                val options = buildList {
+                    if (optionsArray != null) {
+                        for (optionIndex in 0 until optionsArray.length()) {
+                            optionsArray.optString(optionIndex).takeIf { it.isNotBlank() }?.let(::add)
+                        }
+                    }
+                }
+                val questionText = details?.optString("question").orEmpty().ifBlank {
+                    item.optString("title").ifBlank { "Question" }
+                }
+                add(
+                    ExamQuestion(
+                        id = item.optLong("id"),
+                        title = item.optString("title"),
+                        question = questionText,
+                        options = options,
+                        answer = details?.optString("answer").orEmpty(),
+                        explanation = details?.optString("explanation").orEmpty()
+                    )
+                )
+            }
+        }
+    } finally {
+        connection.disconnect()
+    }
+}
+
+@Composable
+private fun ExamQuestionBankCard() {
+    val scope = rememberCoroutineScope()
+    var domains by remember { mutableStateOf<List<ExamDomain>>(emptyList()) }
+    var selectedDomain by remember { mutableStateOf<ExamDomain?>(null) }
+    var questions by remember { mutableStateOf<List<ExamQuestion>>(emptyList()) }
+    var offset by remember { mutableStateOf(0) }
+    var loadingDomains by remember { mutableStateOf(true) }
+    var loadingQuestions by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    var revealed by remember { mutableStateOf<Set<Long>>(emptySet()) }
+
+    fun loadDomains() {
+        scope.launch {
+            loadingDomains = true
+            error = ""
+            try {
+                domains = fetchExamDomains()
+                if (domains.isEmpty()) error = "Aucun domaine publié n’est disponible pour le moment."
+            } catch (failure: Exception) {
+                error = failure.message ?: "Impossible de charger les domaines."
+            } finally {
+                loadingDomains = false
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) { loadDomains() }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            AppText("BANQUE DE QUESTIONS ET DOMAINES", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+            AppText("Choisissez un domaine pour afficher ses questions publiées, les propositions de réponse et les explications.")
+            if (selectedDomain == null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppText("${domains.size} domaine(s) disponible(s)", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { loadDomains() }, enabled = !loadingDomains) { AppText("Actualiser") }
+                }
+                if (loadingDomains) {
+                    CircularProgressIndicator()
+                } else {
+                    domains.forEach { domain ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                selectedDomain = domain
+                                questions = emptyList()
+                                offset = 0
+                                revealed = emptySet()
+                                loadingQuestions = true
+                                error = ""
+                                scope.launch {
+                                    try {
+                                        questions = fetchExamQuestions(domain.discipline, 0)
+                                    } catch (failure: Exception) {
+                                        error = failure.message ?: "Impossible de charger les questions."
+                                    } finally {
+                                        loadingQuestions = false
+                                    }
+                                }
+                            }
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    AppText(domain.discipline, fontWeight = FontWeight.SemiBold)
+                                    AppText("${domain.questionCount} question(s)", style = MaterialTheme.typography.bodySmall)
+                                }
+                                AppText("Ouvrir  ›", color = Color(0xFF1565C0))
+                            }
+                        }
+                    }
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = {
+                        selectedDomain = null
+                        questions = emptyList()
+                        offset = 0
+                        error = ""
+                    }) { AppText("← Domaines") }
+                    Column(Modifier.weight(1f)) {
+                        AppText(selectedDomain!!.discipline, fontWeight = FontWeight.Bold)
+                        AppText("${selectedDomain!!.questionCount} question(s) publiées", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                if (loadingQuestions) {
+                    CircularProgressIndicator()
+                } else if (questions.isEmpty() && error.isBlank()) {
+                    AppText("Aucune question disponible dans ce domaine.")
+                }
+                questions.forEachIndexed { index, question ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            AppText("QUESTION ${offset + index + 1}", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                            AppText(question.question, fontWeight = FontWeight.SemiBold)
+                            question.options.forEachIndexed { optionIndex, option ->
+                                AppText("${('A'.code + optionIndex).toChar()}. $option")
+                            }
+                            TextButton(onClick = {
+                                revealed = if (question.id in revealed) revealed - question.id else revealed + question.id
+                            }) {
+                                AppText(if (question.id in revealed) "Masquer la réponse" else "Voir la réponse et l’explication")
+                            }
+                            if (question.id in revealed) {
+                                if (question.answer.isNotBlank()) AppText("Bonne réponse : ${question.answer}", color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold)
+                                if (question.explanation.isNotBlank()) AppText("Explication : ${question.explanation}")
+                            }
+                        }
+                    }
+                }
+                if (questions.isNotEmpty() && offset + questions.size < selectedDomain!!.questionCount) {
+                    OutlinedButton(
+                        onClick = {
+                            val nextOffset = offset + questions.size
+                            loadingQuestions = true
+                            error = ""
+                            scope.launch {
+                                try {
+                                    val next = fetchExamQuestions(selectedDomain!!.discipline, nextOffset)
+                                    questions = questions + next
+                                    offset = 0
+                                } catch (failure: Exception) {
+                                    error = failure.message ?: "Impossible de charger la suite."
+                                } finally {
+                                    loadingQuestions = false
+                                }
+                            }
+                        },
+                        enabled = !loadingQuestions,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { AppText(if (loadingQuestions) "Chargement…" else "Charger les questions suivantes") }
+                }
+            }
+            if (error.isNotBlank()) {
+                AppText(error, color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = {
+                    if (selectedDomain == null) loadDomains() else {
+                        val domain = selectedDomain!!
+                        loadingQuestions = true
+                        scope.launch {
+                            try {
+                                questions = fetchExamQuestions(domain.discipline, questions.size)
+                                offset = 0
+                                error = ""
+                            } catch (failure: Exception) {
+                                error = failure.message ?: "Chargement impossible."
+                            } finally {
+                                loadingQuestions = false
+                            }
+                        }
+                    }
+                }) { AppText("Réessayer") }
+            }
+        }
+    }
+}
+
 private data class WiktionnaireEntry(
     val title: String,
     val extract: String,
@@ -1129,6 +1399,8 @@ private fun WiktionnaireDictionaryCard() {
 private fun ServiceWorkspaceCard(serviceNumber: Int, serviceTitle: String) {
     if (serviceNumber == 20) {
         WiktionnaireDictionaryCard()
+    } else if (serviceNumber == 25) {
+        ExamQuestionBankCard()
     } else {
         val guide = serviceWorkspaceGuide(serviceNumber)
         Card(Modifier.fillMaxWidth()) {
