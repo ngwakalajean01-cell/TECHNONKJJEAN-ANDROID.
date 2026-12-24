@@ -570,7 +570,7 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
             var appLanguage by remember {
                 mutableStateOf(
                     prefs.getString("app_language", "Français")
-                        ?.takeIf { it == "Français" || it == "English" } ?: "Français"
+                        ?.takeIf { it in supportedAppLanguages } ?: "Français"
                 )
             }
             var appHighContrast by remember {
@@ -587,7 +587,7 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
                         }
                         "app_language" -> {
                             appLanguage = prefs.getString("app_language", "Français")
-                                ?.takeIf { it == "Français" || it == "English" } ?: "Français"
+                                ?.takeIf { it in supportedAppLanguages } ?: "Français"
                         }
                         "high_contrast_enabled" -> {
                             appHighContrast = prefs.getBoolean("high_contrast_enabled", false)
@@ -29662,9 +29662,10 @@ private fun SettingsPage(
     var selectedLanguage by remember {
         mutableStateOf(
             prefs.getString("app_language", "Français")
-                ?.takeIf { it == "Français" || it == "English" } ?: "Français"
+                ?.takeIf { it in supportedAppLanguages } ?: "Français"
         )
     }
+    var languageSearch by remember { mutableStateOf("") }
     var displayTextScale by remember { mutableStateOf(prefs.getFloat("display_text_scale", 1.0f).coerceIn(0.85f, 1.30f)) }
     var largeTextEnabled by remember { mutableStateOf(prefs.getBoolean("large_text_enabled", false)) }
     var highContrastEnabled by remember { mutableStateOf(prefs.getBoolean("high_contrast_enabled", false)) }
@@ -30396,23 +30397,32 @@ Jean Ngwakala — Administrateur""",
 
         if (currentPage == "language") {
             AppText("Langue de l’application", fontWeight = FontWeight.Bold, color = Blue)
-            AppText("L’interface est complète en français. La traduction anglaise est partielle et sera complétée progressivement. Les contenus publiés par l’administration restent dans leur langue d’origine.")
-            val languageOptions = listOf("Français", "English")
+            AppText("Plus de 60 langues sont proposées. Le choix est enregistré sur cet appareil et conservé après redémarrage. La traduction complète de chaque écran n’est pas encore disponible dans toutes les langues : le français reste la langue de référence, et les traductions sont ajoutées progressivement. Les contenus publiés par l’administration restent dans leur langue d’origine.")
+            OutlinedTextField(
+                value = languageSearch,
+                onValueChange = { languageSearch = it },
+                label = { AppText("Rechercher une langue") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            val languageOptions = supportedAppLanguages.filter {
+                it.contains(languageSearch.trim(), ignoreCase = true)
+            }
+            AppText("${languageOptions.size} langue(s) disponible(s)", color = Blue)
             languageOptions.forEach { language ->
                 OutlinedButton(
                     onClick = {
                         selectedLanguage = language
                         prefs.edit().putString("app_language", language).apply()
-                        message = if (language == "Français") {
-                            "Le français est sélectionné."
-                        } else {
-                            "English interface selected."
-                        }
+                        message = "Langue sélectionnée : $language. Votre choix est enregistré."
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     AppText(if (selectedLanguage == language) "✓ " + language else language)
                 }
+            }
+            if (languageOptions.isEmpty()) {
+                AppText("Aucune langue ne correspond à cette recherche.")
             }
             if (message.isNotBlank()) AppText(message, color = Blue)
         }
