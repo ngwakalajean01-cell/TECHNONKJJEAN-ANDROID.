@@ -560,7 +560,43 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
         }
 
         setContent {
-            MaterialTheme {
+            var appTextScale by remember { mutableFloatStateOf(prefs.getFloat("display_text_scale", 1.0f).coerceIn(0.85f, 1.30f)) }
+            var appLargeText by remember { mutableStateOf(prefs.getBoolean("large_text_enabled", false)) }
+            var appHighContrast by remember { mutableStateOf(prefs.getBoolean("high_contrast_enabled", false)) }
+            var appFontStyle by remember { mutableStateOf(prefs.getString("font_style", "Sans Serif") ?: "Sans Serif") }
+            DisposableEffect(prefs) {
+                val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { shared, key ->
+                    when (key) {
+                        "display_text_scale" -> appTextScale = shared.getFloat("display_text_scale", 1.0f).coerceIn(0.85f, 1.30f)
+                        "large_text_enabled" -> appLargeText = shared.getBoolean("large_text_enabled", false)
+                        "high_contrast_enabled" -> appHighContrast = shared.getBoolean("high_contrast_enabled", false)
+                        "font_style" -> appFontStyle = shared.getString("font_style", "Sans Serif") ?: "Sans Serif"
+                    }
+                }
+                prefs.registerOnSharedPreferenceChangeListener(listener)
+                onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+            }
+            val appFontFamily = when (appFontStyle) {
+                "Serif" -> FontFamily.Serif
+                "Monospace" -> FontFamily.Monospace
+                "Cursive" -> FontFamily.Cursive
+                else -> FontFamily.SansSerif
+            }
+            val appScale = (appTextScale * if (appLargeText) 1.15f else 1f).coerceIn(0.85f, 1.5f)
+            val appColorScheme = if (appHighContrast) {
+                lightColorScheme(
+                    primary = Color.Black, onPrimary = Color.White,
+                    secondary = Color.Black, onSecondary = Color.White,
+                    background = Color.White, onBackground = Color.Black,
+                    surface = Color.White, onSurface = Color.Black
+                )
+            } else MaterialTheme.colorScheme
+            CompositionLocalProvider(
+                LocalDensity provides LocalDensity.current.copy(fontScale = appScale),
+                LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = appFontFamily),
+                LocalContentColor provides if (appHighContrast) Color.Black else LocalContentColor.current
+            ) {
+            MaterialTheme(colorScheme = appColorScheme) {
                 var showStartupSplash by remember { mutableStateOf(true) }
 
                 LaunchedEffect(Unit) {
@@ -601,6 +637,7 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
                         }
                     )
                 }
+            }
             }
         }
     }
