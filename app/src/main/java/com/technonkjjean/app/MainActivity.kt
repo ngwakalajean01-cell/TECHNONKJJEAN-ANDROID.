@@ -225,6 +225,9 @@ private val APP_TEXT_TRANSLATIONS = mapOf(
             "Kiswahili" to "Chagua lugha unayopendelea. Chaguo lako litahifadhiwa kwenye kifaa hiki; tafsiri zitaongezwa hatua kwa hatua.",
             "Tshiluba" to "Sungula ndinga udi musue. Disungula diebe didi dibikidibua pa tshishima etshi; mibalulo ikadi kubakibua buonso buonso."
         ),
+        "Envoi en cours…" to mapOf("English" to "Sending…", "Lingala" to "Etindi…", "Kikongo" to "Kutinda…", "Kiswahili" to "Inatuma…", "Tshiluba" to "Kutuma…"),
+        "Enregistrement…" to mapOf("English" to "Saving…", "Lingala" to "Ezali kobomba…", "Kikongo" to "Kubumba…", "Kiswahili" to "Inahifadhi…", "Tshiluba" to "Kubika…"),
+        "Veuillez patienter…" to mapOf("English" to "Please wait…", "Lingala" to "Zela mwa moke…", "Kikongo" to "Lindila fioti…", "Kiswahili" to "Tafadhali subiri…", "Tshiluba" to "Lindila kaku…"),
         "Nom complet" to mapOf("English" to "Full name", "Lingala" to "Kombo mobimba", "Kikongo" to "Nkumbu ya mvimba", "Kiswahili" to "Jina kamili", "Tshiluba" to "Dina dionso"),
         "Numéro de téléphone" to mapOf("English" to "Phone number", "Lingala" to "Nimero ya telefone", "Kikongo" to "Numero ya telefone", "Kiswahili" to "Nambari ya simu", "Tshiluba" to "Nimero wa telefone"),
         "Enregistrer les modifications" to mapOf("English" to "Save changes", "Lingala" to "Bomba mbongwana", "Kikongo" to "Bumba nsobolo", "Kiswahili" to "Hifadhi mabadiliko", "Tshiluba" to "Bika mabadilu"),
