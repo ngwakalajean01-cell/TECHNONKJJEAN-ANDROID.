@@ -3,6 +3,11 @@ package com.technonkjjean.app
 import android.content.Intent
 import android.media.MediaPlayer
 import android.media.MediaRecorder
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.media.MediaMuxer
+import android.media.MediaCodec
+import java.nio.ByteBuffer
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -55,6 +60,9 @@ internal fun ClientServiceToolsPage(
     var recording by remember { mutableStateOf(false) }
     var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
     var audioFile by remember { mutableStateOf<File?>(null) }
+    var audioFiles by remember { mutableStateOf<List<File>>(emptyList()) }
+    var audioPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    var recordingMessage by remember { mutableStateOf("") }
     var stockName by remember { mutableStateOf("") }
     var stockQuantity by remember { mutableStateOf("1") }
     var stockBuy by remember { mutableStateOf("") }
@@ -100,6 +108,30 @@ internal fun ClientServiceToolsPage(
             catch (e: Exception) { error = e.message ?: "Traitement impossible." }
             finally { busy = false }
         }
+    }
+
+    fun beginAudioRecording() {
+        runCatching {
+            val file = File(context.filesDir, "audio_${System.currentTimeMillis()}.m4a")
+            val rec = if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
+            rec.setAudioSource(MediaRecorder.AudioSource.MIC)
+            rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            rec.setOutputFile(file.absolutePath)
+            rec.prepare()
+            rec.start()
+            recorder = rec
+            audioFile = file
+            recording = true
+            error = ""
+        }.onFailure { error = "Enregistrement impossible : ${it.message}" }
+    }
+
+    val recordPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) beginAudioRecording()
+        else error = "L'autorisation du microphone est nécessaire pour enregistrer."
     }
 
     val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { response ->
@@ -243,26 +275,35 @@ internal fun ClientServiceToolsPage(
                 }, modifier = Modifier.fillMaxWidth()) { Text("CHARGER LA SUITE") }
             }
             29 -> {
-                Text("Gestion locale : produits, entrées en stock, ventes et bénéfice potentiel.")
+                Text("Gestion des achats, des ventes, des quantités disponibles et des bénéfices. Les données restent enregistrées sur cet appareil.")
                 OutlinedTextField(stockName, { stockName = it }, label = { Text("Produit") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(stockQuantity, { stockQuantity = it }, label = { Text("Quantité ajoutée") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(stockQuantity, { stockQuantity = it }, label = { Text("Quantité achetée / ajoutée") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(stockBuy, { stockBuy = it }, label = { Text("Prix d'achat unitaire (FC)") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(stockSell, { stockSell = it }, label = { Text("Prix de vente unitaire (FC)") }, modifier = Modifier.fillMaxWidth())
                 Button(onClick = {
                     val qty = stockQuantity.toIntOrNull()
                     val buy = stockBuy.toDoubleOrNull()
                     val sell = stockSell.toDoubleOrNull()
-                    if (stockName.isBlank() || qty == null || qty < 0 || buy == null || buy < 0 || sell == null || sell < 0) {
+                    if (stockName.isBlank() || qty == null || qty <= 0 || buy == null || buy < 0 || sell == null || sell < 0) {
                         error = "Vérifiez le nom, la quantité et les prix."
                     } else {
                         val arr = JSONArray(stockJson)
-                        val item = JSONObject().put("name", stockName.trim()).put("quantity", qty).put("purchasePrice", buy).put("salePrice", sell)
-                        arr.put(item)
+                        var found = false
+                        for (i in 0 until arr.length()) {
+                            val row = arr.optJSONObject(i) ?: continue
+                            if (row.optString("name").equals(stockName.trim(), true)) {
+                                row.put("quantity", row.optInt("quantity") + qty)
+                                    .put("purchasePrice", buy).put("salePrice", sell)
+                                found = true
+                                break
+                            }
+                        }
+                        if (!found) arr.put(JSONObject().put("name", stockName.trim()).put("quantity", qty).put("purchasePrice", buy).put("salePrice", sell))
                         stockJson = arr.toString()
                         prefs.edit().putString("client_service_stock_v1", stockJson).apply()
                         stockName = ""; stockQuantity = "1"; stockBuy = ""; stockSell = ""; error = ""
                     }
-                }, modifier = Modifier.fillMaxWidth()) { Text("AJOUTER AU STOCK") }
+                }, modifier = Modifier.fillMaxWidth()) { Text("ENREGISTRER UN ACHAT / ENTRÉE") }
                 val items = runCatching { JSONArray(stockJson) }.getOrDefault(JSONArray())
                 var stockValue = 0.0
                 var profit = 0.0
@@ -271,14 +312,23 @@ internal fun ClientServiceToolsPage(
                     stockValue += item.optInt("quantity") * item.optDouble("purchasePrice")
                     profit += item.optInt("quantity") * (item.optDouble("salePrice") - item.optDouble("purchasePrice"))
                 }
-                Text("Valeur du stock : ${"%.0f".format(stockValue)} FC")
-                Text("Bénéfice potentiel : ${"%.0f".format(profit)} FC")
+                Text("Valeur d'achat du stock : ${"%.0f".format(stockValue)} FC")
+                Text("Bénéfice potentiel si tout est vendu : ${"%.0f".format(profit)} FC")
+                Text("Bénéfice réalisé : ${"%.0f".format(prefs.getFloat("client_stock_realized_profit", 0f))} FC")
                 for (i in 0 until items.length()) {
                     val item = items.optJSONObject(i) ?: continue
                     Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                         Column(Modifier.padding(10.dp)) {
                             Text(item.optString("name"), fontWeight = FontWeight.Bold)
-                            Text("Quantité : ${item.optInt("quantity")} | Achat : ${item.optDouble("purchasePrice")} FC | Vente : ${item.optDouble("salePrice")} FC")
+                            Text("En stock : ${item.optInt("quantity")} | Achat : ${item.optDouble("purchasePrice")} FC | Vente : ${item.optDouble("salePrice")} FC")
+                            OutlinedButton(enabled = item.optInt("quantity") > 0, onClick = {
+                                item.put("quantity", item.optInt("quantity") - 1)
+                                val realized = prefs.getFloat("client_stock_realized_profit", 0f) +
+                                    (item.optDouble("salePrice") - item.optDouble("purchasePrice")).toFloat()
+                                stockJson = items.toString()
+                                prefs.edit().putString("client_service_stock_v1", stockJson)
+                                    .putFloat("client_stock_realized_profit", realized).apply()
+                            }) { Text("ENREGISTRER UNE VENTE") }
                         }
                     }
                 }
@@ -299,32 +349,53 @@ internal fun ClientServiceToolsPage(
                 if (scanned.isNotBlank()) Text("Résultat : $scanned")
             }
             31 -> {
-                Text("Enregistrements audio M4A/AAC. La conversion du conteneur est proposée lorsque le codec du fichier est compatible.")
+                Text("Enregistrement vocal M4A/AAC, écoute, conservation et conversion vers 3GP lorsque le codec audio est compatible.")
                 Button(onClick = {
                     if (!recording) {
-                        runCatching {
-                            val file = File(context.filesDir, "audio_${System.currentTimeMillis()}.m4a")
-                            val rec = if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
-                            rec.setAudioSource(MediaRecorder.AudioSource.MIC)
-                            rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-                            rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-                            rec.setOutputFile(file.absolutePath)
-                            rec.prepare(); rec.start()
-                            recorder = rec; audioFile = file; recording = true; error = ""
-                        }.onFailure { error = "Enregistrement impossible : ${it.message}" }
+                        if (context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
+                            android.content.pm.PackageManager.PERMISSION_GRANTED) beginAudioRecording()
+                        else recordPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
                     } else {
-                        runCatching { recorder?.stop() }
+                        runCatching { recorder?.stop() }.onFailure { error = "L'enregistrement était trop court ou a échoué." }
                         runCatching { recorder?.release() }
-                        recorder = null; recording = false
-                        result = "Enregistrement sauvegardé : ${audioFile?.name}"
+                        recorder = null
+                        recording = false
+                        audioFiles = context.filesDir.listFiles()
+                            ?.filter { it.isFile && it.name.startsWith("audio_") && (it.extension == "m4a" || it.extension == "3gp") }
+                            ?.sortedByDescending { it.lastModified() }.orEmpty()
+                        result = "Enregistrement sauvegardé."
                     }
-                }, modifier = Modifier.fillMaxWidth()) { Text(if (recording) "ARRÊTER L'ENREGISTREMENT" else "DÉMARRER L'ENREGISTREMENT") }
-                audioFile?.let { file ->
-                    Text(file.name)
-                    OutlinedButton(onClick = {
-                        runCatching { MediaPlayer().apply { setDataSource(file.absolutePath); prepare(); start() } }
-                            .onFailure { error = "Lecture impossible." }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("ÉCOUTER") }
+                }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (recording) "ARRÊTER ET SAUVEGARDER" else "DÉMARRER L'ENREGISTREMENT")
+                }
+                Text("MES ENREGISTREMENTS", fontWeight = FontWeight.Bold)
+                audioFiles.forEach { file ->
+                    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Column(Modifier.padding(10.dp)) {
+                            Text(file.name, fontWeight = FontWeight.Bold)
+                            Text("${file.length() / 1024} Ko")
+                            OutlinedButton(onClick = {
+                                runCatching {
+                                    audioPlayer?.release()
+                                    audioPlayer = MediaPlayer().apply { setDataSource(file.absolutePath); prepare(); start() }
+                                }.onFailure { error = "Lecture impossible : ${it.message}" }
+                            }, modifier = Modifier.fillMaxWidth()) { Text("ÉCOUTER") }
+                            OutlinedButton(onClick = {
+                                scope.launch {
+                                    busy = true; error = ""
+                                    try {
+                                        val target = File(context.filesDir, file.nameWithoutExtension + "_converti.3gp")
+                                        convertAudioTo3gp(file.absolutePath, target.absolutePath)
+                                        audioFiles = context.filesDir.listFiles()
+                                            ?.filter { it.isFile && it.name.startsWith("audio_") && (it.extension == "m4a" || it.extension == "3gp") }
+                                            ?.sortedByDescending { it.lastModified() }.orEmpty()
+                                        result = "Conversion terminée : ${target.name}"
+                                    } catch (e: Exception) { error = e.message ?: "Conversion non prise en charge par le codec." }
+                                    finally { busy = false }
+                                }
+                            }, modifier = Modifier.fillMaxWidth()) { Text("CONVERTIR EN 3GP (CODEC COMPATIBLE)") }
+                        }
+                    }
                 }
             }
             else -> Text("Fonction non disponible.")
@@ -341,5 +412,50 @@ internal fun ClientServiceToolsPage(
                 }) { Text("COPIER") }
             }
         }
+    }
+}
+
+
+private suspend fun convertAudioTo3gp(inputPath: String, outputPath: String) = withContext(Dispatchers.IO) {
+    val extractor = MediaExtractor()
+    var muxer: MediaMuxer? = null
+    try {
+        extractor.setDataSource(inputPath)
+        var selectedTrack = -1
+        var selectedFormat: android.media.MediaFormat? = null
+        for (index in 0 until extractor.trackCount) {
+            val format = extractor.getTrackFormat(index)
+            if (format.getString(android.media.MediaFormat.KEY_MIME)?.startsWith("audio/") == true) {
+                selectedTrack = index
+                selectedFormat = format
+                break
+            }
+        }
+        if (selectedTrack < 0 || selectedFormat == null) throw IOException("Aucune piste audio trouvée.")
+        val mime = selectedFormat.getString(android.media.MediaFormat.KEY_MIME).orEmpty()
+        if (mime !in setOf("audio/mp4a-latm", "audio/3gpp", "audio/amr-wb")) {
+            throw IOException("Le codec $mime ne peut pas être converti en conteneur 3GP sur cet appareil.")
+        }
+        muxer = MediaMuxer(outputPath, MediaMuxer.OutputFormat.MUXER_OUTPUT_3GPP)
+        val outTrack = muxer.addTrack(selectedFormat)
+        extractor.selectTrack(selectedTrack)
+        muxer.start()
+        val buffer = ByteBuffer.allocate(1024 * 1024)
+        val info = MediaCodec.BufferInfo()
+        while (true) {
+            buffer.clear()
+            val size = extractor.readSampleData(buffer, 0)
+            if (size < 0) break
+            info.offset = 0
+            info.size = size
+            info.presentationTimeUs = extractor.sampleTime
+            info.flags = extractor.sampleFlags
+            muxer.writeSampleData(outTrack, buffer, info)
+            extractor.advance()
+        }
+        muxer.stop()
+    } finally {
+        runCatching { muxer?.release() }
+        extractor.release()
     }
 }
