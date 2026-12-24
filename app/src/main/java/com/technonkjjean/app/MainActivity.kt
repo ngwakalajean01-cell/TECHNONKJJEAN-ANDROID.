@@ -225,6 +225,31 @@ private val APP_TEXT_TRANSLATIONS = mapOf(
             "Kiswahili" to "Chagua lugha unayopendelea. Chaguo lako litahifadhiwa kwenye kifaa hiki; tafsiri zitaongezwa hatua kwa hatua.",
             "Tshiluba" to "Sungula ndinga udi musue. Disungula diebe didi dibikidibua pa tshishima etshi; mibalulo ikadi kubakibua buonso buonso."
         ),
+        "Retour" to mapOf("English" to "Back", "Lingala" to "Zonga", "Kikongo" to "Vutuka", "Kiswahili" to "Rudi", "Tshiluba" to "Bujika"),
+        "Précédent" to mapOf("English" to "Previous", "Lingala" to "Oyo eleki", "Kikongo" to "Yina me luta", "Kiswahili" to "Iliyotangulia", "Tshiluba" to "Mudi ku ntwala"),
+        "Suivant" to mapOf("English" to "Next", "Lingala" to "Oyo elandi", "Kikongo" to "Yina ke landa", "Kiswahili" to "Ifuatayo", "Tshiluba" to "Mudi kulonda"),
+        "Terminer" to mapOf("English" to "Finish", "Lingala" to "Silisa", "Kikongo" to "Manisa", "Kiswahili" to "Maliza", "Tshiluba" to "Manisha"),
+        "⚙️ Fermer les paramètres" to mapOf("English" to "⚙️ Close settings", "Lingala" to "⚙️ Kanga paramètres", "Kikongo" to "⚙️ Kanga mimbongo", "Kiswahili" to "⚙️ Funga mipangilio", "Tshiluba" to "⚙️ Kanga mibangu"),
+        "⚙️ Paramètres d'affichage et de navigation" to mapOf("English" to "⚙️ Display and navigation settings", "Lingala" to "⚙️ Paramètres ya komona mpe kotambola", "Kikongo" to "⚙️ Mimbongo ya mona ye tambula", "Kiswahili" to "⚙️ Mipangilio ya mwonekano na urambazaji", "Tshiluba" to "⚙️ Mibangu ya kumona ne kutambuluisha"),
+        "Écrire un message…" to mapOf("English" to "Write a message…", "Lingala" to "Komá nsango…", "Kikongo" to "Sonika nsangu…", "Kiswahili" to "Andika ujumbe…", "Tshiluba" to "Soneka nsangu…"),
+        "Modifier le message…" to mapOf("English" to "Edit message…", "Lingala" to "Bongola nsango…", "Kikongo" to "Sobola nsangu…", "Kiswahili" to "Hariri ujumbe…", "Tshiluba" to "Bongesha nsangu…"),
+        "Modifier le message..." to mapOf("English" to "Edit message...", "Lingala" to "Bongola nsango...", "Kikongo" to "Sobola nsangu...", "Kiswahili" to "Hariri ujumbe...", "Tshiluba" to "Bongesha nsangu..."),
+        "Écrire un message..." to mapOf("English" to "Write a message...", "Lingala" to "Komá nsango...", "Kikongo" to "Sonika nsangu...", "Kiswahili" to "Andika ujumbe...", "Tshiluba" to "Soneka nsangu..."),
+        "ACTUALISATION…" to mapOf("English" to "REFRESHING…", "Lingala" to "KOZONGISA…", "Kikongo" to "KUVUTULA…", "Kiswahili" to "INASASISHA…", "Tshiluba" to "KUBONGESHA…"),
+        "↻ ACTUALISER" to mapOf("English" to "↻ REFRESH", "Lingala" to "↻ ZONGISA", "Kikongo" to "↻ VUTULA", "Kiswahili" to "↻ SASISHA", "Tshiluba" to "↻ BONGESHA"),
+        "TRAITEMENT…" to mapOf("English" to "PROCESSING…", "Lingala" to "EZALI KOSALA…", "Kikongo" to "KUSALA…", "Kiswahili" to "INACHAKATA…", "Tshiluba" to "KUSALA…"),
+        "PAYEZ ICI" to mapOf("English" to "PAY HERE", "Lingala" to "FUTA AWA", "Kikongo" to "FUTA AWA", "Kiswahili" to "LIPA HAPA", "Tshiluba" to "FUTA APA"),
+        "Actualisation..." to mapOf("English" to "Refreshing...", "Lingala" to "Kozongisa...", "Kikongo" to "Kuvutula...", "Kiswahili" to "Inasasisha...", "Tshiluba" to "Kubongesha..."),
+        "🔄 Mise à jour" to mapOf("English" to "🔄 Refresh", "Lingala" to "🔄 Bongisa", "Kikongo" to "🔄 Vutula", "Kiswahili" to "🔄 Sasisha", "Tshiluba" to "🔄 Bongesha"),
+        "Micro activé" to mapOf("English" to "Microphone on", "Lingala" to "Micro efungwami", "Kikongo" to "Micro me kanguka", "Kiswahili" to "Maikrofoni imewashwa", "Tshiluba" to "Micro udi mufungulue"),
+        "Micro coupé" to mapOf("English" to "Microphone off", "Lingala" to "Micro ekangami", "Kikongo" to "Micro me kangama", "Kiswahili" to "Maikrofoni imezimwa", "Tshiluba" to "Micro udi mukangame"),
+        "Caméra active" to mapOf("English" to "Camera on", "Lingala" to "Camera efungwami", "Kikongo" to "Camera me kanguka", "Kiswahili" to "Kamera imewashwa", "Tshiluba" to "Camera udi mufungulue"),
+        "Caméra coupée" to mapOf("English" to "Camera off", "Lingala" to "Camera ekangami", "Kikongo" to "Camera me kangama", "Kiswahili" to "Kamera imezimwa", "Tshiluba" to "Camera udi mukangame"),
+        "Arrêter le Micro" to mapOf("English" to "Stop microphone", "Lingala" to "Telemisa micro", "Kikongo" to "Katula micro", "Kiswahili" to "Simamisha maikrofoni", "Tshiluba" to "Imika micro"),
+        "Micro" to mapOf("English" to "Microphone", "Lingala" to "Micro", "Kikongo" to "Micro", "Kiswahili" to "Maikrofoni", "Tshiluba" to "Micro"),
+        "Envoi..." to mapOf("English" to "Sending...", "Lingala" to "Etindi...", "Kikongo" to "Kutinda...", "Kiswahili" to "Inatuma...", "Tshiluba" to "Kutuma..."),
+        "Envoyer" to mapOf("English" to "Send", "Lingala" to "Tinda", "Kikongo" to "Tinda", "Kiswahili" to "Tuma", "Tshiluba" to "Tuma"),
+        "Envoyer le fichier" to mapOf("English" to "Send file", "Lingala" to "Tinda fisyé", "Kikongo" to "Tinda fisyé", "Kiswahili" to "Tuma faili", "Tshiluba" to "Tuma file"),
         "Envoi en cours…" to mapOf("English" to "Sending…", "Lingala" to "Etindi…", "Kikongo" to "Kutinda…", "Kiswahili" to "Inatuma…", "Tshiluba" to "Kutuma…"),
         "Enregistrement…" to mapOf("English" to "Saving…", "Lingala" to "Ezali kobomba…", "Kikongo" to "Kubumba…", "Kiswahili" to "Inahifadhi…", "Tshiluba" to "Kubika…"),
         "Veuillez patienter…" to mapOf("English" to "Please wait…", "Lingala" to "Zela mwa moke…", "Kikongo" to "Lindila fioti…", "Kiswahili" to "Tafadhali subiri…", "Tshiluba" to "Lindila kaku…"),
@@ -4147,7 +4172,7 @@ private fun TrouvezIciToutAccueil(
                 },
                 modifier = Modifier.weight(1f)
             ) {
-                Text(if (wizardPage == 1) "Retour" else "Précédent")
+                Text(translateAppText(if (wizardPage == 1) "Retour" else "Précédent", LocalAppLanguage.current))
             }
 
             Button(
@@ -4187,7 +4212,7 @@ private fun TrouvezIciToutAccueil(
                 },
                 modifier = Modifier.weight(1f)
             ) {
-                Text(if (wizardPage == 6) "Terminer" else "Suivant")
+                Text(translateAppText(if (wizardPage == 6) "Terminer" else "Suivant", LocalAppLanguage.current))
             }
         }
         }
@@ -6416,7 +6441,7 @@ private fun VoirPublicationsAccueil(
                         TextButton(onClick = {
                             personalSettingsOpen = !personalSettingsOpen
                         }) {
-                            Text(if (personalSettingsOpen) "⚙️ Fermer les paramètres" else "⚙️ Paramètres d'affichage et de navigation")
+                            Text(translateAppText(if (personalSettingsOpen) "⚙️ Fermer les paramètres" else "⚙️ Paramètres d'affichage et de navigation", LocalAppLanguage.current))
                         }
 
                         if (personalSettingsOpen) {
@@ -8136,7 +8161,7 @@ private fun VoirPublicationsAccueil(
                 value = messagingDraft,
                 onValueChange = { messagingDraft = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(if (editingMessageId.isBlank()) "Écrire un message…" else "Modifier le message…") },
+                label = { Text(translateAppText(if (editingMessageId.isBlank()) "Écrire un message…" else "Modifier le message…", LocalAppLanguage.current)) },
                 minLines = 1,
                 maxLines = 4,
                 enabled = !messagingBusy
@@ -8399,7 +8424,7 @@ private fun VoirPublicationsAccueil(
                                         modifier = Modifier.fillMaxWidth(),
                                         enabled = !communityPaymentsLoading
                                     ) {
-                                        Text(if (communityPaymentsLoading) "ACTUALISATION…" else "↻ ACTUALISER")
+                                        Text(translateAppText(if (communityPaymentsLoading) "ACTUALISATION…" else "↻ ACTUALISER", LocalAppLanguage.current))
                                     }
                                 }
 
@@ -8500,7 +8525,7 @@ private fun VoirPublicationsAccueil(
                                                         modifier = Modifier.fillMaxWidth(),
                                                         enabled = !communityPaymentBusy && plan.optBoolean("is_active", true)
                                                     ) {
-                                                        Text(if (communityPaymentBusy) "TRAITEMENT…" else "PAYEZ ICI")
+                                                        Text(translateAppText(if (communityPaymentBusy) "TRAITEMENT…" else "PAYEZ ICI", LocalAppLanguage.current))
                                                     }
                                                 }
                                             }
@@ -10295,7 +10320,7 @@ private fun LettersPage(
                         onClick = { refreshKey++ },
                         enabled = !loading
                     ) {
-                        Text(if (loading) "Actualisation..." else "🔄 Mise à jour")
+                        Text(translateAppText(if (loading) "Actualisation..." else "🔄 Mise à jour", LocalAppLanguage.current))
                     }
                 }
 
@@ -27818,7 +27843,7 @@ private fun PrivateCallScreen(
                     containerColor = Color(0xFF455A64)
                 )
             ) {
-                Text(if (privateCallMicEnabled) "Micro activé" else "Micro coupé")
+                Text(translateAppText(if (privateCallMicEnabled) "Micro activé" else "Micro coupé", LocalAppLanguage.current))
             }
 
             if (privateCallType == "video") {
@@ -27832,7 +27857,7 @@ private fun PrivateCallScreen(
                         containerColor = Color(0xFF455A64)
                     )
                 ) {
-                    Text(if (privateCallCameraEnabled) "Caméra active" else "Caméra coupée")
+                    Text(translateAppText(if (privateCallCameraEnabled) "Caméra active" else "Caméra coupée", LocalAppLanguage.current))
                 }
             }
         }
@@ -27997,7 +28022,7 @@ var admAudioPreviewPlaying by remember { mutableStateOf(false) }
                     } else privateGreen
                 )
             ) {
-                Text(if (privateAudioRecording) "Arrêter le Micro" else "Micro")
+                Text(translateAppText(if (privateAudioRecording) "Arrêter le Micro" else "Micro", LocalAppLanguage.current))
             }
 
             OutlinedButton(
@@ -28163,7 +28188,7 @@ var admAudioPreviewPlaying by remember { mutableStateOf(false) }
                         containerColor = privateGreen
                     )
                 ) {
-                    Text(if (privateAdmSending) "Envoi..." else "Envoyer")
+                    Text(translateAppText(if (privateAdmSending) "Envoi..." else "Envoyer", LocalAppLanguage.current))
                 }
             }
 
@@ -28463,7 +28488,7 @@ private fun PrivateConversationComposer(
                     value = messageDraft,
                     onValueChange = { if (it.length <= 4000) messageDraft = it },
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text(if (editingPrivateMessageId.isNotBlank()) "Modifier le message..." else "Écrire un message...") },
+                    placeholder = { Text(translateAppText(if (editingPrivateMessageId.isNotBlank()) "Modifier le message..." else "Écrire un message...", LocalAppLanguage.current)) },
                     maxLines = 4
                 )
 
@@ -28588,7 +28613,7 @@ private fun PrivateConversationComposer(
                             containerColor = privateGreen
                         )
                     ) {
-                        Text(if (privateAttachmentSending) "Envoi..." else "Envoyer le fichier")
+                        Text(translateAppText(if (privateAttachmentSending) "Envoi..." else "Envoyer le fichier", LocalAppLanguage.current))
                     }
                 }
 
