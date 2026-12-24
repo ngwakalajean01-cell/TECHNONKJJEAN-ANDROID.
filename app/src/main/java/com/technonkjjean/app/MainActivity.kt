@@ -29710,7 +29710,7 @@ private fun SettingsPage(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            when (currentPage) {
+            translateAppText(when (currentPage) {
                 "menu" -> "⚙️ Paramètres"
                 "profile" -> "Mon profil"
                 "update" -> "Mettre à jour l’application"
@@ -29724,7 +29724,7 @@ private fun SettingsPage(
                 "suggestion" -> "Proposer une amélioration"
                 "report" -> "Signaler un problème"
                 else -> "Page d’aide"
-            },
+            }, LocalAppLanguage.current),
             fontSize = 25.sp,
             fontWeight = FontWeight.ExtraBold,
             color = Blue,
