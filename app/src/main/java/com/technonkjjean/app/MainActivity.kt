@@ -100,6 +100,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -29498,6 +29500,7 @@ private fun SettingsPage(
     var displayTextScale by remember { mutableStateOf(prefs.getFloat("display_text_scale", 1.0f).coerceIn(0.85f, 1.30f)) }
     var largeTextEnabled by remember { mutableStateOf(prefs.getBoolean("large_text_enabled", false)) }
     var highContrastEnabled by remember { mutableStateOf(prefs.getBoolean("high_contrast_enabled", false)) }
+    var selectedFontStyle by remember { mutableStateOf(prefs.getString("font_style", "Sans Serif") ?: "Sans Serif") }
     var notifyServices by remember { mutableStateOf(prefs.getBoolean("notify_services", true)) }
     var notifyServiceStatus by remember { mutableStateOf(prefs.getBoolean("notify_service_status", true)) }
     var notifyBible by remember { mutableStateOf(prefs.getBoolean("notify_bible", true)) }
@@ -29597,10 +29600,21 @@ private fun SettingsPage(
         message = ""
     }
 
+    val settingsFontFamily = when (selectedFontStyle) {
+        "Serif" -> FontFamily.Serif
+        "Monospace" -> FontFamily.Monospace
+        "Cursive" -> FontFamily.Cursive
+        else -> FontFamily.SansSerif
+    }
+    val settingsTextScale = (displayTextScale * if (largeTextEnabled) 1.15f else 1f).coerceIn(0.85f, 1.5f)
+    CompositionLocalProvider(
+        LocalDensity provides LocalDensity.current.copy(fontScale = settingsTextScale),
+        LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = settingsFontFamily)
+    ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(LightBackground)
+            .background(if (highContrastEnabled) Color.White else LightBackground)
             .verticalScroll(rememberScrollState())
             .padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -30226,7 +30240,7 @@ Jean Ngwakala — Administrateur""",
 
         if (currentPage == "language") {
             Text("Langue de l’application", fontWeight = FontWeight.Bold, color = Blue)
-            Text("Choisissez votre préférence. Les traductions de l’interface seront activées progressivement.")
+            Text("Choisissez la langue souhaitée. La préférence est conservée sur cet appareil ; la traduction des textes de l’application sera étendue progressivement.")
             val languageOptions = listOf(
                 "Français", "Lingala", "Kikongo", "Kiswahili", "Tshiluba",
                 "English", "Português", "Español", "العربية", "中文", "Deutsch", "Italiano",
@@ -30244,11 +30258,7 @@ Jean Ngwakala — Administrateur""",
                     onClick = {
                         selectedLanguage = language
                         prefs.edit().putString("app_language", language).apply()
-                        message = if (language == "Français") {
-                            "Le français est sélectionné."
-                        } else {
-                            "Votre préférence est enregistrée. La traduction complète de cette langue sera activée progressivement."
-                        }
+                        message = "Langue sélectionnée : $language. Votre choix est enregistré sur cet appareil."
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -30269,7 +30279,17 @@ Jean Ngwakala — Administrateur""",
                 },
                 valueRange = 0.85f..1.30f
             )
-            Text("Le réglage est enregistré sur cet appareil. Il sera appliqué progressivement aux rubriques de l’application.")
+            Text("La taille du texte est appliquée immédiatement à cet écran et enregistrée pour les prochaines ouvertures.")
+            Text("Style de police", fontWeight = FontWeight.Bold, color = Blue)
+            listOf("Sans Serif", "Serif", "Monospace", "Cursive").forEach { fontStyle ->
+                OutlinedButton(
+                    onClick = {
+                        selectedFontStyle = fontStyle
+                        prefs.edit().putString("font_style", fontStyle).apply()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text((if (selectedFontStyle == fontStyle) "✓ " else "") + fontStyle) }
+            }
         }
 
         if (currentPage == "accessibility") {
@@ -30288,7 +30308,7 @@ Jean Ngwakala — Administrateur""",
                     prefs.edit().putBoolean("high_contrast_enabled", it).apply()
                 })
             }
-            Text("Ces préférences sont enregistrées et seront appliquées progressivement aux éléments de l’interface.")
+            Text("Le texte agrandi et le contraste renforcé sont appliqués immédiatement à cet écran. Les préférences sont conservées sur cet appareil.")
         }
 
         if (currentPage == "notifications") {
@@ -30385,5 +30405,6 @@ Jean Ngwakala — Administrateur""",
                 Text("Retour à l’application")
             }
         }
+    }
     }
 }
