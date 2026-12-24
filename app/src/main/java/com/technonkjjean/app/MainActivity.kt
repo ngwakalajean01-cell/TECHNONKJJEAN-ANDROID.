@@ -224,7 +224,20 @@ private val APP_TEXT_TRANSLATIONS = mapOf(
             "Kikongo" to "Solula ndinga yina nge zola. Mponza na nge ta bumbama na telefone yayi; mabongoli ta yika bukiki-bukiki.",
             "Kiswahili" to "Chagua lugha unayopendelea. Chaguo lako litahifadhiwa kwenye kifaa hiki; tafsiri zitaongezwa hatua kwa hatua.",
             "Tshiluba" to "Sungula ndinga udi musue. Disungula diebe didi dibikidibua pa tshishima etshi; mibalulo ikadi kubakibua buonso buonso."
-        )
+        ),
+        "Nom complet" to mapOf("English" to "Full name", "Lingala" to "Kombo mobimba", "Kikongo" to "Nkumbu ya mvimba", "Kiswahili" to "Jina kamili", "Tshiluba" to "Dina dionso"),
+        "Numéro de téléphone" to mapOf("English" to "Phone number", "Lingala" to "Nimero ya telefone", "Kikongo" to "Numero ya telefone", "Kiswahili" to "Nambari ya simu", "Tshiluba" to "Nimero wa telefone"),
+        "Enregistrer les modifications" to mapOf("English" to "Save changes", "Lingala" to "Bomba mbongwana", "Kikongo" to "Bumba nsobolo", "Kiswahili" to "Hifadhi mabadiliko", "Tshiluba" to "Bika mabadilu"),
+        "Mot de passe actuel" to mapOf("English" to "Current password", "Lingala" to "Mot de passe ya sikoyo", "Kikongo" to "Senha ya ntangu yayi", "Kiswahili" to "Nenosiri la sasa", "Tshiluba" to "Mufungilu wa malu"),
+        "Nouveau mot de passe (6 à 8 chiffres)" to mapOf("English" to "New password (6 to 8 digits)", "Lingala" to "Mot de passe ya sika (mituya 6 kino 8)", "Kikongo" to "Senha ya mpa (mimvese 6 ti 8)", "Kiswahili" to "Nenosiri jipya (tarakimu 6 hadi 8)", "Tshiluba" to "Mufungilu mupia (6 kuenda 8 wa mituya)"),
+        "Confirmer le nouveau mot de passe" to mapOf("English" to "Confirm new password", "Lingala" to "Ndima mot de passe ya sika", "Kikongo" to "Kangula diaka senha ya mpa", "Kiswahili" to "Thibitisha nenosiri jipya", "Tshiluba" to "Kakidila mufungilu mupia"),
+        "Modifier le mot de passe" to mapOf("English" to "Change password", "Lingala" to "Bobongola mot de passe", "Kikongo" to "Sobola senha", "Kiswahili" to "Badilisha nenosiri", "Tshiluba" to "Sobola mufungilu"),
+        "Enregistrer la photo" to mapOf("English" to "Save photo", "Lingala" to "Bomba foto", "Kikongo" to "Bumba kifwani", "Kiswahili" to "Hifadhi picha", "Tshiluba" to "Bika foto"),
+        "Envoyer le signalement" to mapOf("English" to "Send report", "Lingala" to "Tinda sango", "Kikongo" to "Tinda nsangu", "Kiswahili" to "Tuma ripoti", "Tshiluba" to "Tuma disakidilu"),
+        "Envoyer la proposition" to mapOf("English" to "Send suggestion", "Lingala" to "Tinda likanisi", "Kikongo" to "Tinda ndongisila", "Kiswahili" to "Tuma pendekezo", "Tshiluba" to "Tuma mulombu"),
+        "Détails du problème" to mapOf("English" to "Problem details", "Lingala" to "Makanisi ya mokakatano", "Kikongo" to "Mambu ya mpasi", "Kiswahili" to "Maelezo ya tatizo", "Tshiluba" to "Milandu ya dikenga"),
+        "Description de la proposition" to mapOf("English" to "Suggestion description", "Lingala" to "Ndimbola ya likanisi", "Kikongo" to "Nsasila ya ndongisila", "Kiswahili" to "Maelezo ya pendekezo", "Tshiluba" to "Ndimbola wa mulombu"),
+        "Gérez les messages reçus lorsque TECHNONKJJEAN est en arrière-plan ou fermé." to mapOf("English" to "Manage messages received while TECHNONKJJEAN is in the background or closed.", "Lingala" to "Sala mayebisi oyo ozwi ntango TECHNONKJJEAN ezali na sima to ekangami.", "Kikongo" to "Lungisa bansangu yina nge me baka ntangu TECHNONKJJEAN kele na nima to me kangama.", "Kiswahili" to "Dhibiti ujumbe unaopokelewa TECHNONKJJEAN ikiwa nyuma au imefungwa.", "Tshiluba" to "Longesha mayisha udi mupokela TECHNONKJJEAN mu nyuma anyi mu kukangama.")
     )
 
 private fun translateAppText(source: String, language: String): String {
@@ -30334,7 +30347,7 @@ Jean Ngwakala — Administrateur""",
                     onClick = {
                         selectedLanguage = language
                         prefs.edit().putString("app_language", language).apply()
-                        message = "Langue sélectionnée : $language. Votre choix est enregistré sur cet appareil."
+                        message = translateAppText("Langue sélectionnée : ", LocalAppLanguage.current) + language + translateAppText(". Votre choix est enregistré sur cet appareil.", LocalAppLanguage.current)
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
