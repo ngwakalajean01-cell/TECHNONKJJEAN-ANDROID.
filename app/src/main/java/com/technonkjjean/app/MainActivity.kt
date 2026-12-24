@@ -29885,7 +29885,7 @@ private fun SettingsPage(
                     enabled = !sending,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(if (sending) "Envoi en cours…" else "Enregistrer la photo")
+                    Text(if (sending) translateAppText("Envoi en cours…", LocalAppLanguage.current) else translateAppText("Enregistrer la photo", LocalAppLanguage.current))
                 }
             }
 
@@ -29975,7 +29975,7 @@ private fun SettingsPage(
                 enabled = !sending,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (sending) "Enregistrement…" else "Enregistrer les modifications")
+                Text(if (sending) translateAppText("Enregistrement…", LocalAppLanguage.current) else translateAppText("Enregistrer les modifications", LocalAppLanguage.current))
             }
             if (message.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
@@ -30064,7 +30064,7 @@ private fun SettingsPage(
                 enabled = !sending,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (sending) "Veuillez patienter…" else "Modifier le mot de passe")
+                Text(if (sending) translateAppText("Veuillez patienter…", LocalAppLanguage.current) else translateAppText("Modifier le mot de passe", LocalAppLanguage.current))
             }
             if (message.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
@@ -30140,7 +30140,7 @@ private fun SettingsPage(
             OutlinedTextField(
                 value = description,
                 onValueChange = { description = it },
-                label = { Text(if (isReport) "Détails du problème" else "Description de la proposition") },
+                label = { Text(translateAppText(if (isReport) "Détails du problème" else "Description de la proposition", LocalAppLanguage.current)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 4
             )
@@ -30259,7 +30259,7 @@ private fun SettingsPage(
                 enabled = !sending,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (sending) "Envoi en cours…" else if (isReport) "Envoyer le signalement" else "Envoyer la proposition")
+                Text(if (sending) translateAppText("Envoi en cours…", LocalAppLanguage.current) else translateAppText(if (isReport) "Envoyer le signalement" else "Envoyer la proposition", LocalAppLanguage.current))
             }
             if (message.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
