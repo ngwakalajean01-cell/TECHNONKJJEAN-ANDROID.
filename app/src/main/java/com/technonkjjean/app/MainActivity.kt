@@ -30282,7 +30282,7 @@ private fun SettingsPage(
         }
 
         if (currentPage == "help") {
-            Text(translateAppText("", LocalAppLanguage.current)"PAGE D’AIDE — TECHNONKJJEAN
+            Text(translateAppText("""PAGE D’AIDE — TECHNONKJJEAN
 
 Chèr(e) utilisateur(trice),
 
@@ -30319,7 +30319,7 @@ Merci pour votre confiance et votre collaboration !
 
 Cordialement,
 TECHNONKJJEAN
-Jean Ngwakala — Administrateur""",
+Jean Ngwakala — Administrateur""", LocalAppLanguage.current),
                 color = Dark
             )
             Spacer(Modifier.height(12.dp))
