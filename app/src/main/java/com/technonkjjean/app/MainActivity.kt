@@ -29699,14 +29699,6 @@ private fun SettingsPage(
     onBack: () -> Unit
 ) {
     var currentPage by remember { mutableStateOf("menu") }
-    BackHandler(enabled = currentPage != "menu" || true) {
-        if (currentPage != "menu") {
-            currentPage = "menu"
-            message = ""
-        } else {
-            onBack()
-        }
-    }
     var subject by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var reportType by remember { mutableStateOf("Problème technique") }
@@ -29715,6 +29707,15 @@ private fun SettingsPage(
     var confirmPassword by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+
+    BackHandler {
+        if (currentPage != "menu") {
+            currentPage = "menu"
+            message = ""
+        } else {
+            onBack()
+        }
+    }
     var selectedLanguage by remember { mutableStateOf(prefs.getString("app_language", "Français") ?: "Français") }
     var displayTextScale by remember { mutableStateOf(prefs.getFloat("display_text_scale", 1.0f).coerceIn(0.85f, 1.30f)) }
     var largeTextEnabled by remember { mutableStateOf(prefs.getBoolean("large_text_enabled", false)) }
