@@ -1,0 +1,345 @@
+package com.technonkjjean.app
+
+import android.content.Intent
+import android.media.MediaPlayer
+import android.media.MediaRecorder
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+
+private data class ToolQuestion(val id: Long, val prompt: String, val options: List<String>)
+
+@Composable
+internal fun ClientServiceToolsPage(
+    serviceNumber: Int,
+    serviceTitle: String,
+    prefs: android.content.SharedPreferences,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val scroll = rememberScrollState()
+    var input by remember { mutableStateOf("") }
+    var subject by remember { mutableStateOf("Mathématiques") }
+    var sourceLanguage by remember { mutableStateOf("Français") }
+    var targetLanguage by remember { mutableStateOf("Lingala") }
+    var result by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var qrBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var scanned by remember { mutableStateOf("") }
+    var recording by remember { mutableStateOf(false) }
+    var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
+    var audioFile by remember { mutableStateOf<File?>(null) }
+    var stockName by remember { mutableStateOf("") }
+    var stockQuantity by remember { mutableStateOf("1") }
+    var stockBuy by remember { mutableStateOf("") }
+    var stockSell by remember { mutableStateOf("") }
+    var stockJson by remember { mutableStateOf(prefs.getString("client_service_stock_v1", "[]") ?: "[]") }
+    var questions by remember { mutableStateOf<List<ToolQuestion>>(emptyList()) }
+    var answers by remember { mutableStateOf<Map<Long, String>>(emptyMap()) }
+    var examOffset by remember { mutableStateOf(0) }
+    var examCategory by remember { mutableStateOf("") }
+
+    suspend fun callTool(task: String, extra: JSONObject = JSONObject()): JSONObject = withContext(Dispatchers.IO) {
+        val token = prefs.getString("SESSION_TOKEN", "").orEmpty()
+        if (token.isBlank()) throw IOException("Session expirée. Reconnectez-vous.")
+        val payload = JSONObject(extra.toString()).put("sessionToken", token).put("task", task)
+        val url = BuildConfig.SUPABASE_URL.trimEnd('/') + "/functions/v1/client-service-tools"
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 20000
+            readTimeout = 90000
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("apikey", BuildConfig.SUPABASE_KEY)
+            setRequestProperty("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
+        }
+        try {
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val code = connection.responseCode
+            val body = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val json = runCatching { JSONObject(body) }.getOrElse { throw IOException("Réponse serveur illisible (HTTP $code).") }
+            if (code !in 200..299 || !json.optBoolean("success", false)) {
+                throw IOException(json.optString("error", "Service temporairement indisponible."))
+            }
+            json
+        } finally { connection.disconnect() }
+    }
+
+    fun runAi(task: String, extra: JSONObject = JSONObject()) {
+        if (input.isBlank()) { error = "Saisissez d'abord un texte ou un exercice."; return }
+        scope.launch {
+            busy = true; error = ""; result = ""
+            try { result = callTool(task, extra.put("text", input.trim())).optString("answer") }
+            catch (e: Exception) { error = e.message ?: "Traitement impossible." }
+            finally { busy = false }
+        }
+    }
+
+    val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { response ->
+        if (response.resultCode == android.app.Activity.RESULT_OK) {
+            input = response.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+        }
+    }
+    val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { response ->
+        scanned = response.contents.orEmpty()
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching { recorder?.release() }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(14.dp)) {
+        TextButton(onClick = onBack) { Text("← Retour aux services") }
+        Text(serviceTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("Votre espace de travail reste accessible après validation ADM et confirmation du paiement.", style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(12.dp))
+
+        when (serviceNumber) {
+            20, 21, 22, 23, 26, 27, 28 -> {
+                if (serviceNumber == 22) OutlinedTextField(subject, { subject = it }, label = { Text("Matière scolaire") }, modifier = Modifier.fillMaxWidth())
+                if (serviceNumber == 23) {
+                    OutlinedTextField(sourceLanguage, { sourceLanguage = it }, label = { Text("Langue source") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(targetLanguage, { targetLanguage = it }, label = { Text("Langue cible") }, modifier = Modifier.fillMaxWidth())
+                    Text("Langues prises en charge : Français, English, Lingala, Kikongo, Swahili et Tshiluba.")
+                }
+                OutlinedTextField(
+                    input, { input = it },
+                    label = { Text(when (serviceNumber) {
+                        20 -> "Mot à rechercher"; 21 -> "Exercice mathématique"; 22 -> "Votre question"
+                        23 -> "Texte à traduire"; 26 -> "Cours à résumer"; 27 -> "Thème informatique"
+                        else -> "Texte à corriger"
+                    }) },
+                    modifier = Modifier.fillMaxWidth(), minLines = 4
+                )
+                Button(enabled = !busy, onClick = {
+                    when (serviceNumber) {
+                        20 -> runAi("dictionary_lookup")
+                        21 -> runAi("math_assistant")
+                        22 -> runAi("school_assistant", JSONObject().put("subject", subject))
+                        23 -> runAi("translate", JSONObject().put("sourceLanguage", sourceLanguage).put("targetLanguage", targetLanguage))
+                        26 -> runAi("summarize")
+                        27 -> runAi("digital_lesson")
+                        28 -> runAi("correct_french")
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Traitement…" else "LANCER") }
+            }
+            24 -> {
+                Text("Transcription vocale en texte à l'aide du moteur de reconnaissance installé sur Android.")
+                OutlinedButton(onClick = {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR")
+                        putExtra(RecognizerIntent.EXTRA_PROMPT, "Parlez maintenant")
+                    }
+                    runCatching { speechLauncher.launch(intent) }.onFailure { error = "Aucun moteur de reconnaissance vocale n'est installé." }
+                }, modifier = Modifier.fillMaxWidth()) { Text("🎙 DÉMARRER LA TRANSCRIPTION") }
+                OutlinedTextField(input, { input = it }, label = { Text("Texte transcrit") }, modifier = Modifier.fillMaxWidth(), minLines = 5)
+                Button(onClick = {
+                    (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                        .setPrimaryClip(android.content.ClipData.newPlainText("Transcription", input))
+                    result = "Texte copié."
+                }, modifier = Modifier.fillMaxWidth()) { Text("COPIER LE TEXTE") }
+            }
+            25 -> {
+                OutlinedTextField(examCategory, { examCategory = it }, label = { Text("Discipline ou domaine (facultatif)") }, modifier = Modifier.fillMaxWidth())
+                Button(enabled = !busy, onClick = {
+                    scope.launch {
+                        busy = true; error = ""
+                        try {
+                            val response = callTool("exam_list", JSONObject().put("category", examCategory).put("offset", examOffset).put("limit", 30))
+                            val array = response.optJSONArray("questions") ?: JSONArray()
+                            val next = (0 until array.length()).mapNotNull { i ->
+                                val q = array.optJSONObject(i) ?: return@mapNotNull null
+                                val opts = q.optJSONArray("options") ?: JSONArray()
+                                ToolQuestion(q.optLong("id"), q.optString("prompt"), (0 until opts.length()).map { opts.optString(it) })
+                            }
+                            questions = questions + next
+                            examOffset = response.optInt("nextOffset", examOffset + next.size)
+                            if (questions.isEmpty()) result = "Aucune question n'est publiée dans ce domaine."
+                        } catch (e: Exception) { error = e.message ?: "Chargement impossible." }
+                        finally { busy = false }
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("CHARGER LES QUESTIONS") }
+                questions.forEach { q ->
+                    Card(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                        Column(Modifier.padding(10.dp)) {
+                            Text(q.prompt, fontWeight = FontWeight.Bold)
+                            q.options.forEach { option ->
+                                TextButton(onClick = { answers = answers + (q.id to option) }) {
+                                    Text((if (answers[q.id] == option) "☑ " else "□ ") + option)
+                                }
+                            }
+                            OutlinedTextField(answers[q.id].orEmpty(), { answers = answers + (q.id to it) }, label = { Text("Votre réponse") }, modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+                Button(enabled = questions.isNotEmpty() && !busy, onClick = {
+                    scope.launch {
+                        busy = true; error = ""
+                        try {
+                            val responses = JSONArray()
+                            questions.forEach { q -> responses.put(JSONObject().put("id", q.id).put("answer", answers[q.id].orEmpty())) }
+                            val graded = callTool("exam_grade", JSONObject().put("category", examCategory).put("responses", responses))
+                            val rows = graded.optJSONArray("results") ?: JSONArray()
+                            val report = StringBuilder("RÉSULTAT : ${graded.optInt("score")} / ${graded.optInt("total")}\n\n")
+                            for (i in 0 until rows.length()) {
+                                val row = rows.optJSONObject(i) ?: continue
+                                report.append(if (row.optBoolean("correct")) "✓ " else "✗ ")
+                                    .append(row.optString("prompt")).append("\nVotre réponse : ")
+                                    .append(row.optString("userAnswer")).append("\nRéponse correcte : ")
+                                    .append(row.optString("expectedAnswer")).append("\nExplication : ")
+                                    .append(row.optString("explanation")).append("\n\n")
+                            }
+                            result = report.toString()
+                        } catch (e: Exception) { error = e.message ?: "Correction impossible." }
+                        finally { busy = false }
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("VALIDER MES RÉPONSES") }
+                OutlinedButton(enabled = !busy, onClick = {
+                    scope.launch {
+                        busy = true
+                        try {
+                            val response = callTool("exam_list", JSONObject().put("category", examCategory).put("offset", examOffset).put("limit", 30))
+                            val array = response.optJSONArray("questions") ?: JSONArray()
+                            val next = (0 until array.length()).mapNotNull { i ->
+                                val q = array.optJSONObject(i) ?: return@mapNotNull null
+                                val opts = q.optJSONArray("options") ?: JSONArray()
+                                ToolQuestion(q.optLong("id"), q.optString("prompt"), (0 until opts.length()).map { opts.optString(it) })
+                            }
+                            questions = questions + next
+                            examOffset = response.optInt("nextOffset", examOffset + next.size)
+                        } catch (e: Exception) { error = e.message ?: "Chargement impossible." }
+                        finally { busy = false }
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("CHARGER LA SUITE") }
+            }
+            29 -> {
+                Text("Gestion locale : produits, entrées en stock, ventes et bénéfice potentiel.")
+                OutlinedTextField(stockName, { stockName = it }, label = { Text("Produit") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(stockQuantity, { stockQuantity = it }, label = { Text("Quantité ajoutée") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(stockBuy, { stockBuy = it }, label = { Text("Prix d'achat unitaire (FC)") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(stockSell, { stockSell = it }, label = { Text("Prix de vente unitaire (FC)") }, modifier = Modifier.fillMaxWidth())
+                Button(onClick = {
+                    val qty = stockQuantity.toIntOrNull()
+                    val buy = stockBuy.toDoubleOrNull()
+                    val sell = stockSell.toDoubleOrNull()
+                    if (stockName.isBlank() || qty == null || qty < 0 || buy == null || buy < 0 || sell == null || sell < 0) {
+                        error = "Vérifiez le nom, la quantité et les prix."
+                    } else {
+                        val arr = JSONArray(stockJson)
+                        val item = JSONObject().put("name", stockName.trim()).put("quantity", qty).put("purchasePrice", buy).put("salePrice", sell)
+                        arr.put(item)
+                        stockJson = arr.toString()
+                        prefs.edit().putString("client_service_stock_v1", stockJson).apply()
+                        stockName = ""; stockQuantity = "1"; stockBuy = ""; stockSell = ""; error = ""
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("AJOUTER AU STOCK") }
+                val items = runCatching { JSONArray(stockJson) }.getOrDefault(JSONArray())
+                var stockValue = 0.0
+                var profit = 0.0
+                for (i in 0 until items.length()) {
+                    val item = items.optJSONObject(i) ?: continue
+                    stockValue += item.optInt("quantity") * item.optDouble("purchasePrice")
+                    profit += item.optInt("quantity") * (item.optDouble("salePrice") - item.optDouble("purchasePrice"))
+                }
+                Text("Valeur du stock : ${"%.0f".format(stockValue)} FC")
+                Text("Bénéfice potentiel : ${"%.0f".format(profit)} FC")
+                for (i in 0 until items.length()) {
+                    val item = items.optJSONObject(i) ?: continue
+                    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Column(Modifier.padding(10.dp)) {
+                            Text(item.optString("name"), fontWeight = FontWeight.Bold)
+                            Text("Quantité : ${item.optInt("quantity")} | Achat : ${item.optDouble("purchasePrice")} FC | Vente : ${item.optDouble("salePrice")} FC")
+                        }
+                    }
+                }
+            }
+            30 -> {
+                OutlinedTextField(input, { input = it }, label = { Text("Texte, lien ou coordonnées") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                Button(onClick = {
+                    if (input.isBlank()) { error = "Saisissez le contenu du QR code."; return@Button }
+                    runCatching {
+                        val matrix = QRCodeWriter().encode(input, BarcodeFormat.QR_CODE, 640, 640)
+                        val bitmap = android.graphics.Bitmap.createBitmap(640, 640, android.graphics.Bitmap.Config.ARGB_8888)
+                        for (x in 0 until 640) for (y in 0 until 640) bitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+                        qrBitmap = bitmap; error = ""
+                    }.onFailure { error = "Génération impossible." }
+                }, modifier = Modifier.fillMaxWidth()) { Text("GÉNÉRER LE QR CODE") }
+                qrBitmap?.let { Image(it.asImageBitmap(), "QR code généré", Modifier.fillMaxWidth().height(230.dp)) }
+                Button(onClick = { scanLauncher.launch(ScanOptions().setPrompt("Scanner un QR code").setBeepEnabled(false).setOrientationLocked(false)) }, modifier = Modifier.fillMaxWidth()) { Text("SCANNER UN QR CODE") }
+                if (scanned.isNotBlank()) Text("Résultat : $scanned")
+            }
+            31 -> {
+                Text("Enregistrements audio M4A/AAC. La conversion du conteneur est proposée lorsque le codec du fichier est compatible.")
+                Button(onClick = {
+                    if (!recording) {
+                        runCatching {
+                            val file = File(context.filesDir, "audio_${System.currentTimeMillis()}.m4a")
+                            val rec = if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
+                            rec.setAudioSource(MediaRecorder.AudioSource.MIC)
+                            rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+                            rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+                            rec.setOutputFile(file.absolutePath)
+                            rec.prepare(); rec.start()
+                            recorder = rec; audioFile = file; recording = true; error = ""
+                        }.onFailure { error = "Enregistrement impossible : ${it.message}" }
+                    } else {
+                        runCatching { recorder?.stop() }
+                        runCatching { recorder?.release() }
+                        recorder = null; recording = false
+                        result = "Enregistrement sauvegardé : ${audioFile?.name}"
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text(if (recording) "ARRÊTER L'ENREGISTREMENT" else "DÉMARRER L'ENREGISTREMENT") }
+                audioFile?.let { file ->
+                    Text(file.name)
+                    OutlinedButton(onClick = {
+                        runCatching { MediaPlayer().apply { setDataSource(file.absolutePath); prepare(); start() } }
+                            .onFailure { error = "Lecture impossible." }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("ÉCOUTER") }
+                }
+            }
+            else -> Text("Fonction non disponible.")
+        }
+        if (busy) CircularProgressIndicator()
+        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+        if (result.isNotBlank()) Card(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+            Column(Modifier.padding(12.dp)) {
+                Text("RÉSULTAT", fontWeight = FontWeight.Bold)
+                Text(result)
+                TextButton(onClick = {
+                    (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                        .setPrimaryClip(android.content.ClipData.newPlainText("Résultat", result))
+                }) { Text("COPIER") }
+            }
+        }
+    }
+}
