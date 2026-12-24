@@ -19,6 +19,20 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.TextLayoutResult
 
+internal val supportedAppLanguages = listOf(
+    "Français", "English", "Lingala", "Kikongo", "Kiswahili", "Tshiluba",
+    "Español", "Português", "Deutsch", "Italiano", "Nederlands", "Русский",
+    "中文", "日本語", "한국어", "हिन्दी", "اردو", "বাংলা", "Türkçe", "Ελληνικά",
+    "עברית", "فارسی", "العربية", "Kinyarwanda", "Kirundi", "Luganda",
+    "Kikuyu", "Shona", "isiZulu", "isiXhosa", "Afrikaans", "Hausa",
+    "Yorùbá", "Igbo", "Somali", "Oromo", "አማርኛ", "Wolof", "Malagasy",
+    "Chichewa", "Setswana", "Sesotho", "Ewe", "Akan (Twi)", "Bambara",
+    "Fulfulde", "Indonesian", "Bahasa Melayu", "ไทย", "Tiếng Việt",
+    "Polski", "Українська", "Română", "Svenska", "Norsk", "Dansk",
+    "Suomi", "Čeština", "Magyar", "Српски", "Hrvatski", "Български",
+    "नेपाली", "ភាសាខ្មែរ", "မြန်မာဘာသာ", "ລາວ", "ქართული", "Հայերեն"
+).distinct()
+
 internal val LocalAppLanguage = compositionLocalOf { "Français" }
 internal val LocalHighContrast = compositionLocalOf { false }
 
