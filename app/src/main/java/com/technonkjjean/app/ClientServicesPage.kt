@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -1097,7 +1096,6 @@ private fun ExamQuestionBankCard() {
     var domains by remember { mutableStateOf<List<ExamDomain>>(emptyList()) }
     var selectedDomain by remember { mutableStateOf<ExamDomain?>(null) }
     var questions by remember { mutableStateOf<List<ExamQuestion>>(emptyList()) }
-    var offset by remember { mutableStateOf(0) }
     var loadingDomains by remember { mutableStateOf(true) }
     var loadingQuestions by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -1137,7 +1135,6 @@ private fun ExamQuestionBankCard() {
                             modifier = Modifier.fillMaxWidth().clickable {
                                 selectedDomain = domain
                                 questions = emptyList()
-                                offset = 0
                                 revealed = emptySet()
                                 loadingQuestions = true
                                 error = ""
@@ -1186,7 +1183,7 @@ private fun ExamQuestionBankCard() {
                 questions.forEachIndexed { index, question ->
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            AppText("QUESTION ${offset + index + 1}", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                            AppText("QUESTION ${index + 1}", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
                             AppText(question.question, fontWeight = FontWeight.SemiBold)
                             question.options.forEachIndexed { optionIndex, option ->
                                 AppText("${('A'.code + optionIndex).toChar()}. $option")
@@ -1213,7 +1210,6 @@ private fun ExamQuestionBankCard() {
                                 try {
                                     val next = fetchExamQuestions(selectedDomain!!.discipline, nextOffset)
                                     questions = questions + next
-                                    offset = 0
                                 } catch (failure: Exception) {
                                     error = failure.message ?: "Impossible de charger la suite."
                                 } finally {
@@ -1235,7 +1231,6 @@ private fun ExamQuestionBankCard() {
                         scope.launch {
                             try {
                                 questions = fetchExamQuestions(domain.discipline, questions.size)
-                                offset = 0
                                 error = ""
                             } catch (failure: Exception) {
                                 error = failure.message ?: "Chargement impossible."
