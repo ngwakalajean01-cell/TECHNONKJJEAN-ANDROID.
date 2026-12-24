@@ -70,6 +70,8 @@ internal fun ClientServiceToolsPage(
     var stockJson by remember { mutableStateOf(prefs.getString("client_service_stock_v1", "[]") ?: "[]") }
     var questions by remember { mutableStateOf<List<ToolQuestion>>(emptyList()) }
     var answers by remember { mutableStateOf<Map<Long, String>>(emptyMap()) }
+    var selectedQuestionIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var showSelectedQuestions by remember { mutableStateOf(false) }
     var examOffset by remember { mutableStateOf(0) }
     var examCategory by remember { mutableStateOf("") }
 
@@ -230,9 +232,22 @@ internal fun ClientServiceToolsPage(
                         finally { busy = false }
                     }
                 }, modifier = Modifier.fillMaxWidth()) { Text("CHARGER LES QUESTIONS") }
-                questions.forEach { q ->
+                Text("${selectedQuestionIds.size} question(s) sélectionnée(s) sur ${questions.size}.")
+                OutlinedButton(onClick = { showSelectedQuestions = !showSelectedQuestions }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (showSelectedQuestions) "AFFICHER TOUTES LES QUESTIONS" else "VOIR MES QUESTIONS CHOISIES")
+                }
+                (if (showSelectedQuestions) questions.filter { it.id in selectedQuestionIds } else questions).forEach { q ->
                     Card(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
                         Column(Modifier.padding(10.dp)) {
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = q.id in selectedQuestionIds,
+                                    onCheckedChange = { checked ->
+                                        selectedQuestionIds = if (checked) selectedQuestionIds + q.id else selectedQuestionIds - q.id
+                                    }
+                                )
+                                Text("Choisir cette question", fontWeight = FontWeight.SemiBold)
+                            }
                             Text(q.prompt, fontWeight = FontWeight.Bold)
                             q.options.forEach { option ->
                                 TextButton(onClick = { answers = answers + (q.id to option) }) {
@@ -243,12 +258,14 @@ internal fun ClientServiceToolsPage(
                         }
                     }
                 }
-                Button(enabled = questions.isNotEmpty() && !busy, onClick = {
+                Button(enabled = selectedQuestionIds.isNotEmpty() && !busy, onClick = {
                     scope.launch {
                         busy = true; error = ""
                         try {
                             val responses = JSONArray()
-                            questions.forEach { q -> responses.put(JSONObject().put("id", q.id).put("answer", answers[q.id].orEmpty())) }
+                            questions.filter { it.id in selectedQuestionIds }.forEach { q ->
+                                responses.put(JSONObject().put("id", q.id).put("answer", answers[q.id].orEmpty()))
+                            }
                             val graded = callTool("exam_grade", JSONObject().put("category", examCategory).put("responses", responses))
                             val rows = graded.optJSONArray("results") ?: JSONArray()
                             val report = StringBuilder("RÉSULTAT : ${graded.optInt("score")} / ${graded.optInt("total")}\n\n")
