@@ -1,98 +1,5 @@
 package com.technonkjjean.app
 
-private val LocalAppLanguage = compositionLocalOf { "Français" }
-
-private val APP_TEXT_TRANSLATIONS = mapOf(
-        "Langue de l’application" to mapOf(
-            "English" to "App language", "Lingala" to "Lokota ya application",
-            "Kikongo" to "Ndinga ya application", "Kiswahili" to "Lugha ya programu",
-            "Tshiluba" to "Tshiluba wa application"
-        ),
-        "Réglage de l’affichage" to mapOf(
-            "English" to "Display settings", "Lingala" to "Bobongisi ya lolenge ya komona",
-            "Kikongo" to "Bongisi ya mona", "Kiswahili" to "Mipangilio ya mwonekano",
-            "Tshiluba" to "Mibangu ya kumona"
-        ),
-        "Taille du texte : " to mapOf(
-            "English" to "Text size: ", "Lingala" to "Bonene ya makomi: ",
-            "Kikongo" to "Nene ya masono: ", "Kiswahili" to "Ukubwa wa maandishi: ",
-            "Tshiluba" to "Bunene bwa mikanda: "
-        ),
-        "Style de police" to mapOf(
-            "English" to "Font style", "Lingala" to "Lolenge ya makomi",
-            "Kikongo" to "Lutangu lwa masono", "Kiswahili" to "Mtindo wa herufi",
-            "Tshiluba" to "Mushindu wa mikanda"
-        ),
-        "Accessibilité" to mapOf(
-            "English" to "Accessibility", "Lingala" to "Lisungi mpo na bato nyonso",
-            "Kikongo" to "Lusadisu", "Kiswahili" to "Ufikivu",
-            "Tshiluba" to "Lungishilu"
-        ),
-        "Textes plus grands" to mapOf(
-            "English" to "Larger text", "Lingala" to "Makomi minene",
-            "Kikongo" to "Masono manene", "Kiswahili" to "Maandishi makubwa",
-            "Tshiluba" to "Mikanda minene"
-        ),
-        "Contraste renforcé" to mapOf(
-            "English" to "High contrast", "Lingala" to "Bokeseni makasi ya langi",
-            "Kikongo" to "Kuswaswana kwa nitu ya nene", "Kiswahili" to "Tofauti kubwa ya rangi",
-            "Tshiluba" to "Kupingana kua mikala"
-        ),
-        "Notifications en arrière-plan" to mapOf(
-            "English" to "Background notifications", "Lingala" to "Mayebisi ata application ekangami",
-            "Kikongo" to "Nsangu ata application me kangama", "Kiswahili" to "Arifa za chinichini",
-            "Tshiluba" to "Mayisha mu nyuma"
-        ),
-        "Autoriser les notifications Android" to mapOf(
-            "English" to "Allow Android notifications", "Lingala" to "Pesa ndingisa na mayebisi ya Android",
-            "Kikongo" to "Kundula bansangu ya Android", "Kiswahili" to "Ruhusu arifa za Android",
-            "Tshiluba" to "Pesha nzila ku mayisha a Android"
-        ),
-        "Confidentialité et sécurité" to mapOf(
-            "English" to "Privacy and security", "Lingala" to "Bomba ya makambo mpe bobateli",
-            "Kikongo" to "Kinsweki ye lutaninu", "Kiswahili" to "Faragha na usalama",
-            "Tshiluba" to "Bumpue ne budimi"
-        ),
-        "Préférences de navigation" to mapOf(
-            "English" to "Navigation preferences", "Lingala" to "Maponi ya kotambola",
-            "Kikongo" to "Mponza ya tambula", "Kiswahili" to "Mapendeleo ya urambazaji",
-            "Tshiluba" to "Mikandu ya kutambuluisha"
-        ),
-        "Retour aux paramètres" to mapOf(
-            "English" to "Back to settings", "Lingala" to "Zonga na paramètres",
-            "Kikongo" to "Vutuka ku mimbongo", "Kiswahili" to "Rudi kwenye mipangilio",
-            "Tshiluba" to "Bujika ku mibangu"
-        ),
-        "Retour à l’application" to mapOf(
-            "English" to "Back to app", "Lingala" to "Zonga na application",
-            "Kikongo" to "Vutuka ku application", "Kiswahili" to "Rudi kwenye programu",
-            "Tshiluba" to "Bujika ku application"
-        ),
-        "Mon profil" to mapOf(
-            "English" to "My profile", "Lingala" to "Profil na ngai",
-            "Kikongo" to "Profil ya mono", "Kiswahili" to "Wasifu wangu",
-            "Tshiluba" to "Profil wanyi"
-        ),
-        "Choisissez la page que vous souhaitez ouvrir." to mapOf(
-            "English" to "Choose the page you want to open.", "Lingala" to "Pona lokasa oyo olingi kofungola.",
-            "Kikongo" to "Solula lutiti yina nge zola kangula.", "Kiswahili" to "Chagua ukurasa unaotaka kufungua.",
-            "Tshiluba" to "Sungula mukanda udi musue kufungula."
-        ),
-        "Choisissez la langue souhaitée. La préférence est conservée sur cet appareil ; la traduction des textes de l’application sera étendue progressivement." to mapOf(
-            "English" to "Choose your preferred language. Your choice is saved on this device; app translations will be expanded progressively.",
-            "Lingala" to "Pona lokota olingi. Pona na yo ekobombama na telefone oyo; mabongoli ekobakisama mokemoke.",
-            "Kikongo" to "Solula ndinga yina nge zola. Mponza na nge ta bumbama na telefone yayi; mabongoli ta yika bukiki-bukiki.",
-            "Kiswahili" to "Chagua lugha unayopendelea. Chaguo lako litahifadhiwa kwenye kifaa hiki; tafsiri zitaongezwa hatua kwa hatua.",
-            "Tshiluba" to "Sungula ndinga udi musue. Disungula diebe didi dibikidibua pa tshishima etshi; mibalulo ikadi kubakibua buonso buonso."
-        )
-    )
-
-private fun translateAppText(source: String, language: String): String {
-    if (language == "Français") return source
-
-    return translations[source]?.get(language) ?: source
-}
-
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -217,6 +124,99 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+
+private val LocalAppLanguage = compositionLocalOf { "Français" }
+
+private val APP_TEXT_TRANSLATIONS = mapOf(
+        "Langue de l’application" to mapOf(
+            "English" to "App language", "Lingala" to "Lokota ya application",
+            "Kikongo" to "Ndinga ya application", "Kiswahili" to "Lugha ya programu",
+            "Tshiluba" to "Tshiluba wa application"
+        ),
+        "Réglage de l’affichage" to mapOf(
+            "English" to "Display settings", "Lingala" to "Bobongisi ya lolenge ya komona",
+            "Kikongo" to "Bongisi ya mona", "Kiswahili" to "Mipangilio ya mwonekano",
+            "Tshiluba" to "Mibangu ya kumona"
+        ),
+        "Taille du texte : " to mapOf(
+            "English" to "Text size: ", "Lingala" to "Bonene ya makomi: ",
+            "Kikongo" to "Nene ya masono: ", "Kiswahili" to "Ukubwa wa maandishi: ",
+            "Tshiluba" to "Bunene bwa mikanda: "
+        ),
+        "Style de police" to mapOf(
+            "English" to "Font style", "Lingala" to "Lolenge ya makomi",
+            "Kikongo" to "Lutangu lwa masono", "Kiswahili" to "Mtindo wa herufi",
+            "Tshiluba" to "Mushindu wa mikanda"
+        ),
+        "Accessibilité" to mapOf(
+            "English" to "Accessibility", "Lingala" to "Lisungi mpo na bato nyonso",
+            "Kikongo" to "Lusadisu", "Kiswahili" to "Ufikivu",
+            "Tshiluba" to "Lungishilu"
+        ),
+        "Textes plus grands" to mapOf(
+            "English" to "Larger text", "Lingala" to "Makomi minene",
+            "Kikongo" to "Masono manene", "Kiswahili" to "Maandishi makubwa",
+            "Tshiluba" to "Mikanda minene"
+        ),
+        "Contraste renforcé" to mapOf(
+            "English" to "High contrast", "Lingala" to "Bokeseni makasi ya langi",
+            "Kikongo" to "Kuswaswana kwa nitu ya nene", "Kiswahili" to "Tofauti kubwa ya rangi",
+            "Tshiluba" to "Kupingana kua mikala"
+        ),
+        "Notifications en arrière-plan" to mapOf(
+            "English" to "Background notifications", "Lingala" to "Mayebisi ata application ekangami",
+            "Kikongo" to "Nsangu ata application me kangama", "Kiswahili" to "Arifa za chinichini",
+            "Tshiluba" to "Mayisha mu nyuma"
+        ),
+        "Autoriser les notifications Android" to mapOf(
+            "English" to "Allow Android notifications", "Lingala" to "Pesa ndingisa na mayebisi ya Android",
+            "Kikongo" to "Kundula bansangu ya Android", "Kiswahili" to "Ruhusu arifa za Android",
+            "Tshiluba" to "Pesha nzila ku mayisha a Android"
+        ),
+        "Confidentialité et sécurité" to mapOf(
+            "English" to "Privacy and security", "Lingala" to "Bomba ya makambo mpe bobateli",
+            "Kikongo" to "Kinsweki ye lutaninu", "Kiswahili" to "Faragha na usalama",
+            "Tshiluba" to "Bumpue ne budimi"
+        ),
+        "Préférences de navigation" to mapOf(
+            "English" to "Navigation preferences", "Lingala" to "Maponi ya kotambola",
+            "Kikongo" to "Mponza ya tambula", "Kiswahili" to "Mapendeleo ya urambazaji",
+            "Tshiluba" to "Mikandu ya kutambuluisha"
+        ),
+        "Retour aux paramètres" to mapOf(
+            "English" to "Back to settings", "Lingala" to "Zonga na paramètres",
+            "Kikongo" to "Vutuka ku mimbongo", "Kiswahili" to "Rudi kwenye mipangilio",
+            "Tshiluba" to "Bujika ku mibangu"
+        ),
+        "Retour à l’application" to mapOf(
+            "English" to "Back to app", "Lingala" to "Zonga na application",
+            "Kikongo" to "Vutuka ku application", "Kiswahili" to "Rudi kwenye programu",
+            "Tshiluba" to "Bujika ku application"
+        ),
+        "Mon profil" to mapOf(
+            "English" to "My profile", "Lingala" to "Profil na ngai",
+            "Kikongo" to "Profil ya mono", "Kiswahili" to "Wasifu wangu",
+            "Tshiluba" to "Profil wanyi"
+        ),
+        "Choisissez la page que vous souhaitez ouvrir." to mapOf(
+            "English" to "Choose the page you want to open.", "Lingala" to "Pona lokasa oyo olingi kofungola.",
+            "Kikongo" to "Solula lutiti yina nge zola kangula.", "Kiswahili" to "Chagua ukurasa unaotaka kufungua.",
+            "Tshiluba" to "Sungula mukanda udi musue kufungula."
+        ),
+        "Choisissez la langue souhaitée. La préférence est conservée sur cet appareil ; la traduction des textes de l’application sera étendue progressivement." to mapOf(
+            "English" to "Choose your preferred language. Your choice is saved on this device; app translations will be expanded progressively.",
+            "Lingala" to "Pona lokota olingi. Pona na yo ekobombama na telefone oyo; mabongoli ekobakisama mokemoke.",
+            "Kikongo" to "Solula ndinga yina nge zola. Mponza na nge ta bumbama na telefone yayi; mabongoli ta yika bukiki-bukiki.",
+            "Kiswahili" to "Chagua lugha unayopendelea. Chaguo lako litahifadhiwa kwenye kifaa hiki; tafsiri zitaongezwa hatua kwa hatua.",
+            "Tshiluba" to "Sungula ndinga udi musue. Disungula diebe didi dibikidibua pa tshishima etshi; mibalulo ikadi kubakibua buonso buonso."
+        )
+    )
+
+private fun translateAppText(source: String, language: String): String {
+    if (language == "Français") return source
+
+    return APP_TEXT_TRANSLATIONS[source]?.get(language) ?: source
+}
 
 private const val PREFS = "technonkjjean_prefs"
 private const val CONNECTED = "connected"
