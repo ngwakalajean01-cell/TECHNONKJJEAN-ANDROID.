@@ -239,6 +239,11 @@ private val APP_TEXT_TRANSLATIONS = mapOf(
         "⚙️ Paramètres" to mapOf("English" to "⚙️ Settings", "Lingala" to "⚙️ Paramètres", "Kikongo" to "⚙️ Mimbongo", "Kiswahili" to "⚙️ Mipangilio", "Tshiluba" to "⚙️ Mibangu"),
         "🎇 Assistant" to mapOf("English" to "🎇 Assistant", "Lingala" to "🎇 Mosungi", "Kikongo" to "🎇 Lusadisu", "Kiswahili" to "🎇 Msaidizi", "Tshiluba" to "🎇 Musadisi"),
         "Posez votre problème ici" to mapOf("English" to "Describe your problem here", "Lingala" to "Lobela mokakatano na yo awa", "Kikongo" to "Songa mpasi na nge awa", "Kiswahili" to "Eleza tatizo lako hapa", "Tshiluba" to "Longesha dikenga diebe apa"),
+        "SUIVI ✓" to mapOf("English" to "FOLLOWING ✓", "Lingala" to "OZALI KOLANDA ✓", "Kikongo" to "KE LANDILA ✓", "Kiswahili" to "UNAFUATILIA ✓", "Tshiluba" to "Udi ulonda ✓"),
+        "SUIVRE" to mapOf("English" to "FOLLOW", "Lingala" to "LANDA", "Kikongo" to "LANDILA", "Kiswahili" to "FUATILIA", "Tshiluba" to "LONDA"),
+        "NE PLUS SUIVRE" to mapOf("English" to "UNFOLLOW", "Lingala" to "TIKA KOLANDA", "Kikongo" to "BIKA KULANDILA", "Kiswahili" to "ACHA KUFUATILIA", "Tshiluba" to "TIKA KULONDA"),
+        "Création du groupe..." to mapOf("English" to "Creating group...", "Lingala" to "Kosala etuluku...", "Kikongo" to "Kusala kimvuka...", "Kiswahili" to "Inaunda kikundi...", "Tshiluba" to "Kusala tshisumbu..."),
+        "Créer le groupe" to mapOf("English" to "Create group", "Lingala" to "Sala etuluku", "Kikongo" to "Sala kimvuka", "Kiswahili" to "Unda kikundi", "Tshiluba" to "Sala tshisumbu"),
         "Retour" to mapOf("English" to "Back", "Lingala" to "Zonga", "Kikongo" to "Vutuka", "Kiswahili" to "Rudi", "Tshiluba" to "Bujika"),
         "Précédent" to mapOf("English" to "Previous", "Lingala" to "Oyo eleki", "Kikongo" to "Yina me luta", "Kiswahili" to "Iliyotangulia", "Tshiluba" to "Mudi ku ntwala"),
         "Suivant" to mapOf("English" to "Next", "Lingala" to "Oyo elandi", "Kikongo" to "Yina ke landa", "Kiswahili" to "Ifuatayo", "Tshiluba" to "Mudi kulonda"),
@@ -9973,7 +9978,7 @@ Column(
                                                     containerColor = if (isFollowing) red else green
                                                 )
                                             ) {
-                                                Text(if (isFollowing) "SUIVI ✓" else "SUIVRE")
+                                                Text(translateAppText(if (isFollowing) "SUIVI ✓" else "SUIVRE", LocalAppLanguage.current))
                                             }
                                         }
                                     }
@@ -10054,7 +10059,7 @@ Column(
                                                     containerColor = if (isFollowing) red else green
                                                 )
                                             ) {
-                                                Text(if (isFollowing) "NE PLUS SUIVRE" else "SUIVRE")
+                                                Text(translateAppText(if (isFollowing) "NE PLUS SUIVRE" else "SUIVRE", LocalAppLanguage.current))
                                             }
                                         }
                                     }
@@ -23491,7 +23496,7 @@ private fun PrivateGroupFinalizeScreen(
                                             containerColor = privateGreen
                                         )
                                     ) {
-                                        Text(if (ajGroupCreateLoading) "Création du groupe..." else "Créer le groupe", color = Color.White)
+                                        Text(translateAppText(if (ajGroupCreateLoading) "Création du groupe..." else "Créer le groupe", LocalAppLanguage.current), color = Color.White)
                                     }
                                 }
 }
