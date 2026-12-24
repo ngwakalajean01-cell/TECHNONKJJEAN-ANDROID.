@@ -57,6 +57,7 @@ private data class ServiceCatalogItem(
 
 private data class ServiceRequestSummary(
     val id: String,
+    val serviceNumber: Int,
     val serviceTitle: String,
     val requestTitle: String,
     val status: String,
@@ -96,6 +97,7 @@ internal fun TousLesServicesPage(
     prefs: SharedPreferences,
     onBack: () -> Unit,
     notificationMessage: String = "",
+    notificationRequestId: String = "",
     onNotificationMessageDismiss: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
@@ -105,6 +107,7 @@ internal fun TousLesServicesPage(
     var errorMessage by remember { mutableStateOf("") }
     var selectedGroup by remember { mutableStateOf<ServiceMenuGroup?>(null) }
     var selectedService by remember { mutableStateOf<ServiceCatalogItem?>(null) }
+    var selectedTool by remember { mutableStateOf<ServiceCatalogItem?>(null) }
     var requestDescription by remember { mutableStateOf("") }
     var submitting by remember { mutableStateOf(false) }
     var resultMessage by remember { mutableStateOf("") }
@@ -123,7 +126,31 @@ internal fun TousLesServicesPage(
         }
     }
 
-    LaunchedEffect(notificationMessage) { reload() }
+    LaunchedEffect(notificationMessage, notificationRequestId) {
+        reload()
+        if (notificationRequestId.isNotBlank()) {
+            val request = requests.firstOrNull { it.id == notificationRequestId }
+            val allowed = request != null &&
+                request.paymentStatus == "confirmed" &&
+                request.status in setOf("approved", "published")
+            if (allowed) {
+                services.firstOrNull { it.number == request!!.serviceNumber }?.let { selectedTool = it }
+            } else if (request != null) {
+                resultMessage = "Votre demande n'est pas encore ouverte."
+                resultDetails = "Paiement : ${paymentStatusLabel(request.paymentStatus)}. Demande : ${serviceStatusLabel(request.status)}. L'accès sera ouvert après validation complète par ADM."
+            }
+        }
+    }
+
+    selectedTool?.let { tool ->
+        ClientServiceToolsPage(
+            serviceNumber = tool.number,
+            serviceTitle = tool.title,
+            prefs = prefs,
+            onBack = { selectedTool = null }
+        )
+        return
+    }
 
     Column(modifier = Modifier.fillMaxSize().padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -243,8 +270,17 @@ internal fun TousLesServicesPage(
                     items(groupServices) { service ->
                         Card(
                             modifier = Modifier.fillMaxWidth().clickable {
-                                selectedService = service
-                                requestDescription = ""
+                                val access = requests.firstOrNull {
+                                    it.serviceNumber == service.number &&
+                                        it.paymentStatus == "confirmed" &&
+                                        it.status in setOf("approved", "published")
+                                }
+                                if (access != null) {
+                                    selectedTool = service
+                                } else {
+                                    selectedService = service
+                                    requestDescription = ""
+                                }
                             },
                             shape = RoundedCornerShape(14.dp)
                         ) {
@@ -496,6 +532,7 @@ private suspend fun fetchClientServiceRequests(sessionToken: String): List<Servi
             add(
                 ServiceRequestSummary(
                     id = item.optString("id"),
+                    serviceNumber = item.optInt("service_number"),
                     serviceTitle = item.optString("service_title"),
                     requestTitle = item.optString("request_title"),
                     status = item.optString("status"),
