@@ -559,40 +559,112 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
 
         setContent {
             MaterialTheme {
-                TECHNONKJJEANFlow(
-                    activity = this,
-                    prefs = prefs,
-                    alreadyConnected = connected,
-                    onLoggedIn = { result ->
-                        prefs.edit()
-                            .putBoolean(CONNECTED, true)
-                            .putString(USER_ID, result.userId)
-                            .putString(FULL_NAME, result.fullName)
-                            .putString(PHONE, result.phone)
-                            .putString("SESSION_TOKEN", result.sessionToken)
-                            .apply()
+                var showStartupSplash by remember { mutableStateOf(true) }
 
-                        // Enregistrer le jeton FCM après la connexion.
-                        PrivateCallPushRegistration.register(this@MainActivity)
-                    },
-                    onLogout = {
-                        try {
-                            startService(
-                                Intent(this, ClientLocationService::class.java).apply {
-                                    action = ClientLocationService.ACTION_STOP
-                                }
-                            )
-                        } catch (_: Exception) {
+                LaunchedEffect(Unit) {
+                    delay(4500)
+                    showStartupSplash = false
+                }
+
+                if (showStartupSplash) {
+                    TECHNONKJJEANSplash()
+                } else {
+                    TECHNONKJJEANFlow(
+                        activity = this,
+                        prefs = prefs,
+                        alreadyConnected = connected,
+                        onLoggedIn = { result ->
+                            prefs.edit()
+                                .putBoolean(CONNECTED, true)
+                                .putString(USER_ID, result.userId)
+                                .putString(FULL_NAME, result.fullName)
+                                .putString(PHONE, result.phone)
+                                .putString("SESSION_TOKEN", result.sessionToken)
+                                .apply()
+
+                            // Enregistrer le jeton FCM après la connexion.
+                            PrivateCallPushRegistration.register(this@MainActivity)
+                        },
+                        onLogout = {
+                            try {
+                                startService(
+                                    Intent(this, ClientLocationService::class.java).apply {
+                                        action = ClientLocationService.ACTION_STOP
+                                    }
+                                )
+                            } catch (_: Exception) {
+                            }
+                            prefs.edit().clear().apply()
+                            recreate()
                         }
-                        prefs.edit().clear().apply()
-                        recreate()
-                    }
-                )
+                    )
+                }
             }
         }
     }
 }
 
+
+@Composable
+private fun TECHNONKJJEANSplash() {
+    val transition = rememberInfiniteTransition(label = "startup-text")
+    val progress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 4f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 4000),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "startup-direction"
+    )
+
+    val offsetX = when {
+        progress < 1f -> -42f + 84f * progress
+        progress < 2f -> 42f - 84f * (progress - 1f)
+        else -> 0f
+    }
+
+    val offsetY = when {
+        progress < 2f -> 0f
+        progress < 3f -> -18f + 36f * (progress - 2f)
+        else -> 18f - 36f * (progress - 3f)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.nkjjean),
+                contentDescription = "TECHNONKJJEAN",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentScale = ContentScale.Fit
+            )
+
+            Text(
+                text = "TECHNONKJJEAN",
+                color = Color(0xFF168A3D),
+                fontSize = 30.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .offset(x = offsetX.dp, y = offsetY.dp)
+                    .padding(bottom = 40.dp)
+            )
+        }
+    }
+}
 
 @Composable
 private fun TECHNONKJJEANFlow(
