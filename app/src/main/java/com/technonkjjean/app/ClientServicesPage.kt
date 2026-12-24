@@ -270,16 +270,19 @@ internal fun TousLesServicesPage(
                     items(groupServices) { service ->
                         Card(
                             modifier = Modifier.fillMaxWidth().clickable {
-                                val access = requests.firstOrNull {
-                                    it.serviceNumber == service.number &&
-                                        it.paymentStatus == "confirmed" &&
-                                        it.status in setOf("approved", "published")
-                                }
-                                if (access != null) {
-                                    selectedTool = service
-                                } else {
-                                    selectedService = service
-                                    requestDescription = ""
+                                scope.launch {
+                                    reload()
+                                    val access = requests.firstOrNull {
+                                        it.serviceNumber == service.number &&
+                                            it.paymentStatus == "confirmed" &&
+                                            it.status in setOf("approved", "published")
+                                    }
+                                    if (access != null) {
+                                        selectedTool = service
+                                    } else {
+                                        selectedService = service
+                                        requestDescription = ""
+                                    }
                                 }
                             },
                             shape = RoundedCornerShape(14.dp)
