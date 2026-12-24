@@ -421,7 +421,7 @@ internal fun TousLesServicesPage(
                     ) {
                         Text(
                             if (submitting) "Transmission…"
-                            else if (service.price > BigDecimal.ZERO) "PAYER ICI"
+                            else if (service.price > BigDecimal.ZERO) "PAYEZ ICI"
                             else "ENVOYER LA DEMANDE"
                         )
                     }
