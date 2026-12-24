@@ -2203,6 +2203,15 @@ private fun AssistantPage(
     var showPayment by remember {
         mutableStateOf(false)
     }
+
+    BackHandler {
+        if (showPayment) {
+            showPayment = false
+        } else {
+            onBack()
+        }
+    }
+
     var assistantPaymentPending by remember {
         mutableStateOf(prefs.getBoolean("assistant_payment_pending", false))
     }
@@ -3225,6 +3234,17 @@ private fun TrouvezIciToutAccueil(
     var paymentMessage by remember { mutableStateOf("") }
     var isCreatingPayment by remember { mutableStateOf(false) }
     var confirmationNotificationShown by remember { mutableStateOf(false) }
+
+    BackHandler {
+        if (wizardPage > 1) {
+            wizardPage -= 1
+            if (wizardPage < 2) selectedCategory = null
+            if (wizardPage < 3) selectedSubcategory = ""
+            if (wizardPage < 4) selectedTrainingType = ""
+        } else {
+            onBack()
+        }
+    }
 
     suspend fun synchronizeCategories() {
         if (isSyncing) return
@@ -10155,6 +10175,16 @@ private fun LettersPage(
     var paid by remember { mutableStateOf(false) }
     var authorizationId by remember { mutableStateOf<String?>(null) }
     var paymentMessage by remember { mutableStateOf("") }
+
+    BackHandler {
+        if (stage > 0) {
+            stage -= 1
+            statusMessage = ""
+        } else {
+            onBack()
+        }
+    }
+
     LaunchedEffect(paid, selectedLetter?.id) {
         val item = selectedLetter
         if (paid && item != null) {
@@ -11920,6 +11950,14 @@ fun PracticalToolsPage(
     var page by remember { mutableStateOf(0) }
     var selectedCategory by remember { mutableStateOf("") }
     var selectedTool by remember { mutableStateOf<ContentItem?>(null) }
+
+    BackHandler {
+        if (page > 0) {
+            page -= 1
+        } else {
+            onBack()
+        }
+    }
 
     when (page) {
         0 -> PracticalCategoriesPage(
@@ -16962,6 +17000,16 @@ private fun DigitalToolsPage(
     val scope = rememberCoroutineScope()
 
     var selectedInfoCategory by remember { mutableStateOf("") }
+
+    BackHandler {
+        when {
+            selectedDigitalModule.isNotEmpty() -> onModuleSelected("")
+            selectedInfoCategory.isNotEmpty() -> selectedInfoCategory = ""
+            selectedGuideFolder.isNotEmpty() -> onGuideSelected("", "")
+            else -> onBack()
+        }
+    }
+
     var publishedDigitalTools by remember { mutableStateOf<List<ContentItem>>(emptyList()) }
     var synchronizing by remember { mutableStateOf(false) }
     var updateAvailable by remember { mutableStateOf(false) }
@@ -18152,6 +18200,15 @@ private fun ContentPage(
     var searchOpen by remember { mutableStateOf(false) }
     var searchText by remember { mutableStateOf("") }
 
+    BackHandler {
+        when {
+            selectedContent != null -> selectedContent = null
+            showAccount -> showAccount = false
+            searchOpen -> searchOpen = false
+            else -> onBack()
+        }
+    }
+
     var contents by remember { mutableStateOf<List<ContentItem>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var loadMessage by remember { mutableStateOf("") }
@@ -18704,6 +18761,10 @@ private fun ContentDetailPage(
     var paymentWaiting by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var previewBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+
+    BackHandler {
+        onBack()
+    }
 
     val type = content.contentType.lowercase()
 
