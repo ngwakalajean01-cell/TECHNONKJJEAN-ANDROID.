@@ -29638,17 +29638,6 @@ private fun SettingsPage(
         message = ""
     }
 
-    val settingsFontFamily = when (selectedFontStyle) {
-        "Serif" -> FontFamily.Serif
-        "Monospace" -> FontFamily.Monospace
-        "Cursive" -> FontFamily.Cursive
-        else -> FontFamily.SansSerif
-    }
-    val settingsTextScale = (displayTextScale * if (largeTextEnabled) 1.15f else 1f).coerceIn(0.85f, 1.5f)
-    CompositionLocalProvider(
-        LocalDensity provides LocalDensity.current.copy(fontScale = settingsTextScale),
-        LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = settingsFontFamily)
-    ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -30443,6 +30432,5 @@ Jean Ngwakala — Administrateur""",
                 Text("Retour à l’application")
             }
         }
-    }
     }
 }
