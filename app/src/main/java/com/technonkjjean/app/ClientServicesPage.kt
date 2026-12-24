@@ -273,7 +273,7 @@ internal fun TousLesServicesPage(
                                 val catalogItem = services.firstOrNull { it.number == request.serviceNumber }
                                 Card(modifier = Modifier.fillMaxWidth().padding(top = 7.dp)) {
                                     Column(Modifier.padding(12.dp)) {
-                                        Text(request.serviceTitle, fontWeight = FontWeight.Bold)
+                                        Text(serviceDisplayTitle(request.serviceNumber, request.serviceTitle), fontWeight = FontWeight.Bold)
                                         Text("Montant : ${catalogItem?.let { servicePriceLabel(it) } ?: "Montant indisponible"}")
                                         Text("Statut du paiement : ${paymentStatusLabel(request.paymentStatus)}")
                                         if (request.submittedAt.isNotBlank()) {
