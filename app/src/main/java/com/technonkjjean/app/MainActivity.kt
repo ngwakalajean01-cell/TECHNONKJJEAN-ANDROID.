@@ -198,6 +198,12 @@ private val APP_TEXT_TRANSLATIONS = mapOf(
             "Kikongo" to "Profil ya mono", "Kiswahili" to "Wasifu wangu",
             "Tshiluba" to "Profil wanyi"
         ),
+        "Langue" to mapOf("English" to "Language", "Lingala" to "Lokota", "Kikongo" to "Ndinga", "Kiswahili" to "Lugha", "Tshiluba" to "Ndinga"),
+        "Affichage" to mapOf("English" to "Display", "Lingala" to "Lolenge ya komona", "Kikongo" to "Mona", "Kiswahili" to "Mwonekano", "Tshiluba" to "Kumona"),
+        "Notifications" to mapOf("English" to "Notifications", "Lingala" to "Mayebisi", "Kikongo" to "Nsangu", "Kiswahili" to "Arifa", "Tshiluba" to "Mayisha"),
+        "Proposer une amélioration" to mapOf("English" to "Suggest an improvement", "Lingala" to "Pesa likanisi ya kobongisa", "Kikongo" to "Pesa ndongisila ya kubongisa", "Kiswahili" to "Pendekeza uboreshaji", "Tshiluba" to "Pesha mulombu wa kubongesha"),
+        "Signaler un problème" to mapOf("English" to "Report a problem", "Lingala" to "Pesa sango ya mokakatano", "Kikongo" to "Songa mpasi", "Kiswahili" to "Ripoti tatizo", "Tshiluba" to "Sakidila dikenga"),
+        "Page d’aide" to mapOf("English" to "Help page", "Lingala" to "Lokasa ya lisungi", "Kikongo" to "Lutiti lwa lusadisu", "Kiswahili" to "Ukurasa wa msaada", "Tshiluba" to "Mukanda wa lusadisu"),
         "Choisissez la page que vous souhaitez ouvrir." to mapOf(
             "English" to "Choose the page you want to open.", "Lingala" to "Pona lokasa oyo olingi kofungola.",
             "Kikongo" to "Solula lutiti yina nge zola kangula.", "Kiswahili" to "Chagua ukurasa unaotaka kufungua.",
@@ -29795,7 +29801,7 @@ private fun SettingsPage(
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Blue)
                 ) {
-                    Text(label, textAlign = TextAlign.Center)
+                    Text(translateAppText(label, LocalAppLanguage.current), textAlign = TextAlign.Center)
                 }
                 Spacer(Modifier.height(8.dp))
             }
