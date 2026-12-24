@@ -3769,7 +3769,7 @@ private fun TrouvezIciToutAccueil(
                 4 -> {
                     // Écran initial de paiement : montant et bouton uniquement.
                     Text(
-                        "\${selectedCategory?.price ?: "—"} \${selectedCategory?.currency ?: "FC"}",
+                        "${selectedCategory?.price ?: "—"} ${selectedCategory?.currency ?: "FC"}",
                         style = MaterialTheme.typography.headlineMedium,
                         color = Blue,
                         fontWeight = FontWeight.Bold,
