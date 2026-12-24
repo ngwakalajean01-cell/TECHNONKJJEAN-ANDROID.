@@ -219,32 +219,11 @@ private val APP_TEXT_TRANSLATIONS = mapOf(
             "Tshiluba" to "Sungula mukanda udi musue kufungula."
         ),
         "Choisissez parmi 65 langues. La traduction des écrans est progressive : le français, le lingala, le kikongo, le kiswahili, le tshiluba et l’anglais sont prioritaires ; les textes non encore traduits restent en français." to mapOf(
-            "English" to "Choose your preferred language. Your choice is saved on this device; app translations will be expanded progressively.",
-            "Lingala" to "Pona lokota olingi. Pona na yo ekobombama na telefone oyo; mabongoli ekobakisama mokemoke.",
-            "Kikongo" to "Solula ndinga yina nge zola. Mponza na nge ta bumbama na telefone yayi; mabongoli ta yika bukiki-bukiki.",
-            "Kiswahili" to "Chagua lugha unayopendelea. Chaguo lako litahifadhiwa kwenye kifaa hiki; tafsiri zitaongezwa hatua kwa hatua.",
-            "Tshiluba" to "Sungula ndinga udi musue. Disungula diebe didi dibikidibua pa tshishima etshi; mibalulo ikadi kubakibua buonso buonso."
-        ),
-        "Choisissez parmi 65 langues. La traduction des écrans est progressive : le français, le lingala, le kikongo, le kiswahili, le tshiluba et l’anglais sont prioritaires ; les textes non encore traduits restent en français." to mapOf(
             "English" to "Choose from 65 languages. Screen translation is progressive: French, Lingala, Kikongo, Kiswahili, Tshiluba and English are prioritized; texts not yet translated remain in French.",
             "Lingala" to "Pona na minoko 65. Mabongoli ya ba écran ezali kosalama mokemoke: français, lingala, kikongo, kiswahili, tshiluba mpe anglais ezali liboso; makomi oyo ebongolami naino te ekotikala na français.",
             "Kikongo" to "Solula na ndinga 65. Mabongoli ya ba écran ke salama fioti-fioti: français, lingala, kikongo, kiswahili, tshiluba ye anglais kele na ntwala; masono yina me balulwa ve ta bikala na français.",
             "Kiswahili" to "Chagua kati ya lugha 65. Tafsiri ya skrini inaendelea hatua kwa hatua: Kifaransa, Lingala, Kikongo, Kiswahili, Tshiluba na Kiingereza vinapewa kipaumbele; maandishi ambayo bado hayajatafsiriwa yatabaki kwa Kifaransa.",
             "Tshiluba" to "Sungula mu ndinga 65. Mibalulo ya mikanda idi ikadi kusalama buonso buonso: français, lingala, kikongo, kiswahili, tshiluba ne anglais idi kumpala; mikanda kayi ibalulue nansha ikala mu français."
-        ),
-        "La taille du texte est appliquée à toute l’application et enregistrée pour les prochaines ouvertures." to mapOf(
-            "English" to "Text size is applied throughout the app and saved for future launches.",
-            "Lingala" to "Bonene bwa makomi esalemi na application mobimba mpe ebombami mpo na kofungola lisusu.",
-            "Kikongo" to "Nene ya masono me salama na application yonso ye me bumbama sambu na kufungula diaka.",
-            "Kiswahili" to "Ukubwa wa maandishi unatumika katika programu nzima na kuhifadhiwa kwa matumizi yajayo.",
-            "Tshiluba" to "Bunene bwa mikanda budi busalua mu application yonso ne bubikidibua bua kufungula diaka."
-        ),
-        "Le texte agrandi et le contraste renforcé sont appliqués à l’ensemble de l’application. Les préférences sont conservées sur cet appareil." to mapOf(
-            "English" to "Larger text and high contrast are applied throughout the app. Preferences are saved on this device.",
-            "Lingala" to "Makomi minene mpe bokeseni ya makasi esalemi na application mobimba. Maponi ebombami na telefone oyo.",
-            "Kikongo" to "Masono manene ye kuswaswana kwa nitu me salama na application yonso. Mponza me bumbama na telefone yayi.",
-            "Kiswahili" to "Maandishi makubwa na utofauti mkubwa wa rangi hutumika katika programu nzima. Mapendeleo yanahifadhiwa kwenye kifaa hiki.",
-            "Tshiluba" to "Mikanda minene ne kupingana kua mikala bidi bisalua mu application yonso. Mibangu idi ibikidibua pa tshishima etshi."
         ),
         "Classement" to mapOf("English" to "Categories", "Lingala" to "Molongo", "Kikongo" to "Masonoko", "Kiswahili" to "Vikundi", "Tshiluba" to "Malu a mishindu"),
         "🛍️ TOUS LES SERVICES" to mapOf("English" to "🛍️ ALL SERVICES", "Lingala" to "🛍️ MISALA NYONSO", "Kikongo" to "🛍️ BISALU YONSO", "Kiswahili" to "🛍️ HUDUMA ZOTE", "Tshiluba" to "🛍️ MISALU YONSO"),
