@@ -30348,7 +30348,7 @@ Jean Ngwakala — Administrateur""",
                 "Kirundi", "Luganda", "Kikuyu", "Somali", "Hausa", "Yorùbá", "Igbo",
                 "Akan", "Wolof", "Amharic", "Oromo", "Zulu", "Xhosa", "Afrikaans",
                 "Malagasy", "Chichewa", "Sesotho", "Setswana", "Bahasa Indonesia",
-                "Bahasa Melayu", "ไทย", "Tiếng Việt", "Filipino", "नेपाली"
+                "Bahasa Melayu", "ไทย", "Tiếng Việt", "Filipino", "नेपाली", "Ewe", "Bemba"
             )
             languageOptions.forEach { language ->
                 OutlinedButton(
