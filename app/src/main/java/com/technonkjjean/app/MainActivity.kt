@@ -225,6 +225,20 @@ private val APP_TEXT_TRANSLATIONS = mapOf(
             "Kiswahili" to "Chagua lugha unayopendelea. Chaguo lako litahifadhiwa kwenye kifaa hiki; tafsiri zitaongezwa hatua kwa hatua.",
             "Tshiluba" to "Sungula ndinga udi musue. Disungula diebe didi dibikidibua pa tshishima etshi; mibalulo ikadi kubakibua buonso buonso."
         ),
+        "Classement" to mapOf("English" to "Categories", "Lingala" to "Molongo", "Kikongo" to "Masonoko", "Kiswahili" to "Vikundi", "Tshiluba" to "Malu a mishindu"),
+        "🛍️ TOUS LES SERVICES" to mapOf("English" to "🛍️ ALL SERVICES", "Lingala" to "🛍️ MISALA NYONSO", "Kikongo" to "🛍️ BISALU YONSO", "Kiswahili" to "🛍️ HUDUMA ZOTE", "Tshiluba" to "🛍️ MISALU YONSO"),
+        "📖 BIBLE" to mapOf("English" to "📖 BIBLE", "Lingala" to "📖 BIBLIA", "Kikongo" to "📖 BIBLIA", "Kiswahili" to "📖 BIBLIA", "Tshiluba" to "📖 BIBLIA"),
+        "📚 Cours" to mapOf("English" to "📚 Courses", "Lingala" to "📚 Mateya", "Kikongo" to "📚 Malongi", "Kiswahili" to "📚 Masomo", "Tshiluba" to "📚 Dilongesha"),
+        "📱 Applications" to mapOf("English" to "📱 Apps", "Lingala" to "📱 Ba application", "Kikongo" to "📱 Ba application", "Kiswahili" to "📱 Programu", "Tshiluba" to "📱 Ma application"),
+        "🔔 Annonces" to mapOf("English" to "🔔 Announcements", "Lingala" to "🔔 Mayebisi", "Kikongo" to "🔔 Bansangu", "Kiswahili" to "🔔 Matangazo", "Tshiluba" to "🔔 Mayisha"),
+        "🧰 Outils numériques" to mapOf("English" to "🧰 Digital tools", "Lingala" to "🧰 Bisaleli ya nimero", "Kikongo" to "🧰 Bisadilu ya nimero", "Kiswahili" to "🧰 Zana za kidijitali", "Tshiluba" to "🧰 Bisalelu bia nimero"),
+        "🛠️ Outils pratiques" to mapOf("English" to "🛠️ Practical tools", "Lingala" to "🛠️ Bisaleli ya mosala", "Kikongo" to "🛠️ Bisadilu ya kisalu", "Kiswahili" to "🛠️ Zana za vitendo", "Tshiluba" to "🛠️ Bisalelu bia mudimu"),
+        "📝 TYPE DE LETTRES 🧾" to mapOf("English" to "📝 LETTER TYPES 🧾", "Lingala" to "📝 MITINDO YA MIKANDA 🧾", "Kikongo" to "📝 MITINDO YA MIKANDA 🧾", "Kiswahili" to "📝 AINA ZA BARUA 🧾", "Tshiluba" to "📝 MITINDU YA MIKANDA 🧾"),
+        "❄️♻️⚜️🔱 TROUVEZ ICI TOUT" to mapOf("English" to "❄️♻️⚜️🔱 FIND EVERYTHING HERE", "Lingala" to "❄️♻️⚜️🔱 ZWA NYONSO AWA", "Kikongo" to "❄️♻️⚜️🔱 MONA YONSO AWA", "Kiswahili" to "❄️♻️⚜️🔱 PATA YOTE HAPA", "Tshiluba" to "❄️♻️⚜️🔱 MONA YONSO APA"),
+        "🌐 NAVIGATION EN LIGNE" to mapOf("English" to "🌐 ONLINE NAVIGATION", "Lingala" to "🌐 KOTAMBOLA NA INTERNET", "Kikongo" to "🌐 TAMBULA NA INTERNET", "Kiswahili" to "🌐 URAMBAZAJI MTANDAONI", "Tshiluba" to "🌐 KUTAMBULUISHA MU INTERNET"),
+        "⚙️ Paramètres" to mapOf("English" to "⚙️ Settings", "Lingala" to "⚙️ Paramètres", "Kikongo" to "⚙️ Mimbongo", "Kiswahili" to "⚙️ Mipangilio", "Tshiluba" to "⚙️ Mibangu"),
+        "🎇 Assistant" to mapOf("English" to "🎇 Assistant", "Lingala" to "🎇 Mosungi", "Kikongo" to "🎇 Lusadisu", "Kiswahili" to "🎇 Msaidizi", "Tshiluba" to "🎇 Musadisi"),
+        "Posez votre problème ici" to mapOf("English" to "Describe your problem here", "Lingala" to "Lobela mokakatano na yo awa", "Kikongo" to "Songa mpasi na nge awa", "Kiswahili" to "Eleza tatizo lako hapa", "Tshiluba" to "Longesha dikenga diebe apa"),
         "Retour" to mapOf("English" to "Back", "Lingala" to "Zonga", "Kikongo" to "Vutuka", "Kiswahili" to "Rudi", "Tshiluba" to "Bujika"),
         "Précédent" to mapOf("English" to "Previous", "Lingala" to "Oyo eleki", "Kikongo" to "Yina me luta", "Kiswahili" to "Iliyotangulia", "Tshiluba" to "Mudi ku ntwala"),
         "Suivant" to mapOf("English" to "Next", "Lingala" to "Oyo elandi", "Kikongo" to "Yina ke landa", "Kiswahili" to "Ifuatayo", "Tshiluba" to "Mudi kulonda"),
@@ -3040,7 +3054,8 @@ private fun CategoryGridButton(
         }
     ) {
         Text(
-            if (selected) "✓ " + title else title,
+            if (selected) "✓ " + translateAppText(title, LocalAppLanguage.current)
+            else translateAppText(title, LocalAppLanguage.current),
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 4,
