@@ -113,28 +113,32 @@ internal fun TousLesServicesPage(
     var resultMessage by remember { mutableStateOf("") }
     var resultDetails by remember { mutableStateOf("") }
 
-    suspend fun reload() {
+    suspend fun reload(): Pair<List<ServiceCatalogItem>, List<ServiceRequestSummary>> {
         loading = true
         errorMessage = ""
-        try {
-            services = fetchPublishedServiceCatalog()
-            requests = fetchClientServiceRequests(prefs.getString("SESSION_TOKEN", "").orEmpty())
+        return try {
+            val freshServices = fetchPublishedServiceCatalog()
+            val freshRequests = fetchClientServiceRequests(prefs.getString("SESSION_TOKEN", "").orEmpty())
+            services = freshServices
+            requests = freshRequests
+            freshServices to freshRequests
         } catch (error: Exception) {
             errorMessage = error.message ?: "Impossible de charger les services pour le moment."
+            services to requests
         } finally {
             loading = false
         }
     }
 
     LaunchedEffect(notificationMessage, notificationRequestId) {
-        reload()
+        val (freshServices, freshRequests) = reload()
         if (notificationRequestId.isNotBlank()) {
-            val request = requests.firstOrNull { it.id == notificationRequestId }
+            val request = freshRequests.firstOrNull { it.id == notificationRequestId }
             val allowed = request != null &&
-                request.paymentStatus == "confirmed" &&
+                request.paymentStatus in setOf("confirmed", "not_required") &&
                 request.status in setOf("approved", "published")
             if (allowed) {
-                services.firstOrNull { it.number == request!!.serviceNumber }?.let { selectedTool = it }
+                freshServices.firstOrNull { it.number == request!!.serviceNumber }?.let { selectedTool = it }
             } else if (request != null) {
                 resultMessage = "Votre demande n'est pas encore ouverte."
                 resultDetails = "Paiement : ${paymentStatusLabel(request.paymentStatus)}. Demande : ${serviceStatusLabel(request.status)}. L'accès sera ouvert après validation complète par ADM."
@@ -271,10 +275,10 @@ internal fun TousLesServicesPage(
                         Card(
                             modifier = Modifier.fillMaxWidth().clickable {
                                 scope.launch {
-                                    reload()
-                                    val access = requests.firstOrNull {
+                                    val (_, freshRequests) = reload()
+                                    val access = freshRequests.firstOrNull {
                                         it.serviceNumber == service.number &&
-                                            it.paymentStatus == "confirmed" &&
+                                            it.paymentStatus in setOf("confirmed", "not_required") &&
                                             it.status in setOf("approved", "published")
                                     }
                                     if (access != null) {
