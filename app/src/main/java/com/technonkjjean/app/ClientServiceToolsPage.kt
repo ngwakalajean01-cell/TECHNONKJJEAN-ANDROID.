@@ -12,6 +12,9 @@ import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -38,6 +41,15 @@ import java.net.URL
 import java.util.Locale
 
 private data class ToolQuestion(val id: Long, val prompt: String, val options: List<String>)
+private data class ExamDomain(val name: String, val count: Int)
+private data class ExamReview(
+    val id: Long,
+    val prompt: String,
+    val userAnswer: String,
+    val correct: Boolean,
+    val expectedAnswer: String,
+    val explanation: String
+)
 
 @Composable
 internal fun ClientServiceToolsPage(
@@ -72,9 +84,13 @@ internal fun ClientServiceToolsPage(
     var questions by remember { mutableStateOf<List<ToolQuestion>>(emptyList()) }
     var answers by remember { mutableStateOf<Map<Long, String>>(emptyMap()) }
     var selectedQuestionIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
-    var showSelectedQuestions by remember { mutableStateOf(false) }
-    var examOffset by remember { mutableStateOf(0) }
-    var examCategory by remember { mutableStateOf("") }
+    var examDomains by remember { mutableStateOf<List<ExamDomain>>(emptyList()) }
+    var selectedExamDomain by remember { mutableStateOf("") }
+    var examStage by remember { mutableStateOf("domains") }
+    var currentQuestionIndex by remember { mutableStateOf(0) }
+    var examReview by remember { mutableStateOf<ExamReview?>(null) }
+    var examFinalResult by remember { mutableStateOf("") }
+    var examLoading by remember { mutableStateOf(false) }
 
     suspend fun callTool(task: String, extra: JSONObject = JSONObject()): JSONObject = withContext(Dispatchers.IO) {
         val token = prefs.getString("SESSION_TOKEN", "").orEmpty()
@@ -101,6 +117,55 @@ internal fun ClientServiceToolsPage(
             }
             json
         } finally { connection.disconnect() }
+    }
+
+ 
+    suspend fun loadExamQuestions(domain: String) {
+        val loaded = mutableListOf<ToolQuestion>()
+        var offset = 0
+        var hasMore = true
+        while (hasMore) {
+            val response = callTool(
+                "exam_list",
+                JSONObject().put("category", domain).put("offset", offset).put("limit", 1000)
+            )
+            val array = response.optJSONArray("questions") ?: JSONArray()
+            for (i in 0 until array.length()) {
+                val q = array.optJSONObject(i) ?: continue
+                val opts = q.optJSONArray("options") ?: JSONArray()
+                val options = (0 until opts.length())
+                    .map { opts.optString(it).trim() }
+                    .filter { it.isNotBlank() && it.lowercase(Locale.ROOT) != "null" }
+                loaded.add(ToolQuestion(q.optLong("id"), q.optString("prompt"), options))
+            }
+            val nextOffset = response.optInt("nextOffset", offset + array.length())
+            hasMore = response.optBoolean("hasMore", array.length() == 1000) &&
+                nextOffset > offset && array.length() > 0
+            offset = nextOffset
+        }
+        questions = loaded
+        if (loaded.isEmpty()) error = "Aucune question publiée et exploitable dans ce domaine."
+    }
+
+    LaunchedEffect(serviceNumber) {
+        if (serviceNumber == 25) {
+            examLoading = true
+            error = ""
+            try {
+                val response = callTool("exam_domains")
+                val array = response.optJSONArray("domains") ?: JSONArray()
+                examDomains = (0 until array.length()).mapNotNull { i ->
+                    val row = array.optJSONObject(i) ?: return@mapNotNull null
+                    val name = row.optString("name").trim()
+                    val count = row.optInt("count")
+                    if (name.isBlank() || count <= 0) null else ExamDomain(name, count)
+                }.sortedBy { it.name.lowercase(Locale.ROOT) }
+            } catch (e: Exception) {
+                error = e.message ?: "Impossible de charger les domaines publiés."
+            } finally {
+                examLoading = false
+            }
+        }
     }
 
     fun runAi(task: String, extra: JSONObject = JSONObject()) {
@@ -214,111 +279,279 @@ internal fun ClientServiceToolsPage(
                 }, modifier = Modifier.fillMaxWidth()) { Text("COPIER LE TEXTE") }
             }
             25 -> {
-                OutlinedTextField(examCategory, { examCategory = it }, label = { Text("Discipline ou domaine (facultatif)") }, modifier = Modifier.fillMaxWidth())
-                Button(enabled = !busy, onClick = {
-                    scope.launch {
-                        busy = true; error = ""
-                        try {
-                            val response = callTool("exam_list", JSONObject().put("category", examCategory).put("offset", examOffset).put("limit", 30))
-                            val array = response.optJSONArray("questions") ?: JSONArray()
-                            val next = (0 until array.length()).mapNotNull { i ->
-                                val q = array.optJSONObject(i) ?: return@mapNotNull null
-                                val opts = q.optJSONArray("options") ?: JSONArray()
-                                ToolQuestion(q.optLong("id"), q.optString("prompt"), (0 until opts.length()).map { opts.optString(it) })
-                            }
-                            questions = questions + next
-                            examOffset = response.optInt("nextOffset", examOffset + next.size)
-                            if (questions.isEmpty()) result = "Aucune question n'est publiée dans ce domaine."
-                        } catch (e: Exception) { error = e.message ?: "Chargement impossible." }
-                        finally { busy = false }
-                    }
-                }, modifier = Modifier.fillMaxWidth()) { Text("CHARGER LES QUESTIONS") }
-                Text("${selectedQuestionIds.size} question(s) sélectionnée(s) sur ${questions.size}.")
-                OutlinedButton(onClick = { showSelectedQuestions = !showSelectedQuestions }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (showSelectedQuestions) "AFFICHER TOUTES LES QUESTIONS" else "VOIR MES QUESTIONS CHOISIES")
-                }
-                (if (showSelectedQuestions) questions.filter { it.id in selectedQuestionIds } else questions).forEach { q ->
-                    Card(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-                        Column(Modifier.padding(10.dp)) {
-                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                Checkbox(
-                                    checked = q.id in selectedQuestionIds,
-                                    onCheckedChange = { checked ->
-                                        selectedQuestionIds = if (checked) selectedQuestionIds + q.id else selectedQuestionIds - q.id
+                Text("BANQUE DE QUESTIONS ET EXAMENS", fontWeight = FontWeight.Bold)
+                when (examStage) {
+                    "domains" -> {
+                        Text("CHOISISSEZ UN DOMAINE", fontWeight = FontWeight.Bold)
+                        Text("Les domaines sont classés par ordre alphabétique. Sélectionnez celui que vous souhaitez étudier.")
+                        if (examLoading) {
+                            CircularProgressIndicator()
+                            Text("Chargement des domaines publiés…")
+                        } else if (examDomains.isEmpty() && error.isBlank()) {
+                            Text("Aucun domaine publié n'a été retourné.")
+                        }
+                        LazyColumn(
+                            modifier = Modifier.fillMaxWidth().height(520.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            items(examDomains, key = { it.name }) { domain ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth().clickable {
+                                        scope.launch {
+                                            selectedExamDomain = domain.name
+                                            questions = emptyList()
+                                            selectedQuestionIds = emptySet()
+                                            answers = emptyMap()
+                                            currentQuestionIndex = 0
+                                            examReview = null
+                                            examFinalResult = ""
+                                            examStage = "questions"
+                                            examLoading = true
+                                            error = ""
+                                            try {
+                                                loadExamQuestions(domain.name)
+                                            } catch (e: Exception) {
+                                                error = e.message ?: "Chargement des questions impossible."
+                                            } finally {
+                                                examLoading = false
+                                            }
+                                        }
                                     }
-                                )
-                                Text("Choisir cette question", fontWeight = FontWeight.SemiBold)
-                            }
-                            Text(q.prompt, fontWeight = FontWeight.Bold)
-                            q.options.forEach { option ->
-                                TextButton(onClick = { answers = answers + (q.id to option) }) {
-                                    Text((if (answers[q.id] == option) "☑ " else "□ ") + option)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(domain.name, fontWeight = FontWeight.Bold)
+                                            Text("${domain.count} question(s) publiée(s)", style = MaterialTheme.typography.bodySmall)
+                                        }
+                                        Text("›", style = MaterialTheme.typography.headlineSmall)
+                                    }
                                 }
                             }
-                            OutlinedTextField(answers[q.id].orEmpty(), { answers = answers + (q.id to it) }, label = { Text("Votre réponse") }, modifier = Modifier.fillMaxWidth())
                         }
                     }
+                    "questions" -> {
+                        TextButton(onClick = {
+                            examStage = "domains"
+                            selectedExamDomain = ""
+                            questions = emptyList()
+                            selectedQuestionIds = emptySet()
+                            answers = emptyMap()
+                            error = ""
+                        }) { Text("← RETOUR AUX DOMAINES") }
+                        Text(selectedExamDomain, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("${questions.size} question(s) chargée(s). Cochez toutes celles que vous souhaitez traiter.")
+                        Button(
+                            enabled = selectedQuestionIds.isNotEmpty() && !examLoading,
+                            onClick = {
+                                currentQuestionIndex = 0
+                                examReview = null
+                                examStage = "answering"
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("VALIDER MES QUESTIONS (${selectedQuestionIds.size})") }
+                        if (examLoading) {
+                            CircularProgressIndicator()
+                            Text("Chargement de toutes les questions du domaine…")
+                        }
+                        LazyColumn(
+                            modifier = Modifier.fillMaxWidth().height(520.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            items(questions, key = { it.id }) { q ->
+                                Card(modifier = Modifier.fillMaxWidth()) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                    ) {
+                                        Checkbox(
+                                            checked = q.id in selectedQuestionIds,
+                                            onCheckedChange = { checked ->
+                                                selectedQuestionIds = if (checked) {
+                                                    selectedQuestionIds + q.id
+                                                } else {
+                                                    selectedQuestionIds - q.id
+                                                }
+                                            }
+                                        )
+                                        Text(q.prompt, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    "answering" -> {
+                        val selectedQuestions = questions.filter { it.id in selectedQuestionIds }
+                        val q = selectedQuestions.getOrNull(currentQuestionIndex)
+                        TextButton(onClick = { examStage = "questions" }) { Text("← RETOUR À LA SÉLECTION") }
+                        if (q == null) {
+                            Text("Aucune question sélectionnée.")
+                        } else {
+                            Text(
+                                "QUESTION ${currentQuestionIndex + 1} / ${selectedQuestions.size}",
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(q.prompt, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            if (q.options.isNotEmpty()) {
+                                Text("Choisissez une proposition ou saisissez votre réponse :")
+                                q.options.forEach { option ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().clickable {
+                                            answers = answers + (q.id to option)
+                                        },
+                                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                    ) {
+                                        RadioButton(
+                                            selected = answers[q.id] == option,
+                                            onClick = { answers = answers + (q.id to option) }
+                                        )
+                                        Text(option)
+                                    }
+                                }
+                            }
+                            OutlinedTextField(
+                                value = answers[q.id].orEmpty(),
+                                onValueChange = { answers = answers + (q.id to it) },
+                                label = { Text("VOTRE RÉPONSE") },
+                                modifier = Modifier.fillMaxWidth(),
+                                minLines = 3
+                            )
+                            Button(
+                                enabled = answers[q.id].orEmpty().isNotBlank() && !busy,
+                                onClick = {
+                                    scope.launch {
+                                        busy = true
+                                        error = ""
+                                        try {
+                                            val response = callTool(
+                                                "exam_review",
+                                                JSONObject().put("id", q.id).put("answer", answers[q.id].orEmpty())
+                                            )
+                                            val row = response.optJSONObject("review")
+                                                ?: throw IOException("La correction de cette question est indisponible.")
+                                            examReview = ExamReview(
+                                                id = row.optLong("id"),
+                                                prompt = row.optString("prompt"),
+                                                userAnswer = row.optString("userAnswer"),
+                                                correct = row.optBoolean("correct"),
+                                                expectedAnswer = row.optString("expectedAnswer"),
+                                                explanation = row.optString("explanation")
+                                            )
+                                            examStage = "review"
+                                        } catch (e: Exception) {
+                                            error = e.message ?: "Impossible de corriger cette réponse."
+                                        } finally {
+                                            busy = false
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("SUIVANT") }
+                        }
+                    }
+                    "review" -> {
+                        val selectedQuestions = questions.filter { it.id in selectedQuestionIds }
+                        val review = examReview
+                        Text("CORRECTION — QUESTION ${currentQuestionIndex + 1}", fontWeight = FontWeight.Bold)
+                        Text(review?.prompt.orEmpty(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("VOTRE RÉPONSE", fontWeight = FontWeight.Bold)
+                                Text(review?.userAnswer.orEmpty())
+                            }
+                        }
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("RÉPONSE CORRECTE", fontWeight = FontWeight.Bold, color = Color(0xFF168A3D))
+                                Text(review?.expectedAnswer.orEmpty())
+                            }
+                        }
+                        Text("DÉTAILS ET EXPLICATION", fontWeight = FontWeight.Bold)
+                        Text(review?.explanation.orEmpty())
+                        Text(
+                            if (review?.correct == true) "✓ Bonne réponse"
+                            else "✗ Réponse à corriger",
+                            fontWeight = FontWeight.Bold,
+                            color = if (review?.correct == true) Color(0xFF168A3D) else MaterialTheme.colorScheme.error
+                        )
+                        Button(
+                            enabled = !busy,
+                            onClick = {
+                                if (currentQuestionIndex < selectedQuestions.lastIndex) {
+                                    currentQuestionIndex++
+                                    examReview = null
+                                    examStage = "answering"
+                                } else {
+                                    scope.launch {
+                                        busy = true
+                                        error = ""
+                                        try {
+                                            val responses = JSONArray()
+                                            selectedQuestions.forEach { question ->
+                                                responses.put(
+                                                    JSONObject()
+                                                        .put("id", question.id)
+                                                        .put("answer", answers[question.id].orEmpty())
+                                                )
+                                            }
+                                            val graded = callTool(
+                                                "exam_grade",
+                                                JSONObject()
+                                                    .put("category", selectedExamDomain)
+                                                    .put("responses", responses)
+                                            )
+                                            val rows = graded.optJSONArray("results") ?: JSONArray()
+                                            val report = StringBuilder(
+                                                "RÉSULTAT : ${graded.optInt("score")} / ${graded.optInt("total")}\n\n"
+                                            )
+                                            for (i in 0 until rows.length()) {
+                                                val row = rows.optJSONObject(i) ?: continue
+                                                report.append(if (row.optBoolean("correct")) "✓ " else "✗ ")
+                                                    .append(row.optString("prompt"))
+                                                    .append("\nVotre réponse : ").append(row.optString("userAnswer"))
+                                                    .append("\nRéponse correcte : ").append(row.optString("expectedAnswer"))
+                                                    .append("\nExplication : ").append(row.optString("explanation"))
+                                                    .append("\n\n")
+                                            }
+                                            examFinalResult = report.toString()
+                                            examStage = "results"
+                                        } catch (e: Exception) {
+                                            error = e.message ?: "Impossible d'enregistrer le résultat."
+                                        } finally {
+                                            busy = false
+                                        }
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                if (currentQuestionIndex < selectedQuestions.lastIndex) "QUESTION SUIVANTE"
+                                else "TERMINER ET ENREGISTRER"
+                            )
+                        }
+                    }
+                    "results" -> {
+                        Text("RÉSULTAT FINAL", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(examFinalResult)
+                        Button(
+                            onClick = {
+                                examStage = "domains"
+                                selectedExamDomain = ""
+                                questions = emptyList()
+                                selectedQuestionIds = emptySet()
+                                answers = emptyMap()
+                                currentQuestionIndex = 0
+                                examReview = null
+                                examFinalResult = ""
+                                error = ""
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("RETOURNER AUX DOMAINES") }
+                    }
                 }
-                Button(enabled = selectedQuestionIds.isNotEmpty() && !busy, onClick = {
-                    scope.launch {
-                        busy = true; error = ""
-                        try {
-                            val responses = JSONArray()
-                            questions.filter { it.id in selectedQuestionIds }.forEach { q ->
-                                responses.put(JSONObject().put("id", q.id).put("answer", answers[q.id].orEmpty()))
-                            }
-                            val graded = callTool("exam_grade", JSONObject().put("category", examCategory).put("responses", responses))
-                            val rows = graded.optJSONArray("results") ?: JSONArray()
-                            val report = StringBuilder("RÉSULTAT : ${graded.optInt("score")} / ${graded.optInt("total")}\n\n")
-                            for (i in 0 until rows.length()) {
-                                val row = rows.optJSONObject(i) ?: continue
-                                report.append(if (row.optBoolean("correct")) "✓ " else "✗ ")
-                                    .append(row.optString("prompt")).append("\nVotre réponse : ")
-                                    .append(row.optString("userAnswer")).append("\nRéponse correcte : ")
-                                    .append(row.optString("expectedAnswer")).append("\nExplication : ")
-                                    .append(row.optString("explanation")).append("\n\n")
-                            }
-                            result = report.toString()
-                        } catch (e: Exception) { error = e.message ?: "Correction impossible." }
-                        finally { busy = false }
-                    }
-                }, modifier = Modifier.fillMaxWidth()) { Text("VALIDER MES RÉPONSES") }
-                OutlinedButton(enabled = !busy, onClick = {
-                    scope.launch {
-                        busy = true
-                        try {
-                            val history = callTool("exam_history")
-                            val attempts = history.optJSONArray("attempts") ?: JSONArray()
-                            val report = StringBuilder("HISTORIQUE DES ÉVALUATIONS\\n\\n")
-                            for (i in 0 until attempts.length()) {
-                                val attempt = attempts.optJSONObject(i) ?: continue
-                                report.append(attempt.optString("discipline")).append(" — ")
-                                    .append(attempt.optInt("score")).append("/")
-                                    .append(attempt.optInt("total")).append(" (")
-                                    .append(attempt.optInt("score_percent")).append("%)\\n")
-                            }
-                            result = if (attempts.length() == 0) "Aucune évaluation enregistrée." else report.toString()
-                        } catch (e: Exception) { error = e.message ?: "Historique indisponible." }
-                        finally { busy = false }
-                    }
-                }, modifier = Modifier.fillMaxWidth()) { Text("MON HISTORIQUE") }
-                OutlinedButton(enabled = !busy, onClick = {
-                    scope.launch {
-                        busy = true
-                        try {
-                            val response = callTool("exam_list", JSONObject().put("category", examCategory).put("offset", examOffset).put("limit", 30))
-                            val array = response.optJSONArray("questions") ?: JSONArray()
-                            val next = (0 until array.length()).mapNotNull { i ->
-                                val q = array.optJSONObject(i) ?: return@mapNotNull null
-                                val opts = q.optJSONArray("options") ?: JSONArray()
-                                ToolQuestion(q.optLong("id"), q.optString("prompt"), (0 until opts.length()).map { opts.optString(it) })
-                            }
-                            questions = questions + next
-                            examOffset = response.optInt("nextOffset", examOffset + next.size)
-                        } catch (e: Exception) { error = e.message ?: "Chargement impossible." }
-                        finally { busy = false }
-                    }
-                }, modifier = Modifier.fillMaxWidth()) { Text("CHARGER LA SUITE") }
             }
             29 -> {
                 Text("Gestion des achats, des ventes, des quantités disponibles et des bénéfices. Les données restent enregistrées sur cet appareil.")
