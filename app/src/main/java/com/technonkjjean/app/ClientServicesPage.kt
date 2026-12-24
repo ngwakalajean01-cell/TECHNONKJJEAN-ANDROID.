@@ -1167,7 +1167,6 @@ private fun ExamQuestionBankCard() {
                     TextButton(onClick = {
                         selectedDomain = null
                         questions = emptyList()
-                        offset = 0
                         error = ""
                     }) { AppText("← Domaines") }
                     Column(Modifier.weight(1f)) {
@@ -1200,7 +1199,7 @@ private fun ExamQuestionBankCard() {
                         }
                     }
                 }
-                if (questions.isNotEmpty() && offset + questions.size < selectedDomain!!.questionCount) {
+                if (questions.isNotEmpty() && questions.size < selectedDomain!!.questionCount) {
                     OutlinedButton(
                         onClick = {
                             val nextOffset = questions.size
