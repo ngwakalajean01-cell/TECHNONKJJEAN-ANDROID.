@@ -30514,7 +30514,7 @@ Jean Ngwakala — Administrateur""", LocalAppLanguage.current),
 
         if (currentPage == "language") {
             Text(translateAppText("Langue de l’application", LocalAppLanguage.current), fontWeight = FontWeight.Bold, color = Blue)
-            Text(translateAppText("Choisissez la langue souhaitée. La préférence est conservée sur cet appareil ; la traduction des textes de l’application sera étendue progressivement.", LocalAppLanguage.current))
+            Text(translateAppText("Choisissez parmi 65 langues. La traduction des écrans est progressive : le français, le lingala, le kikongo, le kiswahili, le tshiluba et l’anglais sont prioritaires ; les textes non encore traduits restent en français.", LocalAppLanguage.current))
             val languageOptions = listOf(
                 "Français", "Lingala", "Kikongo", "Kiswahili", "Tshiluba",
                 "English", "Português", "Español", "العربية", "中文", "Deutsch", "Italiano",
@@ -30553,7 +30553,7 @@ Jean Ngwakala — Administrateur""", LocalAppLanguage.current),
                 },
                 valueRange = 0.85f..1.30f
             )
-            Text(translateAppText("La taille du texte est appliquée immédiatement à cet écran et enregistrée pour les prochaines ouvertures.", LocalAppLanguage.current))
+            Text(translateAppText("La taille du texte est appliquée à toute l’application et enregistrée pour les prochaines ouvertures.", LocalAppLanguage.current))
             Text(translateAppText("Style de police", LocalAppLanguage.current), fontWeight = FontWeight.Bold, color = Blue)
             listOf("Sans Serif", "Serif", "Monospace", "Cursive").forEach { fontStyle ->
                 OutlinedButton(
@@ -30582,7 +30582,7 @@ Jean Ngwakala — Administrateur""", LocalAppLanguage.current),
                     prefs.edit().putBoolean("high_contrast_enabled", it).apply()
                 })
             }
-            Text(translateAppText("Le texte agrandi et le contraste renforcé sont appliqués immédiatement à cet écran. Les préférences sont conservées sur cet appareil.", LocalAppLanguage.current))
+            Text(translateAppText("Le texte agrandi et le contraste renforcé sont appliqués à l’ensemble de l’application. Les préférences sont conservées sur cet appareil.", LocalAppLanguage.current))
         }
 
         if (currentPage == "notifications") {
