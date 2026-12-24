@@ -266,6 +266,11 @@ private val SETTINGS_EXTRA_TRANSLATIONS = mapOf(
     "Gérer les autorisations Android" to mapOf("English" to "Manage Android permissions", "Lingala" to "Tambwisa ndingisa ya Android", "Kikongo" to "Lungisa ndingisa ya Android", "Kiswahili" to "Dhibiti ruhusa za Android", "Tshiluba" to "Longesha nzila ya Android"),
     "Consulter la politique de confidentialité" to mapOf("English" to "View the privacy policy", "Lingala" to "Tala mibeko ya bobombi", "Kikongo" to "Tala bansiku ya kinsweki", "Kiswahili" to "Tazama sera ya faragha", "Tshiluba" to "Tala mibelu ya bumpue"),
     "Mémoriser la dernière rubrique choisie" to mapOf("English" to "Remember the last selected section", "Lingala" to "Bomba eteni ya suka oponaki", "Kikongo" to "Bumba kitini ya nsuka nge solulaka", "Kiswahili" to "Kumbuka sehemu ya mwisho iliyochaguliwa", "Tshiluba" to "Bika tshitupa tsha ndekelu tshisungulua"),
+    "Sans Serif" to mapOf("English" to "Sans Serif", "Lingala" to "Sans Serif", "Kikongo" to "Sans Serif", "Kiswahili" to "Sans Serif", "Tshiluba" to "Sans Serif"),
+    "Serif" to mapOf("English" to "Serif", "Lingala" to "Serif", "Kikongo" to "Serif", "Kiswahili" to "Serif", "Tshiluba" to "Serif"),
+    "Monospace" to mapOf("English" to "Monospace", "Lingala" to "Monospace", "Kikongo" to "Monospace", "Kiswahili" to "Monospace", "Tshiluba" to "Monospace"),
+    "Cursive" to mapOf("English" to "Cursive", "Lingala" to "Cursive", "Kikongo" to "Cursive", "Kiswahili" to "Mwandiko wa mkono", "Tshiluba" to "Mikanda ya kuboko"),
+    "Écrire à l’administrateur" to mapOf("English" to "Write to the administrator", "Lingala" to "Komela mokambi", "Kikongo" to "Sonikila mfumu", "Kiswahili" to "Andika kwa msimamizi", "Tshiluba" to "Mulembela mutungidi"),
     "Votre préférence sera conservée sur cet appareil." to mapOf("English" to "Your preference will be saved on this device.", "Lingala" to "Ponami na yo ekobombama na telefone oyo.", "Kikongo" to "Mponza na nge ta bumbama na telefone yayi.", "Kiswahili" to "Mapendeleo yako yatahifadhiwa kwenye kifaa hiki.", "Tshiluba" to "Mikandu yebe idi ibikidibua pa tshishima etshi.")
 )
 
