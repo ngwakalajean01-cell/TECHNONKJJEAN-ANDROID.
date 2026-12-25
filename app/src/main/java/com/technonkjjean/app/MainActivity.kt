@@ -18170,7 +18170,7 @@ private fun ContentPage(
     var searchQuery by remember { mutableStateOf("") }
 
     val filtered = contents.filter { item ->
-        val type = item.contentType.lowercase()
+        val type = item.contentType.trim().lowercase()
 
         val belongs = when (selectedCategory) {
             "Cours" -> type == "course" || type == "cours"
