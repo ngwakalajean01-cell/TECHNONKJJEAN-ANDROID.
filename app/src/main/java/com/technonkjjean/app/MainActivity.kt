@@ -18565,6 +18565,7 @@ private fun ContentDetailPage(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    BackHandler { onBack() }
     val prefs = context.getSharedPreferences(
         PREFS,
         Context.MODE_PRIVATE
@@ -29598,6 +29599,7 @@ private fun SettingsPage(
     onProfilePhotoChanged: (android.graphics.Bitmap?) -> Unit,
     onBack: () -> Unit
 ) {
+    BackHandler { onBack() }
     var currentPage by remember { mutableStateOf("menu") }
     var subject by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
