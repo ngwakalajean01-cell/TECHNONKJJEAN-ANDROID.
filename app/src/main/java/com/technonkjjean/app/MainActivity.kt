@@ -451,6 +451,12 @@ private val APP_FONT_STYLES = listOf(
     "Casual", "Small Caps"
 )
 
+private fun readAppTextSizeSp(prefs: android.content.SharedPreferences): Float =
+    prefs.getFloat(
+        "display_text_size_sp",
+        prefs.getFloat("display_text_scale", 1.0f) * 16f
+    ).coerceIn(10f, 100f)
+
 private fun appFontFamily(name: String): FontFamily {
     val (family, style) = when (name) {
         "Sans Serif" -> "sans-serif" to android.graphics.Typeface.NORMAL
@@ -617,7 +623,7 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
             MaterialTheme {
                 var appTextSizeSp by remember {
                     mutableFloatStateOf(
-                        prefs.getFloat("display_text_size_sp", 16f).coerceIn(10f, 100f)
+                        readAppTextSizeSp(prefs)
                     )
                 }
                 var appFontStyle by remember {
@@ -627,7 +633,7 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
                     val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
                         when (key) {
                             "display_text_size_sp" -> appTextSizeSp =
-                                prefs.getFloat("display_text_size_sp", 16f).coerceIn(10f, 100f)
+                                readAppTextSizeSp(prefs)
                             "app_font_style" -> appFontStyle =
                                 prefs.getString("app_font_style", "Default") ?: "Default"
                         }
@@ -29617,7 +29623,7 @@ private fun SettingsPage(
         )
     }
     var displayTextScale by remember {
-        mutableStateOf(prefs.getFloat("display_text_size_sp", 16f).coerceIn(10f, 100f))
+        mutableStateOf(readAppTextSizeSp(prefs))
     }
     var selectedFontStyle by remember {
         mutableStateOf(prefs.getString("app_font_style", "Default") ?: "Default")
