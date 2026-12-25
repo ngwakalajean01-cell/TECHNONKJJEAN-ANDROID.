@@ -576,6 +576,11 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
             var appHighContrast by remember {
                 mutableStateOf(prefs.getBoolean("high_contrast_enabled", false))
             }
+            var appFontFamilyName by remember {
+                mutableStateOf(prefs.getString("app_font_family", "Par défaut") ?: "Par défaut")
+            }
+            val appFontFamily = appFontFamilyOptions.firstOrNull { it.first == appFontFamilyName }?.second
+                ?: androidx.compose.ui.text.font.FontFamily.Default
             DisposableEffect(prefs) {
                 val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
                     when (key) {
@@ -592,6 +597,9 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
                         "high_contrast_enabled" -> {
                             appHighContrast = prefs.getBoolean("high_contrast_enabled", false)
                         }
+                        "app_font_family" -> {
+                            appFontFamilyName = prefs.getString("app_font_family", "Par défaut") ?: "Par défaut"
+                        }
                     }
                 }
                 prefs.registerOnSharedPreferenceChangeListener(listener)
@@ -601,6 +609,7 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
             androidx.compose.runtime.CompositionLocalProvider(
                 LocalAppLanguage provides appLanguage,
                 LocalHighContrast provides appHighContrast,
+                LocalAppFontFamily provides appFontFamily,
                 androidx.compose.ui.platform.LocalDensity provides
                     androidx.compose.ui.unit.Density(baseDensity.density, appFontScale)
             ) {
@@ -29669,6 +29678,9 @@ private fun SettingsPage(
     var displayTextScale by remember { mutableStateOf(prefs.getFloat("display_text_scale", 1.0f).coerceIn(0.85f, 1.30f)) }
     var largeTextEnabled by remember { mutableStateOf(prefs.getBoolean("large_text_enabled", false)) }
     var highContrastEnabled by remember { mutableStateOf(prefs.getBoolean("high_contrast_enabled", false)) }
+    var selectedFontFamily by remember {
+        mutableStateOf(prefs.getString("app_font_family", "Par défaut") ?: "Par défaut")
+    }
     var notifyServices by remember { mutableStateOf(prefs.getBoolean("notify_services", true)) }
     var notifyServiceStatus by remember { mutableStateOf(prefs.getBoolean("notify_service_status", true)) }
     var notifyBible by remember { mutableStateOf(prefs.getBoolean("notify_bible", true)) }
@@ -30439,6 +30451,22 @@ Jean Ngwakala — Administrateur""",
                 valueRange = 0.85f..1.30f
             )
             AppText("Le réglage est appliqué immédiatement à la taille des textes dans toute l’application.")
+            Spacer(Modifier.height(12.dp))
+            AppText("Forme de la police", fontWeight = FontWeight.Bold, color = Blue)
+            AppText("Choisissez une police pour l’ensemble de l’application.")
+            appFontFamilyOptions.forEach { (fontName, _) ->
+                OutlinedButton(
+                    onClick = {
+                        selectedFontFamily = fontName
+                        prefs.edit().putString("app_font_family", fontName).apply()
+                        message = "Police sélectionnée : $fontName"
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    AppText(if (selectedFontFamily == fontName) "✓ $fontName" else fontName)
+                }
+            }
+            if (message.isNotBlank()) AppText(message, color = Blue)
         }
 
         if (currentPage == "accessibility") {
