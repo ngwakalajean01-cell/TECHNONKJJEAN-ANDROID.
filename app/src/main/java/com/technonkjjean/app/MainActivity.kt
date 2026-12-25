@@ -3104,7 +3104,7 @@ private fun TrouvezIciToutAccueil(
                 if (!row.optBoolean("is_published", false)) continue
 
                 val number = row.optInt("service_number", -1)
-                if (number !in 1..19) continue
+                if (number !in 1..31) continue
 
                 val title = row.optString("service_title", "").trim()
                 if (title.isBlank()) continue
@@ -3142,7 +3142,7 @@ private fun TrouvezIciToutAccueil(
                     for (i in 0 until oldRows.length()) {
                         val oldRow = oldRows.optJSONObject(i) ?: continue
                         val oldNumber = oldRow.optInt("service_number", -1)
-                        if (oldNumber in 1..19) {
+                        if (oldNumber in 1..31) {
                             oldByNumber[oldNumber] = oldRow
                         }
                     }
@@ -3210,7 +3210,7 @@ private fun TrouvezIciToutAccueil(
                     val row = rows.getJSONObject(i)
                     val number = row.optInt("service_number", -1)
                     val title = row.optString("service_title", "").trim()
-                    if (number !in 1..19 || title.isBlank()) continue
+                    if (number !in 1..31 || title.isBlank()) continue
 
                     restored.add(
                         ServiceCategory(
@@ -10111,7 +10111,6 @@ private fun LettersPage(
             val previous = loadLetterTypesCache(prefs)
             val fresh = loadPublishedContent()
                 .filter { isLetterTypeContent(it) }
-                .take(200)
 
             val previousById = previous.associateBy { it.id }
             val freshById = fresh.associateBy { it.id }
