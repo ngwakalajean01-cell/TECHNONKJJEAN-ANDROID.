@@ -29827,7 +29827,7 @@ private fun SettingsPage(
     var selectedLanguage by remember {
         mutableStateOf(
             prefs.getString("app_language", "Français")
-                ?.takeIf { it in listOf("Français", "English", "Kiswahili", "Lingala", "Português", "Latin") }
+                ?.takeIf { it in listOf("Français", "English", "Kiswahili", "Português") }
                 ?: "Français"
         )
     }
@@ -30569,7 +30569,7 @@ Jean Ngwakala — Administrateur""",
             Text("Langue de l’application", fontWeight = FontWeight.Bold, color = Blue)
             Text("Choisissez une langue de l’application.")
             val languageOptions = listOf(
-                "Français", "English", "Kiswahili", "Lingala", "Português", "Latin"
+                "Français", "English", "Kiswahili", "Português"
             )
             languageOptions.forEach { language ->
                 OutlinedButton(
