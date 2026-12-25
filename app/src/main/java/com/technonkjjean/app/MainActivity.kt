@@ -18052,8 +18052,16 @@ private fun ContentPage(
                             // Synchronisation complète avec Supabase.
                             // Les ajouts, modifications, dépublications
                             // et suppressions sont ainsi pris en compte.
-                            val previousContents = loadContentCache(prefs)
-                            val freshContents = loadPublishedContent()
+                            val previousContents = if (selectedCategory == "Cours") {
+                                loadCoursesCache(prefs)
+                            } else {
+                                loadContentCache(prefs)
+                            }
+                            val freshContents = if (selectedCategory == "Cours") {
+                                loadPublishedCourses()
+                            } else {
+                                loadPublishedContent()
+                            }
                             val changed = selectedCategory == "Annonces" &&
                                 hasPublishedContentChanges(previousContents, freshContents)
                             contents = freshContents
@@ -18063,7 +18071,11 @@ private fun ContentPage(
                             notifyContentChanges(context, prefs, contents)
 
                             // Sauvegarde locale après synchronisation réussie.
-                            saveContentCache(prefs, contents)
+                            if (selectedCategory == "Cours") {
+                                saveCoursesCache(prefs, contents)
+                            } else {
+                                saveContentCache(prefs, contents)
+                            }
 
                             val latestId = loadLatestPublishedContentId()
 
@@ -18097,8 +18109,16 @@ private fun ContentPage(
                 // Synchronisation complète au démarrage.
                 // Tous les ContentItem publiés sont chargés,
                 // y compris les outils pratiques.
-                val previousContents = loadContentCache(prefs)
-                            val freshContents = loadPublishedContent()
+                val previousContents = if (selectedCategory == "Cours") {
+                                    loadCoursesCache(prefs)
+                                } else {
+                                    loadContentCache(prefs)
+                                }
+                                val freshContents = if (selectedCategory == "Cours") {
+                                    loadPublishedCourses()
+                                } else {
+                                    loadPublishedContent()
+                                }
                             val changed = selectedCategory == "Annonces" &&
                                 hasPublishedContentChanges(previousContents, freshContents)
                             contents = freshContents
@@ -18120,7 +18140,11 @@ private fun ContentPage(
                 loadMessage = ""
             } else {
                 // Hors connexion : utiliser le dernier contenu synchronisé.
-                contents = loadContentCache(prefs)
+                contents = if (selectedCategory == "Cours") {
+                    loadCoursesCache(prefs)
+                } else {
+                    loadContentCache(prefs)
+                }
 
                 loadMessage = if (contents.isEmpty()) {
                     "Connexion Internet nécessaire pour charger les contenus."
@@ -18130,7 +18154,11 @@ private fun ContentPage(
             }
         } catch (e: Exception) {
             // En cas d'échec réseau, conserver le dernier cache local.
-            contents = loadContentCache(prefs)
+            contents = if (selectedCategory == "Cours") {
+                loadCoursesCache(prefs)
+            } else {
+                loadContentCache(prefs)
+            }
 
             loadMessage = if (contents.isEmpty()) {
                 "Impossible de charger les contenus pour le moment."
@@ -18431,7 +18459,11 @@ private fun ContentPage(
                                 notifyContentChanges(context, prefs, contents)
 
                                 // Sauvegarde locale après mise à jour réussie.
-                                saveContentCache(prefs, contents)
+                                if (selectedCategory == "Cours") {
+                                    saveCoursesCache(prefs, contents)
+                                } else {
+                                    saveContentCache(prefs, contents)
+                                }
 
                                 val latestId = loadLatestPublishedContentId()
 
@@ -21019,6 +21051,118 @@ private fun loadContentCache(
     } catch (e: Exception) {
         emptyList()
     }
+}
+
+private const val COURSES_CACHE_KEY = "published_courses_cache_v1"
+
+private fun saveCoursesCache(
+    prefs: android.content.SharedPreferences,
+    courses: List<ContentItem>
+) {
+    val array = JSONArray()
+    courses.forEach { item ->
+        array.put(
+            JSONObject()
+                .put("id", item.id)
+                .put("title", item.title)
+                .put("description", item.description)
+                .put("content_type", item.contentType)
+                .put("file_url", item.fileUrl)
+                .put("price", item.price)
+                .put("currency", item.currency)
+        )
+    }
+    prefs.edit().putString(COURSES_CACHE_KEY, array.toString()).apply()
+}
+
+private fun loadCoursesCache(
+    prefs: android.content.SharedPreferences
+): List<ContentItem> {
+    val cached = prefs.getString(COURSES_CACHE_KEY, null) ?: return emptyList()
+    return try {
+        val array = JSONArray(cached)
+        buildList {
+            for (i in 0 until array.length()) {
+                val obj = array.getJSONObject(i)
+                add(
+                    ContentItem(
+                        id = obj.optLong("id"),
+                        title = obj.optString("title"),
+                        description = obj.optString("description"),
+                        contentType = obj.optString("content_type"),
+                        fileUrl = obj.optString("file_url"),
+                        price = obj.optString("price"),
+                        currency = obj.optString("currency").ifBlank { "CDF" }
+                    )
+                )
+            }
+        }
+    } catch (_: Exception) {
+        emptyList()
+    }
+}
+
+private suspend fun loadPublishedCourses(): List<ContentItem> {
+    val courses = mutableListOf<ContentItem>()
+    var offset = 0
+    val pageSize = 500
+
+    while (true) {
+        val response = httpClient.get(
+            "${BuildConfig.SUPABASE_URL.trimEnd('/')}/rest/v1/content"
+        ) {
+            headers {
+                append("apikey", BuildConfig.SUPABASE_KEY)
+                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
+            }
+            parameter(
+                "select",
+                "id,title,description,content_type,file_url,price,currency,is_published"
+            )
+            parameter("is_published", "eq.true")
+            parameter("content_type", "eq.course")
+            parameter("order", "id.desc")
+            parameter("limit", pageSize.toString())
+            parameter("offset", offset.toString())
+        }
+
+        if (!response.status.isSuccess()) {
+            throw IllegalStateException(
+                "Chargement des cours impossible : HTTP ${response.status.value}"
+            )
+        }
+
+        val responseText = response.body<String>()
+        if (responseText.isBlank()) {
+            throw IllegalStateException("Le serveur a retourné une réponse vide pour les cours.")
+        }
+
+        val array = try {
+            JSONArray(responseText)
+        } catch (e: Exception) {
+            throw IllegalStateException("Réponse des cours invalide.", e)
+        }
+
+        for (i in 0 until array.length()) {
+            val obj = array.getJSONObject(i)
+            courses.add(
+                ContentItem(
+                    id = obj.optLong("id"),
+                    title = obj.optString("title"),
+                    description = obj.optString("description"),
+                    contentType = obj.optString("content_type"),
+                    fileUrl = obj.optString("file_url"),
+                    price = obj.optString("price"),
+                    currency = obj.optString("currency").ifBlank { "CDF" }
+                )
+            )
+        }
+
+        if (array.length() < pageSize) break
+        offset += pageSize
+    }
+
+    return courses
 }
 
 private suspend fun loadLatestPublishedContentId(): Long {
