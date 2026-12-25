@@ -8,7 +8,7 @@ on:
       - release/v9.0.0-complete-menus-updater
       - corrections/v9-0-0-langues-affichage-navigation-supabase
   pull_request:
-    branches: [main]
+    branches: [main, reference/v9-0-0-6db7f7f]
   workflow_dispatch:
 
 permissions:
