@@ -100,6 +100,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -440,6 +442,61 @@ private val Purple = Color(0xFF7B1FA2)
 private val Dark = Color(0xFF202124)
 private val LightBackground = Color(0xFFF5F7FA)
 
+private val APP_FONT_STYLES = listOf(
+    "Default", "Sans Serif", "Sans Serif Bold", "Sans Serif Italic",
+    "Sans Serif Condensed", "Sans Serif Condensed Bold", "Sans Serif Light",
+    "Sans Serif Thin", "Sans Serif Medium", "Sans Serif Black",
+    "Sans Serif Rounded", "Serif", "Serif Bold", "Serif Italic",
+    "Serif Monospace", "Monospace", "Monospace Bold", "Cursive",
+    "Casual", "Small Caps"
+)
+
+private fun appFontFamily(name: String): FontFamily {
+    val (family, style) = when (name) {
+        "Sans Serif" -> "sans-serif" to android.graphics.Typeface.NORMAL
+        "Sans Serif Bold" -> "sans-serif" to android.graphics.Typeface.BOLD
+        "Sans Serif Italic" -> "sans-serif" to android.graphics.Typeface.ITALIC
+        "Sans Serif Condensed" -> "sans-serif-condensed" to android.graphics.Typeface.NORMAL
+        "Sans Serif Condensed Bold" -> "sans-serif-condensed" to android.graphics.Typeface.BOLD
+        "Sans Serif Light" -> "sans-serif-light" to android.graphics.Typeface.NORMAL
+        "Sans Serif Thin" -> "sans-serif-thin" to android.graphics.Typeface.NORMAL
+        "Sans Serif Medium" -> "sans-serif-medium" to android.graphics.Typeface.NORMAL
+        "Sans Serif Black" -> "sans-serif-black" to android.graphics.Typeface.NORMAL
+        "Sans Serif Rounded" -> "sans-serif-rounded" to android.graphics.Typeface.NORMAL
+        "Serif" -> "serif" to android.graphics.Typeface.NORMAL
+        "Serif Bold" -> "serif" to android.graphics.Typeface.BOLD
+        "Serif Italic" -> "serif" to android.graphics.Typeface.ITALIC
+        "Serif Monospace" -> "serif-monospace" to android.graphics.Typeface.NORMAL
+        "Monospace" -> "monospace" to android.graphics.Typeface.NORMAL
+        "Monospace Bold" -> "monospace" to android.graphics.Typeface.BOLD
+        "Cursive" -> "cursive" to android.graphics.Typeface.NORMAL
+        "Casual" -> "casual" to android.graphics.Typeface.NORMAL
+        "Small Caps" -> "sans-serif-smallcaps" to android.graphics.Typeface.NORMAL
+        else -> "sans-serif" to android.graphics.Typeface.NORMAL
+    }
+    return FontFamily(android.graphics.Typeface.create(family, style))
+}
+
+private fun typographyWithFontFamily(base: Typography, family: FontFamily): Typography =
+    base.copy(
+        displayLarge = base.displayLarge.copy(fontFamily = family),
+        displayMedium = base.displayMedium.copy(fontFamily = family),
+        displaySmall = base.displaySmall.copy(fontFamily = family),
+        headlineLarge = base.headlineLarge.copy(fontFamily = family),
+        headlineMedium = base.headlineMedium.copy(fontFamily = family),
+        headlineSmall = base.headlineSmall.copy(fontFamily = family),
+        titleLarge = base.titleLarge.copy(fontFamily = family),
+        titleMedium = base.titleMedium.copy(fontFamily = family),
+        titleSmall = base.titleSmall.copy(fontFamily = family),
+        bodyLarge = base.bodyLarge.copy(fontFamily = family),
+        bodyMedium = base.bodyMedium.copy(fontFamily = family),
+        bodySmall = base.bodySmall.copy(fontFamily = family),
+        labelLarge = base.labelLarge.copy(fontFamily = family),
+        labelMedium = base.labelMedium.copy(fontFamily = family),
+        labelSmall = base.labelSmall.copy(fontFamily = family)
+    )
+}
+
 data class ContentItem(
     val id: Long,
     val title: String,
@@ -559,6 +616,26 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
 
         setContent {
             MaterialTheme {
+                var appTextSizeSp by remember {
+                    mutableFloatStateOf(
+                        prefs.getFloat("display_text_size_sp", 16f).coerceIn(10f, 100f)
+                    )
+                }
+                var appFontStyle by remember {
+                    mutableStateOf(prefs.getString("app_font_style", "Default") ?: "Default")
+                }
+                DisposableEffect(prefs) {
+                    val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                        when (key) {
+                            "display_text_size_sp" -> appTextSizeSp =
+                                prefs.getFloat("display_text_size_sp", 16f).coerceIn(10f, 100f)
+                            "app_font_style" -> appFontStyle =
+                                prefs.getString("app_font_style", "Default") ?: "Default"
+                        }
+                    }
+                    prefs.registerOnSharedPreferenceChangeListener(listener)
+                    onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+                }
                 var showStartupSplash by remember { mutableStateOf(true) }
 
                 LaunchedEffect(Unit) {
@@ -569,10 +646,21 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
                 if (showStartupSplash) {
                     TECHNONKJJEANSplash()
                 } else {
-                    TECHNONKJJEANFlow(
-                        activity = this,
-                        prefs = prefs,
-                        alreadyConnected = connected,
+                    CompositionLocalProvider(
+                        LocalDensity provides LocalDensity.current.copy(
+                            fontScale = appTextSizeSp / 16f
+                        )
+                    ) {
+                        MaterialTheme(
+                            typography = typographyWithFontFamily(
+                                Typography(),
+                                appFontFamily(appFontStyle)
+                            )
+                        ) {
+                            TECHNONKJJEANFlow(
+                                activity = this,
+                                prefs = prefs,
+                                alreadyConnected = connected,
                         onLoggedIn = { result ->
                             prefs.edit()
                                 .putBoolean(CONNECTED, true)
@@ -585,19 +673,21 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
                             // Enregistrer le jeton FCM après la connexion.
                             PrivateCallPushRegistration.register(this@MainActivity)
                         },
-                        onLogout = {
-                            try {
-                                startService(
-                                    Intent(this, ClientLocationService::class.java).apply {
-                                        action = ClientLocationService.ACTION_STOP
+                                onLogout = {
+                                    try {
+                                        startService(
+                                            Intent(this, ClientLocationService::class.java).apply {
+                                                action = ClientLocationService.ACTION_STOP
+                                            }
+                                        )
+                                    } catch (_: Exception) {
                                     }
-                                )
-                            } catch (_: Exception) {
-                            }
-                            prefs.edit().clear().apply()
-                            recreate()
+                                    prefs.edit().clear().apply()
+                                    recreate()
+                                }
+                            )
                         }
-                    )
+                    }
                 }
             }
         }
@@ -20929,7 +21019,11 @@ private suspend fun loadLatestPublishedContentId(): Long {
 }
 
 private suspend fun loadPublishedContent(): List<ContentItem> {
+    val result = mutableListOf<ContentItem>()
+    var offset = 0
+    val pageSize = 1000
 
+    while (true) {
     val response = httpClient.get(
         "${BuildConfig.SUPABASE_URL}/rest/v1/content"
     ) {
@@ -20951,10 +21045,10 @@ private suspend fun loadPublishedContent(): List<ContentItem> {
             "eq.true"
         )
 
-        parameter(
-            "order",
-            "id.desc"
-        )
+        parameter("content_type", "not.eq.exam_question")
+        parameter("order", "id.desc")
+        parameter("limit", "1000")
+        parameter("offset", offset.toString())
     }
 
     if (!response.status.isSuccess()) {
@@ -20981,9 +21075,6 @@ private suspend fun loadPublishedContent(): List<ContentItem> {
             )
         }
 
-    val result =
-        mutableListOf<ContentItem>()
-
     for (i in 0 until array.length()) {
 
         val obj =
@@ -21001,6 +21092,10 @@ private suspend fun loadPublishedContent(): List<ContentItem> {
                     .ifBlank { "CDF" }
             )
         )
+    }
+
+    if (array.length() < pageSize) break
+    offset += pageSize
     }
 
     return result
@@ -29494,8 +29589,19 @@ private fun SettingsPage(
     var confirmPassword by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
-    var selectedLanguage by remember { mutableStateOf(prefs.getString("app_language", "Français") ?: "Français") }
-    var displayTextScale by remember { mutableStateOf(prefs.getFloat("display_text_scale", 1.0f).coerceIn(0.85f, 1.30f)) }
+    var selectedLanguage by remember {
+        mutableStateOf(
+            prefs.getString("app_language", "Français")
+                ?.takeIf { it in listOf("Français", "English", "Kiswahili", "Lingala", "Português", "Latin") }
+                ?: "Français"
+        )
+    }
+    var displayTextScale by remember {
+        mutableStateOf(prefs.getFloat("display_text_size_sp", 16f).coerceIn(10f, 100f))
+    }
+    var selectedFontStyle by remember {
+        mutableStateOf(prefs.getString("app_font_style", "Default") ?: "Default")
+    }
     var largeTextEnabled by remember { mutableStateOf(prefs.getBoolean("large_text_enabled", false)) }
     var highContrastEnabled by remember { mutableStateOf(prefs.getBoolean("high_contrast_enabled", false)) }
     var notifyServices by remember { mutableStateOf(prefs.getBoolean("notify_services", true)) }
@@ -30226,29 +30332,16 @@ Jean Ngwakala — Administrateur""",
 
         if (currentPage == "language") {
             Text("Langue de l’application", fontWeight = FontWeight.Bold, color = Blue)
-            Text("Choisissez votre préférence. Les traductions de l’interface seront activées progressivement.")
+            Text("Choisissez une langue de l’application.")
             val languageOptions = listOf(
-                "Français", "Lingala", "Kikongo", "Kiswahili", "Tshiluba",
-                "English", "Português", "Español", "العربية", "中文", "Deutsch", "Italiano",
-                "Nederlands", "Русский", "Türkçe", "日本語", "한국어", "हिन्दी", "বাংলা",
-                "اردو", "فارسی", "עברית", "Ελληνικά", "Polski", "Українська", "Română",
-                "Svenska", "Norsk", "Dansk", "Suomi", "Čeština", "Slovenčina", "Magyar",
-                "Български", "Српски", "Hrvatski", "Slovenščina", "Shona", "Kinyarwanda",
-                "Kirundi", "Luganda", "Kikuyu", "Somali", "Hausa", "Yorùbá", "Igbo",
-                "Akan", "Wolof", "Amharic", "Oromo", "Zulu", "Xhosa", "Afrikaans",
-                "Malagasy", "Chichewa", "Sesotho", "Setswana", "Bahasa Indonesia",
-                "Bahasa Melayu", "ไทย", "Tiếng Việt", "Filipino", "नेपाली"
+                "Français", "English", "Kiswahili", "Lingala", "Português", "Latin"
             )
             languageOptions.forEach { language ->
                 OutlinedButton(
                     onClick = {
                         selectedLanguage = language
                         prefs.edit().putString("app_language", language).apply()
-                        message = if (language == "Français") {
-                            "Le français est sélectionné."
-                        } else {
-                            "Votre préférence est enregistrée. La traduction complète de cette langue sera activée progressivement."
-                        }
+                        message = "Langue enregistrée : $language"
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -30260,16 +30353,37 @@ Jean Ngwakala — Administrateur""",
 
         if (currentPage == "display") {
             Text("Réglage de l’affichage", fontWeight = FontWeight.Bold, color = Blue)
-            Text("Taille du texte : " + (displayTextScale * 100).toInt() + " %")
+            Text("Taille réelle du texte : ${displayTextScale.toInt()} SP")
             Slider(
                 value = displayTextScale,
                 onValueChange = {
                     displayTextScale = it
-                    prefs.edit().putFloat("display_text_scale", it).apply()
+                    prefs.edit().putFloat("display_text_size_sp", it).apply()
                 },
-                valueRange = 0.85f..1.30f
+                valueRange = 10f..100f,
+                steps = 89
             )
-            Text("Le réglage est enregistré sur cet appareil. Il sera appliqué progressivement aux rubriques de l’application.")
+            Text("Aperçu immédiat")
+            Text(
+                "TECHNONKJJEAN — Exemple de texte",
+                fontSize = 16.sp,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text("La taille choisie s’applique à l’interface et reste enregistrée après redémarrage.")
+            Spacer(Modifier.height(12.dp))
+            Text("Style de police", fontWeight = FontWeight.Bold, color = Blue)
+            Text("20 styles disponibles")
+            APP_FONT_STYLES.forEach { style ->
+                OutlinedButton(
+                    onClick = {
+                        selectedFontStyle = style
+                        prefs.edit().putString("app_font_style", style).apply()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (selectedFontStyle == style) "✓ $style" else style)
+                }
+            }
         }
 
         if (currentPage == "accessibility") {
