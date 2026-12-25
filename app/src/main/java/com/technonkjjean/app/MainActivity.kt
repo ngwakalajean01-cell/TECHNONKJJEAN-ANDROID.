@@ -6135,6 +6135,10 @@ private fun VoirPublicationsAccueil(
     ) {
         BackHandler {
             when {
+                showModeChangeDialog -> showModeChangeDialog = false
+                navigationMenuOpen -> navigationMenuOpen = false
+                personalSettingsOpen -> personalSettingsOpen = false
+                personalMenuOpen -> personalMenuOpen = false
                 privateOpen -> privateOpen = false
                 publicOpen && selectedTab == "Discussions" && messagingSection == "conversation" -> {
                     messagingSection = "menu"
@@ -6142,12 +6146,7 @@ private fun VoirPublicationsAccueil(
                 publicOpen && selectedTab == "Amis" && friendshipPage != "menu" -> {
                     friendshipPage = "menu"
                 }
-                publicOpen && selectedTab != "Accueil" -> {
-                    selectedTab = "Accueil"
-                    navigationMenuOpen = false
-                    personalMenuOpen = false
-                    personalSettingsOpen = false
-                }
+                publicOpen && selectedTab != "Accueil" -> selectedTab = "Accueil"
                 publicOpen -> publicOpen = false
                 else -> onBack()
             }
