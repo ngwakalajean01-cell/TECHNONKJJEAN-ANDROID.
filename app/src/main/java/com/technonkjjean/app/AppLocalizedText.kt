@@ -20,7 +20,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import io.ktor.client.HttpClient
@@ -220,7 +219,6 @@ fun Text(
     softWrap: Boolean = true,
     maxLines: Int = Int.MAX_VALUE,
     minLines: Int = 1,
-    inlineContent: Map<String, InlineTextContent> = mapOf(),
     onTextLayout: (TextLayoutResult) -> Unit = {},
     style: TextStyle = androidx.compose.material3.LocalTextStyle.current
 ) {
@@ -240,7 +238,6 @@ fun Text(
         softWrap = softWrap,
         maxLines = maxLines,
         minLines = minLines,
-        inlineContent = inlineContent,
         onTextLayout = onTextLayout,
         style = style
     )
