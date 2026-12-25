@@ -197,7 +197,7 @@ internal fun ClientServiceToolsPage(
                 if (serviceNumber == 23) {
                     OutlinedTextField(sourceLanguage, { sourceLanguage = it }, label = { Text("Langue source") }, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(targetLanguage, { targetLanguage = it }, label = { Text("Langue cible") }, modifier = Modifier.fillMaxWidth())
-                    Text("Langues prises en charge : Français, English, Lingala, Kikongo, Swahili et Tshiluba.")
+                    Text("Langues prises en charge : Français, English, Kiswahili, Lingala, Português et Latin.")
                 }
                 OutlinedTextField(
                     input, { input = it },
