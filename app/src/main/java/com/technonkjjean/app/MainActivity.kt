@@ -10127,7 +10127,7 @@ private fun LettersPage(
         loading = true
         try {
             val previous = loadLetterTypesCache(prefs)
-            val fresh = loadPublishedContent()
+            val fresh = loadPublishedContentByTypes(PRACTICAL_TOOL_CONTENT_TYPES)
                 .filter { isLetterTypeContent(it) }
                 .take(200)
 
@@ -12016,7 +12016,7 @@ private fun PracticalCategoriesPage(
                         try {
                             val oldContents = loadContentCache(prefs)
 
-                            val fresh = loadPublishedContent()
+                            val fresh = loadPublishedContentByTypes(PRACTICAL_TOOL_CONTENT_TYPES)
                                 .filter {
                                     it.contentType
                                         .trim()
@@ -12305,7 +12305,7 @@ if (isInternetAvailable(context)) {
             try {
 
                 val fresh =
-                    loadPublishedContent()
+                    loadPublishedContentByTypes(PRACTICAL_TOOL_CONTENT_TYPES)
                         .filter {
                             it.contentType
                                 .trim()
@@ -18106,9 +18106,12 @@ private fun ContentPage(
                             // Les ajouts, modifications, dépublications
                             // et suppressions sont ainsi pris en compte.
                             val previousContents = loadContentCache(prefs)
-                            val freshContents = loadPublishedContent()
+                            val previousMenuContents = previousContents.filter {
+                                it.contentType.trim().lowercase() in MAIN_MENU_CONTENT_TYPES
+                            }
+                            val freshContents = loadPublishedContentByTypes(MAIN_MENU_CONTENT_TYPES)
                             val changed = selectedCategory == "Annonces" &&
-                                hasPublishedContentChanges(previousContents, freshContents)
+                                hasPublishedContentChanges(previousMenuContents, freshContents)
                             contents = freshContents
                             if (changed) updateAvailable = true
 
@@ -18116,7 +18119,10 @@ private fun ContentPage(
                             notifyContentChanges(context, prefs, contents)
 
                             // Sauvegarde locale après synchronisation réussie.
-                            saveContentCache(prefs, contents)
+                            saveContentCache(
+                                    prefs,
+                                    mergeContentCacheByTypes(previousContents, freshContents, MAIN_MENU_CONTENT_TYPES)
+                                )
 
                             val latestId = loadLatestPublishedContentId()
 
@@ -18151,17 +18157,23 @@ private fun ContentPage(
                 // Tous les ContentItem publiés sont chargés,
                 // y compris les outils pratiques.
                 val previousContents = loadContentCache(prefs)
-                            val freshContents = loadPublishedContent()
-                            val changed = selectedCategory == "Annonces" &&
-                                hasPublishedContentChanges(previousContents, freshContents)
-                            contents = freshContents
+                val previousMenuContents = previousContents.filter {
+                    it.contentType.trim().lowercase() in MAIN_MENU_CONTENT_TYPES
+                }
+                val freshContents = loadPublishedContentByTypes(MAIN_MENU_CONTENT_TYPES)
+                val changed = selectedCategory == "Annonces" &&
+                    hasPublishedContentChanges(previousMenuContents, freshContents)
+                contents = freshContents
                             if (changed) updateAvailable = true
 
                 // Vérifier les nouveaux contenus ou modifications avant de remplacer le cache.
                 notifyContentChanges(context, prefs, contents)
 
                 // Sauvegarde locale après synchronisation réussie.
-                saveContentCache(prefs, contents)
+                saveContentCache(
+                                    prefs,
+                                    mergeContentCacheByTypes(previousContents, freshContents, MAIN_MENU_CONTENT_TYPES)
+                                )
 
                 val latestId = loadLatestPublishedContentId()
 
@@ -18473,17 +18485,23 @@ private fun ContentPage(
 
                             try {
                                 val previousContents = loadContentCache(prefs)
-                            val freshContents = loadPublishedContent()
-                            val changed = selectedCategory == "Annonces" &&
-                                hasPublishedContentChanges(previousContents, freshContents)
-                            contents = freshContents
+                                val previousMenuContents = previousContents.filter {
+                                    it.contentType.trim().lowercase() in MAIN_MENU_CONTENT_TYPES
+                                }
+                                val freshContents = loadPublishedContentByTypes(MAIN_MENU_CONTENT_TYPES)
+                                val changed = selectedCategory == "Annonces" &&
+                                    hasPublishedContentChanges(previousMenuContents, freshContents)
+                                contents = freshContents
                             if (changed) updateAvailable = true
 
                                 // Vérifier les nouveaux contenus ou modifications avant de remplacer le cache.
                                 notifyContentChanges(context, prefs, contents)
 
                                 // Sauvegarde locale après mise à jour réussie.
-                                saveContentCache(prefs, contents)
+                                saveContentCache(
+                                    prefs,
+                                    mergeContentCacheByTypes(previousContents, freshContents, MAIN_MENU_CONTENT_TYPES)
+                                )
 
                                 val latestId = loadLatestPublishedContentId()
 
@@ -21014,6 +21032,17 @@ private fun hasPublishedContentChanges(
     }
 }
 
+private fun mergeContentCacheByTypes(
+    existing: List<ContentItem>,
+    fresh: List<ContentItem>,
+    replacedTypes: Set<String>
+): List<ContentItem> {
+    val normalizedTypes = replacedTypes.map { it.trim().lowercase() }.toSet()
+    return existing.filterNot {
+        it.contentType.trim().lowercase() in normalizedTypes
+    } + fresh
+}
+
 private fun saveContentCache(
     prefs: android.content.SharedPreferences,
     contents: List<ContentItem>
@@ -21093,6 +21122,96 @@ private suspend fun loadLatestPublishedContentId(): Long {
     if (array.length() == 0) return 0L
 
     return array.getJSONObject(0).optLong("id", 0L)
+}
+
+private val MAIN_MENU_CONTENT_TYPES = setOf(
+    "course", "cours",
+    "application", "applications", "app",
+    "announcement", "annonce", "annonces"
+)
+private val DIGITAL_TOOL_CONTENT_TYPES = setOf("digital_tool")
+private val PRACTICAL_TOOL_CONTENT_TYPES = setOf("practical_tool")
+
+/**
+ * Charge uniquement les types demandés depuis Supabase.
+ * Le filtrage côté serveur évite que les centaines de milliers
+ * de questions d'examen masquent les contenus des autres menus.
+ * Les pages de 500 lignes restent sous la limite REST du projet.
+ */
+private suspend fun loadPublishedContentByTypes(
+    contentTypes: Set<String>
+): List<ContentItem> {
+    val normalizedTypes = contentTypes
+        .map { it.trim().lowercase() }
+        .filter { it.matches(Regex("[a-z0-9_]+")) }
+        .distinct()
+
+    if (normalizedTypes.isEmpty()) return emptyList()
+
+    val result = mutableListOf<ContentItem>()
+    val pageSize = 500
+    var offset = 0
+
+    while (true) {
+        val response = httpClient.get(
+            "${BuildConfig.SUPABASE_URL}/rest/v1/content"
+        ) {
+            headers {
+                append("apikey", BuildConfig.SUPABASE_KEY)
+                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
+            }
+
+            parameter(
+                "select",
+                "id,title,description,content_type,file_url,price,currency,is_published"
+            )
+            parameter("is_published", "eq.true")
+            parameter(
+                "content_type",
+                "in.(${normalizedTypes.joinToString(",")})"
+            )
+            parameter("order", "id.desc")
+            parameter("limit", pageSize.toString())
+            parameter("offset", offset.toString())
+        }
+
+        if (!response.status.isSuccess()) {
+            throw IllegalStateException(
+                "Chargement des contenus impossible : HTTP ${response.status.value}"
+            )
+        }
+
+        val responseText = response.body<String>()
+        if (responseText.isBlank()) {
+            throw IllegalStateException("Réponse Supabase vide.")
+        }
+
+        val array = try {
+            JSONArray(responseText)
+        } catch (e: Exception) {
+            throw IllegalStateException("Réponse Supabase invalide.", e)
+        }
+
+        for (i in 0 until array.length()) {
+            val obj = array.getJSONObject(i)
+            result.add(
+                ContentItem(
+                    id = obj.optLong("id"),
+                    title = obj.optString("title"),
+                    description = obj.optString("description"),
+                    contentType = obj.optString("content_type"),
+                    fileUrl = obj.optString("file_url"),
+                    price = obj.optString("price"),
+                    currency = obj.optString("currency").ifBlank { "CDF" }
+                )
+            )
+        }
+
+        if (array.length() < pageSize) break
+        offset += pageSize
+    }
+
+    return result
 }
 
 private suspend fun loadPublishedContent(): List<ContentItem> {
@@ -29454,7 +29573,7 @@ private fun loadDigitalToolsCache(
 private suspend fun loadPublishedDigitalTools(): List<ContentItem> {
     // Outils utilise la même récupération Supabase que les autres contenus.
     // On filtre ensuite uniquement les publications digital_tool.
-    return loadPublishedContent()
+    return loadPublishedContentByTypes(DIGITAL_TOOL_CONTENT_TYPES)
         .filter {
             val type = it.contentType.trim().lowercase()
             type == "digital_tool"
