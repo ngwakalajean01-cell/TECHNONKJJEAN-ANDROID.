@@ -100,6 +100,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -440,6 +442,66 @@ private val Purple = Color(0xFF7B1FA2)
 private val Dark = Color(0xFF202124)
 private val LightBackground = Color(0xFFF5F7FA)
 
+private val APP_FONT_STYLES = listOf(
+    "Default", "Sans Serif", "Sans Serif Bold", "Sans Serif Italic",
+    "Sans Serif Condensed", "Sans Serif Condensed Bold", "Sans Serif Light",
+    "Sans Serif Thin", "Sans Serif Medium", "Sans Serif Black",
+    "Sans Serif Rounded", "Serif", "Serif Bold", "Serif Italic",
+    "Serif Monospace", "Monospace", "Monospace Bold", "Cursive",
+    "Casual", "Small Caps"
+)
+
+private fun readAppTextSizeSp(prefs: android.content.SharedPreferences): Float =
+    prefs.getFloat(
+        "display_text_size_sp",
+        prefs.getFloat("display_text_scale", 1.0f) * 16f
+    ).coerceIn(10f, 100f)
+
+private fun appFontFamily(name: String): FontFamily {
+    val (family, style) = when (name) {
+        "Sans Serif" -> "sans-serif" to android.graphics.Typeface.NORMAL
+        "Sans Serif Bold" -> "sans-serif" to android.graphics.Typeface.BOLD
+        "Sans Serif Italic" -> "sans-serif" to android.graphics.Typeface.ITALIC
+        "Sans Serif Condensed" -> "sans-serif-condensed" to android.graphics.Typeface.NORMAL
+        "Sans Serif Condensed Bold" -> "sans-serif-condensed" to android.graphics.Typeface.BOLD
+        "Sans Serif Light" -> "sans-serif-light" to android.graphics.Typeface.NORMAL
+        "Sans Serif Thin" -> "sans-serif-thin" to android.graphics.Typeface.NORMAL
+        "Sans Serif Medium" -> "sans-serif-medium" to android.graphics.Typeface.NORMAL
+        "Sans Serif Black" -> "sans-serif-black" to android.graphics.Typeface.NORMAL
+        "Sans Serif Rounded" -> "sans-serif-rounded" to android.graphics.Typeface.NORMAL
+        "Serif" -> "serif" to android.graphics.Typeface.NORMAL
+        "Serif Bold" -> "serif" to android.graphics.Typeface.BOLD
+        "Serif Italic" -> "serif" to android.graphics.Typeface.ITALIC
+        "Serif Monospace" -> "serif-monospace" to android.graphics.Typeface.NORMAL
+        "Monospace" -> "monospace" to android.graphics.Typeface.NORMAL
+        "Monospace Bold" -> "monospace" to android.graphics.Typeface.BOLD
+        "Cursive" -> "cursive" to android.graphics.Typeface.NORMAL
+        "Casual" -> "casual" to android.graphics.Typeface.NORMAL
+        "Small Caps" -> "sans-serif-smallcaps" to android.graphics.Typeface.NORMAL
+        else -> "sans-serif" to android.graphics.Typeface.NORMAL
+    }
+    return FontFamily(android.graphics.Typeface.create(family, style))
+}
+
+private fun typographyWithFontFamily(base: Typography, family: FontFamily): Typography =
+    Typography(
+        displayLarge = base.displayLarge.copy(fontFamily = family),
+        displayMedium = base.displayMedium.copy(fontFamily = family),
+        displaySmall = base.displaySmall.copy(fontFamily = family),
+        headlineLarge = base.headlineLarge.copy(fontFamily = family),
+        headlineMedium = base.headlineMedium.copy(fontFamily = family),
+        headlineSmall = base.headlineSmall.copy(fontFamily = family),
+        titleLarge = base.titleLarge.copy(fontFamily = family),
+        titleMedium = base.titleMedium.copy(fontFamily = family),
+        titleSmall = base.titleSmall.copy(fontFamily = family),
+        bodyLarge = base.bodyLarge.copy(fontFamily = family),
+        bodyMedium = base.bodyMedium.copy(fontFamily = family),
+        bodySmall = base.bodySmall.copy(fontFamily = family),
+        labelLarge = base.labelLarge.copy(fontFamily = family),
+        labelMedium = base.labelMedium.copy(fontFamily = family),
+        labelSmall = base.labelSmall.copy(fontFamily = family)
+    )
+
 data class ContentItem(
     val id: Long,
     val title: String,
@@ -559,6 +621,36 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
 
         setContent {
             MaterialTheme {
+                var appTextSizeSp by remember {
+                    mutableFloatStateOf(
+                        readAppTextSizeSp(prefs)
+                    )
+                }
+                var appFontStyle by remember {
+                    mutableStateOf(prefs.getString("app_font_style", "Default") ?: "Default")
+                }
+                var largeTextEnabled by remember {
+                    mutableStateOf(prefs.getBoolean("large_text_enabled", false))
+                }
+                var highContrastEnabled by remember {
+                    mutableStateOf(prefs.getBoolean("high_contrast_enabled", false))
+                }
+                DisposableEffect(prefs) {
+                    val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                        when (key) {
+                            "display_text_size_sp" -> appTextSizeSp =
+                                readAppTextSizeSp(prefs)
+                            "app_font_style" -> appFontStyle =
+                                prefs.getString("app_font_style", "Default") ?: "Default"
+                            "large_text_enabled" -> largeTextEnabled =
+                                prefs.getBoolean("large_text_enabled", false)
+                            "high_contrast_enabled" -> highContrastEnabled =
+                                prefs.getBoolean("high_contrast_enabled", false)
+                        }
+                    }
+                    prefs.registerOnSharedPreferenceChangeListener(listener)
+                    onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+                }
                 var showStartupSplash by remember { mutableStateOf(true) }
 
                 LaunchedEffect(Unit) {
@@ -569,10 +661,27 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
                 if (showStartupSplash) {
                     TECHNONKJJEANSplash()
                 } else {
-                    TECHNONKJJEANFlow(
-                        activity = this,
-                        prefs = prefs,
-                        alreadyConnected = connected,
+                    CompositionLocalProvider(
+                        LocalDensity provides androidx.compose.ui.unit.Density(
+                            density = LocalDensity.current.density,
+                            fontScale = (appTextSizeSp / 16f) *
+                                if (largeTextEnabled) 1.15f else 1f
+                        )
+                    ) {
+                        MaterialTheme(
+                            typography = typographyWithFontFamily(
+                                Typography(),
+                                appFontFamily(appFontStyle)
+                            )
+                        ) {
+                            CompositionLocalProvider(
+                                LocalContentColor provides
+                                    if (highContrastEnabled) Color.Black else Color(0xFF212121)
+                            ) {
+                            TECHNONKJJEANFlow(
+                                activity = this,
+                                prefs = prefs,
+                                alreadyConnected = connected,
                         onLoggedIn = { result ->
                             prefs.edit()
                                 .putBoolean(CONNECTED, true)
@@ -585,19 +694,22 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
                             // Enregistrer le jeton FCM après la connexion.
                             PrivateCallPushRegistration.register(this@MainActivity)
                         },
-                        onLogout = {
-                            try {
-                                startService(
-                                    Intent(this, ClientLocationService::class.java).apply {
-                                        action = ClientLocationService.ACTION_STOP
+                                onLogout = {
+                                    try {
+                                        startService(
+                                            Intent(this, ClientLocationService::class.java).apply {
+                                                action = ClientLocationService.ACTION_STOP
+                                            }
+                                        )
+                                    } catch (_: Exception) {
                                     }
-                                )
-                            } catch (_: Exception) {
+                                    prefs.edit().clear().apply()
+                                    recreate()
+                                }
+                            )
                             }
-                            prefs.edit().clear().apply()
-                            recreate()
                         }
-                    )
+                    }
                 }
             }
         }
@@ -860,6 +972,30 @@ private fun TECHNONKJJEANFlowContent(
         activity.pendingPrivateAccessRequestNotification
     val pendingMenuNotification = activity.pendingMenuNotification
     var settingsOpen by remember { mutableStateOf(false) }
+
+    BackHandler(
+        enabled = settingsOpen || tousLesServicesOpen || bibleOpen ||
+            digitalToolsOpen || practicalToolsOpen || assistantOpen ||
+            lettersOpen || trouvezIciToutOpen || voirPublicationsOpen ||
+            page in 2..6
+    ) {
+        when {
+            settingsOpen -> settingsOpen = false
+            tousLesServicesOpen -> tousLesServicesOpen = false
+            bibleOpen -> bibleOpen = false
+            digitalToolsOpen -> digitalToolsOpen = false
+            practicalToolsOpen -> practicalToolsOpen = false
+            assistantOpen -> assistantOpen = false
+            lettersOpen -> lettersOpen = false
+            trouvezIciToutOpen -> trouvezIciToutOpen = false
+            voirPublicationsOpen -> voirPublicationsOpen = false
+            page == 6 -> page = 5
+            page == 5 -> page = 4
+            page == 4 -> page = 3
+            page == 3 -> page = 1
+            page == 2 -> page = 1
+        }
+    }
 
     LaunchedEffect(pendingMenuNotification, page) {
         if (pendingMenuNotification != null && prefs.getBoolean(CONNECTED, false)) {
@@ -2990,7 +3126,7 @@ private fun TrouvezIciToutAccueil(
                 if (!row.optBoolean("is_published", false)) continue
 
                 val number = row.optInt("service_number", -1)
-                if (number !in 1..19) continue
+                if (number !in 1..31) continue
 
                 val title = row.optString("service_title", "").trim()
                 if (title.isBlank()) continue
@@ -3028,7 +3164,7 @@ private fun TrouvezIciToutAccueil(
                     for (i in 0 until oldRows.length()) {
                         val oldRow = oldRows.optJSONObject(i) ?: continue
                         val oldNumber = oldRow.optInt("service_number", -1)
-                        if (oldNumber in 1..19) {
+                        if (oldNumber in 1..31) {
                             oldByNumber[oldNumber] = oldRow
                         }
                     }
@@ -3096,7 +3232,7 @@ private fun TrouvezIciToutAccueil(
                     val row = rows.getJSONObject(i)
                     val number = row.optInt("service_number", -1)
                     val title = row.optString("service_title", "").trim()
-                    if (number !in 1..19 || title.isBlank()) continue
+                    if (number !in 1..31 || title.isBlank()) continue
 
                     restored.add(
                         ServiceCategory(
@@ -6021,6 +6157,10 @@ private fun VoirPublicationsAccueil(
     ) {
         BackHandler {
             when {
+                showModeChangeDialog -> showModeChangeDialog = false
+                navigationMenuOpen -> navigationMenuOpen = false
+                personalSettingsOpen -> personalSettingsOpen = false
+                personalMenuOpen -> personalMenuOpen = false
                 privateOpen -> privateOpen = false
                 publicOpen && selectedTab == "Discussions" && messagingSection == "conversation" -> {
                     messagingSection = "menu"
@@ -6028,12 +6168,7 @@ private fun VoirPublicationsAccueil(
                 publicOpen && selectedTab == "Amis" && friendshipPage != "menu" -> {
                     friendshipPage = "menu"
                 }
-                publicOpen && selectedTab != "Accueil" -> {
-                    selectedTab = "Accueil"
-                    navigationMenuOpen = false
-                    personalMenuOpen = false
-                    personalSettingsOpen = false
-                }
+                publicOpen && selectedTab != "Accueil" -> selectedTab = "Accueil"
                 publicOpen -> publicOpen = false
                 else -> onBack()
             }
@@ -9997,7 +10132,6 @@ private fun LettersPage(
             val previous = loadLetterTypesCache(prefs)
             val fresh = loadPublishedContent()
                 .filter { isLetterTypeContent(it) }
-                .take(200)
 
             val previousById = previous.associateBy { it.id }
             val freshById = fresh.associateBy { it.id }
@@ -16736,15 +16870,10 @@ private fun DigitalToolsPage(
         try {
             val fresh = loadPublishedDigitalTools()
 
-            // Une réponse non vide met à jour Outils.
-            // Une réponse vide ne doit jamais effacer les données déjà
-            // synchronisées : elles restent disponibles hors connexion.
-            if (fresh.isNotEmpty()) {
-                publishedDigitalTools = fresh
-                saveDigitalToolsCache(context, fresh)
-            } else if (publishedDigitalTools.isEmpty()) {
-                publishedDigitalTools = loadDigitalToolsCache(context)
-            }
+            // Toute réponse Supabase valide devient la référence :
+            // les publications ajoutées, modifiées ou dépubliées sont synchronisées.
+            publishedDigitalTools = fresh
+            saveDigitalToolsCache(context, fresh)
 
             updateAvailable = false
         } catch (_: Exception) {
@@ -16803,14 +16932,17 @@ private fun DigitalToolsPage(
 
         if (selectedDigitalModule.isNotEmpty()) {
 
-            val moduleTitle = selectedDigitalModule
-                .substringAfterLast("/")
-                .removeSuffix(".txt")
-
-            val publishedModule = findMatchingDigitalTool(
-                publishedDigitalTools,
-                moduleTitle
-            )
+            val publishedModule = if (selectedDigitalModule.startsWith("supabase:")) {
+                val contentId = selectedDigitalModule
+                    .substringAfter("supabase:")
+                    .toLongOrNull()
+                publishedDigitalTools.firstOrNull { it.id == contentId }
+            } else {
+                val moduleTitle = selectedDigitalModule
+                    .substringAfterLast("/")
+                    .removeSuffix(".txt")
+                findMatchingDigitalTool(publishedDigitalTools, moduleTitle)
+            }
 
             DigitalToolDetailPage(
                 content = publishedModule,
@@ -16873,6 +17005,42 @@ private fun DigitalToolsPage(
                             }
                         )
                         Spacer(modifier = Modifier.height(16.dp))
+                    }
+
+                    CategoryButton(
+                        title = "📚 Toutes les publications numériques (${publishedDigitalTools.size})",
+                        selected = false,
+                        onClick = {
+                            onGuideSelected("📚 Publications numériques", "publications_supabase")
+                        }
+                    )
+
+                } else if (selectedGuideFolder == "publications_supabase") {
+
+                    Text(
+                        text = "📚 Publications numériques synchronisées : ${publishedDigitalTools.size}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Purple
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    if (publishedDigitalTools.isEmpty()) {
+                        Text(
+                            "Aucune publication numérique disponible. Appuyez sur Mise à jour lorsque la connexion Internet est active.",
+                            color = Dark
+                        )
+                    } else {
+                        publishedDigitalTools.forEach { item ->
+                            CategoryButton(
+                                title = item.title,
+                                selected = false,
+                                onClick = {
+                                    onModuleSelected("supabase:${item.id}")
+                                }
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                        }
                     }
 
                 } else if (
@@ -17110,6 +17278,10 @@ private fun AuthScreen(
     onLoggedIn: (LoginResult) -> Unit
 ) {
     var inscription by remember { mutableStateOf(true) }
+
+    BackHandler(enabled = !inscription) {
+        inscription = true
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -17938,8 +18110,16 @@ private fun ContentPage(
                             // Synchronisation complète avec Supabase.
                             // Les ajouts, modifications, dépublications
                             // et suppressions sont ainsi pris en compte.
-                            val previousContents = loadContentCache(prefs)
-                            val freshContents = loadPublishedContent()
+                            val previousContents = if (selectedCategory == "Cours") {
+                                loadCoursesCache(prefs)
+                            } else {
+                                loadContentCache(prefs)
+                            }
+                            val freshContents = if (selectedCategory == "Cours") {
+                                loadPublishedCourses()
+                            } else {
+                                loadPublishedContent()
+                            }
                             val changed = selectedCategory == "Annonces" &&
                                 hasPublishedContentChanges(previousContents, freshContents)
                             contents = freshContents
@@ -17949,7 +18129,11 @@ private fun ContentPage(
                             notifyContentChanges(context, prefs, contents)
 
                             // Sauvegarde locale après synchronisation réussie.
-                            saveContentCache(prefs, contents)
+                            if (selectedCategory == "Cours") {
+                                saveCoursesCache(prefs, contents)
+                            } else {
+                                saveContentCache(prefs, contents)
+                            }
 
                             val latestId = loadLatestPublishedContentId()
 
@@ -17983,18 +18167,30 @@ private fun ContentPage(
                 // Synchronisation complète au démarrage.
                 // Tous les ContentItem publiés sont chargés,
                 // y compris les outils pratiques.
-                val previousContents = loadContentCache(prefs)
-                            val freshContents = loadPublishedContent()
-                            val changed = selectedCategory == "Annonces" &&
-                                hasPublishedContentChanges(previousContents, freshContents)
-                            contents = freshContents
-                            if (changed) updateAvailable = true
+                val previousContents = if (selectedCategory == "Cours") {
+                    loadCoursesCache(prefs)
+                } else {
+                    loadContentCache(prefs)
+                }
+                val freshContents = if (selectedCategory == "Cours") {
+                    loadPublishedCourses()
+                } else {
+                    loadPublishedContent()
+                }
+                val changed = selectedCategory == "Annonces" &&
+                    hasPublishedContentChanges(previousContents, freshContents)
+                contents = freshContents
+                if (changed) updateAvailable = true
 
                 // Vérifier les nouveaux contenus ou modifications avant de remplacer le cache.
                 notifyContentChanges(context, prefs, contents)
 
-                // Sauvegarde locale après synchronisation réussie.
-                saveContentCache(prefs, contents)
+                // Sauvegarde séparée : le cache général des autres menus reste intact.
+                if (selectedCategory == "Cours") {
+                    saveCoursesCache(prefs, contents)
+                } else {
+                    saveContentCache(prefs, contents)
+                }
 
                 val latestId = loadLatestPublishedContentId()
 
@@ -18006,7 +18202,11 @@ private fun ContentPage(
                 loadMessage = ""
             } else {
                 // Hors connexion : utiliser le dernier contenu synchronisé.
-                contents = loadContentCache(prefs)
+                contents = if (selectedCategory == "Cours") {
+                    loadCoursesCache(prefs)
+                } else {
+                    loadContentCache(prefs)
+                }
 
                 loadMessage = if (contents.isEmpty()) {
                     "Connexion Internet nécessaire pour charger les contenus."
@@ -18016,10 +18216,18 @@ private fun ContentPage(
             }
         } catch (e: Exception) {
             // En cas d'échec réseau, conserver le dernier cache local.
-            contents = loadContentCache(prefs)
+            contents = if (selectedCategory == "Cours") {
+                loadCoursesCache(prefs)
+            } else {
+                loadContentCache(prefs)
+            }
 
             loadMessage = if (contents.isEmpty()) {
-                "Impossible de charger les contenus pour le moment."
+                if (selectedCategory == "Cours") {
+                    "Chargement des cours impossible : ${e.message ?: "erreur réseau inconnue"}"
+                } else {
+                    "Impossible de charger les contenus pour le moment."
+                }
             } else {
                 "Mode hors connexion : derniers contenus synchronisés affichés."
             }
@@ -18056,7 +18264,7 @@ private fun ContentPage(
     var searchQuery by remember { mutableStateOf("") }
 
     val filtered = contents.filter { item ->
-        val type = item.contentType.lowercase()
+        val type = item.contentType.trim().lowercase()
 
         val belongs = when (selectedCategory) {
             "Cours" -> type == "course" || type == "cours"
@@ -18220,10 +18428,11 @@ private fun ContentPage(
                         modifier = Modifier.padding(16.dp)
                     ) {
                         Text(
-                            if (selectedCategory == "Annonces")
-                                "Aucune annonce n'est encore publiée."
-                            else
-                                "Le cours ou l'application n'est pas encore publié.",
+                            when (selectedCategory) {
+                                "Annonces" -> "Aucune annonce n'est encore publiée."
+                                "Applications" -> "Aucune application n'est encore publiée."
+                                else -> "Aucun cours n'est encore publié."
+                            },
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = Orange
@@ -18305,9 +18514,17 @@ private fun ContentPage(
                             updating = true
 
                             try {
-                                val previousContents = loadContentCache(prefs)
-                            val freshContents = loadPublishedContent()
-                            val changed = selectedCategory == "Annonces" &&
+                                val previousContents = if (selectedCategory == "Cours") {
+                                    loadCoursesCache(prefs)
+                                } else {
+                                    loadContentCache(prefs)
+                                }
+                                val freshContents = if (selectedCategory == "Cours") {
+                                    loadPublishedCourses()
+                                } else {
+                                    loadPublishedContent()
+                                }
+                                val changed = selectedCategory == "Annonces" &&
                                 hasPublishedContentChanges(previousContents, freshContents)
                             contents = freshContents
                             if (changed) updateAvailable = true
@@ -18316,7 +18533,11 @@ private fun ContentPage(
                                 notifyContentChanges(context, prefs, contents)
 
                                 // Sauvegarde locale après mise à jour réussie.
-                                saveContentCache(prefs, contents)
+                                if (selectedCategory == "Cours") {
+                                    saveCoursesCache(prefs, contents)
+                                } else {
+                                    saveContentCache(prefs, contents)
+                                }
 
                                 val latestId = loadLatestPublishedContentId()
 
@@ -18457,6 +18678,7 @@ private fun ContentDetailPage(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    BackHandler { onBack() }
     val prefs = context.getSharedPreferences(
         PREFS,
         Context.MODE_PRIVATE
@@ -20905,6 +21127,118 @@ private fun loadContentCache(
     }
 }
 
+private const val COURSES_CACHE_KEY = "published_courses_cache_v1"
+
+private fun saveCoursesCache(
+    prefs: android.content.SharedPreferences,
+    courses: List<ContentItem>
+) {
+    val array = JSONArray()
+    courses.forEach { item ->
+        array.put(
+            JSONObject()
+                .put("id", item.id)
+                .put("title", item.title)
+                .put("description", item.description)
+                .put("content_type", item.contentType)
+                .put("file_url", item.fileUrl)
+                .put("price", item.price)
+                .put("currency", item.currency)
+        )
+    }
+    prefs.edit().putString(COURSES_CACHE_KEY, array.toString()).apply()
+}
+
+private fun loadCoursesCache(
+    prefs: android.content.SharedPreferences
+): List<ContentItem> {
+    val cached = prefs.getString(COURSES_CACHE_KEY, null) ?: return emptyList()
+    return try {
+        val array = JSONArray(cached)
+        buildList {
+            for (i in 0 until array.length()) {
+                val obj = array.getJSONObject(i)
+                add(
+                    ContentItem(
+                        id = obj.optLong("id"),
+                        title = obj.optString("title"),
+                        description = obj.optString("description"),
+                        contentType = obj.optString("content_type"),
+                        fileUrl = obj.optString("file_url"),
+                        price = obj.optString("price"),
+                        currency = obj.optString("currency").ifBlank { "CDF" }
+                    )
+                )
+            }
+        }
+    } catch (_: Exception) {
+        emptyList()
+    }
+}
+
+private suspend fun loadPublishedCourses(): List<ContentItem> {
+    val courses = mutableListOf<ContentItem>()
+    var offset = 0
+    val pageSize = 500
+
+    while (true) {
+        val response = httpClient.get(
+            "${BuildConfig.SUPABASE_URL.trimEnd('/')}/rest/v1/content"
+        ) {
+            headers {
+                append("apikey", BuildConfig.SUPABASE_KEY)
+                append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
+            }
+            parameter(
+                "select",
+                "id,title,description,content_type,file_url,price,currency,is_published"
+            )
+            parameter("is_published", "eq.true")
+            parameter("content_type", "eq.course")
+            parameter("order", "id.desc")
+            parameter("limit", pageSize.toString())
+            parameter("offset", offset.toString())
+        }
+
+        if (!response.status.isSuccess()) {
+            throw IllegalStateException(
+                "Chargement des cours impossible : HTTP ${response.status.value}"
+            )
+        }
+
+        val responseText = response.body<String>()
+        if (responseText.isBlank()) {
+            throw IllegalStateException("Le serveur a retourné une réponse vide pour les cours.")
+        }
+
+        val array = try {
+            JSONArray(responseText)
+        } catch (e: Exception) {
+            throw IllegalStateException("Réponse des cours invalide.", e)
+        }
+
+        for (i in 0 until array.length()) {
+            val obj = array.getJSONObject(i)
+            courses.add(
+                ContentItem(
+                    id = obj.optLong("id"),
+                    title = obj.optString("title"),
+                    description = obj.optString("description"),
+                    contentType = obj.optString("content_type"),
+                    fileUrl = obj.optString("file_url"),
+                    price = obj.optString("price"),
+                    currency = obj.optString("currency").ifBlank { "CDF" }
+                )
+            )
+        }
+
+        if (array.length() < pageSize) break
+        offset += pageSize
+    }
+
+    return courses
+}
+
 private suspend fun loadLatestPublishedContentId(): Long {
     val response = httpClient.get(
         "${BuildConfig.SUPABASE_URL}/rest/v1/content"
@@ -20929,7 +21263,11 @@ private suspend fun loadLatestPublishedContentId(): Long {
 }
 
 private suspend fun loadPublishedContent(): List<ContentItem> {
+    val result = mutableListOf<ContentItem>()
+    var offset = 0
+    val pageSize = 1000
 
+    while (true) {
     val response = httpClient.get(
         "${BuildConfig.SUPABASE_URL}/rest/v1/content"
     ) {
@@ -20951,10 +21289,10 @@ private suspend fun loadPublishedContent(): List<ContentItem> {
             "eq.true"
         )
 
-        parameter(
-            "order",
-            "id.desc"
-        )
+        parameter("content_type", "not.eq.exam_question")
+        parameter("order", "id.desc")
+        parameter("limit", "1000")
+        parameter("offset", offset.toString())
     }
 
     if (!response.status.isSuccess()) {
@@ -20981,9 +21319,6 @@ private suspend fun loadPublishedContent(): List<ContentItem> {
             )
         }
 
-    val result =
-        mutableListOf<ContentItem>()
-
     for (i in 0 until array.length()) {
 
         val obj =
@@ -21001,6 +21336,10 @@ private suspend fun loadPublishedContent(): List<ContentItem> {
                     .ifBlank { "CDF" }
             )
         )
+    }
+
+    if (array.length() < pageSize) break
+    offset += pageSize
     }
 
     return result
@@ -29485,6 +29824,7 @@ private fun SettingsPage(
     onProfilePhotoChanged: (android.graphics.Bitmap?) -> Unit,
     onBack: () -> Unit
 ) {
+    BackHandler { onBack() }
     var currentPage by remember { mutableStateOf("menu") }
     var subject by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
@@ -29494,8 +29834,19 @@ private fun SettingsPage(
     var confirmPassword by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
-    var selectedLanguage by remember { mutableStateOf(prefs.getString("app_language", "Français") ?: "Français") }
-    var displayTextScale by remember { mutableStateOf(prefs.getFloat("display_text_scale", 1.0f).coerceIn(0.85f, 1.30f)) }
+    var selectedLanguage by remember {
+        mutableStateOf(
+            prefs.getString("app_language", "Français")
+                ?.takeIf { it in listOf("Français", "English") }
+                ?: "Français"
+        )
+    }
+    var displayTextScale by remember {
+        mutableStateOf(readAppTextSizeSp(prefs))
+    }
+    var selectedFontStyle by remember {
+        mutableStateOf(prefs.getString("app_font_style", "Default") ?: "Default")
+    }
     var largeTextEnabled by remember { mutableStateOf(prefs.getBoolean("large_text_enabled", false)) }
     var highContrastEnabled by remember { mutableStateOf(prefs.getBoolean("high_contrast_enabled", false)) }
     var notifyServices by remember { mutableStateOf(prefs.getBoolean("notify_services", true)) }
@@ -30226,29 +30577,16 @@ Jean Ngwakala — Administrateur""",
 
         if (currentPage == "language") {
             Text("Langue de l’application", fontWeight = FontWeight.Bold, color = Blue)
-            Text("Choisissez votre préférence. Les traductions de l’interface seront activées progressivement.")
+            Text("Choisissez une langue de l’application.")
             val languageOptions = listOf(
-                "Français", "Lingala", "Kikongo", "Kiswahili", "Tshiluba",
-                "English", "Português", "Español", "العربية", "中文", "Deutsch", "Italiano",
-                "Nederlands", "Русский", "Türkçe", "日本語", "한국어", "हिन्दी", "বাংলা",
-                "اردو", "فارسی", "עברית", "Ελληνικά", "Polski", "Українська", "Română",
-                "Svenska", "Norsk", "Dansk", "Suomi", "Čeština", "Slovenčina", "Magyar",
-                "Български", "Српски", "Hrvatski", "Slovenščina", "Shona", "Kinyarwanda",
-                "Kirundi", "Luganda", "Kikuyu", "Somali", "Hausa", "Yorùbá", "Igbo",
-                "Akan", "Wolof", "Amharic", "Oromo", "Zulu", "Xhosa", "Afrikaans",
-                "Malagasy", "Chichewa", "Sesotho", "Setswana", "Bahasa Indonesia",
-                "Bahasa Melayu", "ไทย", "Tiếng Việt", "Filipino", "नेपाली"
+                "Français", "English"
             )
             languageOptions.forEach { language ->
                 OutlinedButton(
                     onClick = {
                         selectedLanguage = language
                         prefs.edit().putString("app_language", language).apply()
-                        message = if (language == "Français") {
-                            "Le français est sélectionné."
-                        } else {
-                            "Votre préférence est enregistrée. La traduction complète de cette langue sera activée progressivement."
-                        }
+                        message = "Préférence de langue enregistrée. La traduction complète de tous les textes de l’application n’est pas encore disponible."
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -30260,16 +30598,55 @@ Jean Ngwakala — Administrateur""",
 
         if (currentPage == "display") {
             Text("Réglage de l’affichage", fontWeight = FontWeight.Bold, color = Blue)
-            Text("Taille du texte : " + (displayTextScale * 100).toInt() + " %")
-            Slider(
-                value = displayTextScale,
-                onValueChange = {
-                    displayTextScale = it
-                    prefs.edit().putFloat("display_text_scale", it).apply()
-                },
-                valueRange = 0.85f..1.30f
+            Text("Taille réelle du texte : ${displayTextScale.toInt()} SP")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        displayTextScale = (displayTextScale - 1f).coerceAtLeast(10f)
+                        prefs.edit().putFloat("display_text_size_sp", displayTextScale).apply()
+                    },
+                    enabled = displayTextScale > 10f
+                ) {
+                    Text("−", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.width(20.dp))
+                Text("${displayTextScale.toInt()} SP", fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(20.dp))
+                OutlinedButton(
+                    onClick = {
+                        displayTextScale = (displayTextScale + 1f).coerceAtMost(100f)
+                        prefs.edit().putFloat("display_text_size_sp", displayTextScale).apply()
+                    },
+                    enabled = displayTextScale < 100f
+                ) {
+                    Text("+", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Text("Aperçu immédiat")
+            Text(
+                "TECHNONKJJEAN — Exemple de texte",
+                fontSize = 16.sp,
+                modifier = Modifier.fillMaxWidth()
             )
-            Text("Le réglage est enregistré sur cet appareil. Il sera appliqué progressivement aux rubriques de l’application.")
+            Text("La taille choisie s’applique à l’interface et reste enregistrée après redémarrage.")
+            Spacer(Modifier.height(12.dp))
+            Text("Style de police", fontWeight = FontWeight.Bold, color = Blue)
+            Text("20 styles disponibles")
+            APP_FONT_STYLES.forEach { style ->
+                OutlinedButton(
+                    onClick = {
+                        selectedFontStyle = style
+                        prefs.edit().putString("app_font_style", style).apply()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (selectedFontStyle == style) "✓ $style" else style)
+                }
+            }
         }
 
         if (currentPage == "accessibility") {
@@ -30288,7 +30665,20 @@ Jean Ngwakala — Administrateur""",
                     prefs.edit().putBoolean("high_contrast_enabled", it).apply()
                 })
             }
-            Text("Ces préférences sont enregistrées et seront appliquées progressivement aux éléments de l’interface.")
+            Text(
+                when {
+                    largeTextEnabled && highContrastEnabled ->
+                        "Les textes sont agrandis et le contraste renforcé est activé."
+                    largeTextEnabled ->
+                        "L’agrandissement des textes est activé dans toute l’interface."
+                    highContrastEnabled ->
+                        "Le contraste renforcé est activé pour les textes utilisant la couleur du thème."
+                    else ->
+                        "Les options d’accessibilité sont désactivées."
+                },
+                color = if (highContrastEnabled) Color.Black else Blue,
+                fontWeight = FontWeight.Medium
+            )
         }
 
         if (currentPage == "notifications") {
