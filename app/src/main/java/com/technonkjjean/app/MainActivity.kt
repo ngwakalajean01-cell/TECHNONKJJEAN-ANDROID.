@@ -10041,7 +10041,7 @@ private fun LettersPage(
         loading = true
         try {
             val previous = loadLetterTypesCache(prefs)
-            val fresh = loadPublishedContent()
+            val fresh = loadPublishedContentByTypes(PRACTICAL_TOOL_CONTENT_TYPES)
                 .filter { isLetterTypeContent(it) }
                 .take(200)
 
@@ -11909,7 +11909,7 @@ private fun PracticalCategoriesPage(
                         try {
                             val oldContents = loadContentCache(prefs)
 
-                            val fresh = loadPublishedContent()
+                            val fresh = loadPublishedContentByTypes(PRACTICAL_TOOL_CONTENT_TYPES)
                                 .filter {
                                     it.contentType
                                         .trim()
@@ -12198,7 +12198,7 @@ if (isInternetAvailable(context)) {
             try {
 
                 val fresh =
-                    loadPublishedContent()
+                    loadPublishedContentByTypes(PRACTICAL_TOOL_CONTENT_TYPES)
                         .filter {
                             it.contentType
                                 .trim()
@@ -29451,13 +29451,7 @@ private fun loadDigitalToolsCache(
 }
 
 private suspend fun loadPublishedDigitalTools(): List<ContentItem> {
-    // Outils utilise la même récupération Supabase que les autres contenus.
-    // On filtre ensuite uniquement les publications digital_tool.
-    return loadPublishedContent()
-        .filter {
-            val type = it.contentType.trim().lowercase()
-            type == "digital_tool"
-        }
+    return loadPublishedContentByTypes(DIGITAL_TOOL_CONTENT_TYPES)
 }
 
 
