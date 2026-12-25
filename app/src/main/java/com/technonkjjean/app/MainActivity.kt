@@ -16853,12 +16853,10 @@ private fun DigitalToolsPage(
             // Une réponse non vide met à jour Outils.
             // Une réponse vide ne doit jamais effacer les données déjà
             // synchronisées : elles restent disponibles hors connexion.
-            if (fresh.isNotEmpty()) {
-                publishedDigitalTools = fresh
-                saveDigitalToolsCache(context, fresh)
-            } else if (publishedDigitalTools.isEmpty()) {
-                publishedDigitalTools = loadDigitalToolsCache(context)
-            }
+            // Toute réponse Supabase valide devient la référence :
+            // les publications ajoutées, modifiées ou dépubliées sont synchronisées.
+            publishedDigitalTools = fresh
+            saveDigitalToolsCache(context, fresh)
 
             updateAvailable = false
         } catch (_: Exception) {
@@ -16917,14 +16915,17 @@ private fun DigitalToolsPage(
 
         if (selectedDigitalModule.isNotEmpty()) {
 
-            val moduleTitle = selectedDigitalModule
-                .substringAfterLast("/")
-                .removeSuffix(".txt")
-
-            val publishedModule = findMatchingDigitalTool(
-                publishedDigitalTools,
-                moduleTitle
-            )
+            val publishedModule = if (selectedDigitalModule.startsWith("supabase:")) {
+                val contentId = selectedDigitalModule
+                    .substringAfter("supabase:")
+                    .toLongOrNull()
+                publishedDigitalTools.firstOrNull { it.id == contentId }
+            } else {
+                val moduleTitle = selectedDigitalModule
+                    .substringAfterLast("/")
+                    .removeSuffix(".txt")
+                findMatchingDigitalTool(publishedDigitalTools, moduleTitle)
+            }
 
             DigitalToolDetailPage(
                 content = publishedModule,
@@ -16987,6 +16988,42 @@ private fun DigitalToolsPage(
                             }
                         )
                         Spacer(modifier = Modifier.height(16.dp))
+                    }
+
+                    CategoryButton(
+                        title = "📚 Toutes les publications numériques (${publishedDigitalTools.size})",
+                        selected = false,
+                        onClick = {
+                            onGuideSelected("📚 Publications numériques", "publications_supabase")
+                        }
+                    )
+
+                } else if (selectedGuideFolder == "publications_supabase") {
+
+                    Text(
+                        text = "📚 Publications numériques synchronisées : ${publishedDigitalTools.size}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Purple
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    if (publishedDigitalTools.isEmpty()) {
+                        Text(
+                            "Aucune publication numérique disponible. Appuyez sur Mise à jour lorsque la connexion Internet est active.",
+                            color = Dark
+                        )
+                    } else {
+                        publishedDigitalTools.forEach { item ->
+                            CategoryButton(
+                                title = item.title,
+                                selected = false,
+                                onClick = {
+                                    onModuleSelected("supabase:${item.id}")
+                                }
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                        }
                     }
 
                 } else if (
