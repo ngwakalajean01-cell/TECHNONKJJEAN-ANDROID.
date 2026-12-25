@@ -7,7 +7,7 @@ on:
       - optimisation/performance-cache-io
       - release/v9.0.0-complete-menus-updater
   pull_request:
-    branches: [main]
+    branches: [main, reference/v9-0-0-6db7f7f]
   workflow_dispatch:
 
 permissions:
