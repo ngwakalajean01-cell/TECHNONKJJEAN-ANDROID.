@@ -558,6 +558,51 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
         }
 
         setContent {
+            var appLanguage by remember {
+                mutableStateOf(
+                    prefs.getString("app_language", "Français")
+                        ?.takeIf { it in supportedAppLanguages } ?: "Français"
+                )
+            }
+            var appFontScale by remember {
+                mutableStateOf(
+                    (prefs.getFloat("display_text_scale", 1.0f) *
+                        if (prefs.getBoolean("large_text_enabled", false)) 1.15f else 1.0f)
+                        .coerceIn(0.85f, 1.50f)
+                )
+            }
+            var appHighContrast by remember {
+                mutableStateOf(prefs.getBoolean("high_contrast_enabled", false))
+            }
+            var appFontFamilyName by remember {
+                mutableStateOf(prefs.getString("app_font_family", "Par défaut") ?: "Par défaut")
+            }
+            val appFontFamily = appFontFamilyOptions.firstOrNull { it.first == appFontFamilyName }?.second
+                ?: androidx.compose.ui.text.font.FontFamily.Default
+            DisposableEffect(prefs) {
+                val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                    when (key) {
+                        "app_language" -> appLanguage = prefs.getString("app_language", "Français")
+                            ?.takeIf { it in supportedAppLanguages } ?: "Français"
+                        "display_text_scale", "large_text_enabled" -> appFontScale = (
+                            prefs.getFloat("display_text_scale", 1.0f) *
+                                if (prefs.getBoolean("large_text_enabled", false)) 1.15f else 1.0f
+                            ).coerceIn(0.85f, 1.50f)
+                        "high_contrast_enabled" -> appHighContrast = prefs.getBoolean("high_contrast_enabled", false)
+                        "app_font_family" -> appFontFamilyName = prefs.getString("app_font_family", "Par défaut") ?: "Par défaut"
+                    }
+                }
+                prefs.registerOnSharedPreferenceChangeListener(listener)
+                onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+            }
+            val baseDensity = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalAppLanguage provides appLanguage,
+                LocalHighContrast provides appHighContrast,
+                LocalAppFontFamily provides appFontFamily,
+                androidx.compose.ui.platform.LocalDensity provides
+                    androidx.compose.ui.unit.Density(baseDensity.density, appFontScale)
+            ) {
             MaterialTheme {
                 var showStartupSplash by remember { mutableStateOf(true) }
 
@@ -599,6 +644,7 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
                         }
                     )
                 }
+            }
             }
         }
     }
@@ -29614,10 +29660,16 @@ private fun SettingsPage(
     var confirmPassword by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
-    var selectedLanguage by remember { mutableStateOf(prefs.getString("app_language", "Français") ?: "Français") }
+    var selectedLanguage by remember {
+        mutableStateOf(prefs.getString("app_language", "Français")
+            ?.takeIf { it in supportedAppLanguages } ?: "Français")
+    }
     var displayTextScale by remember { mutableStateOf(prefs.getFloat("display_text_scale", 1.0f).coerceIn(0.85f, 1.30f)) }
     var largeTextEnabled by remember { mutableStateOf(prefs.getBoolean("large_text_enabled", false)) }
     var highContrastEnabled by remember { mutableStateOf(prefs.getBoolean("high_contrast_enabled", false)) }
+    var selectedFontFamily by remember {
+        mutableStateOf(prefs.getString("app_font_family", "Par défaut") ?: "Par défaut")
+    }
     var notifyServices by remember { mutableStateOf(prefs.getBoolean("notify_services", true)) }
     var notifyServiceStatus by remember { mutableStateOf(prefs.getBoolean("notify_service_status", true)) }
     var notifyBible by remember { mutableStateOf(prefs.getBoolean("notify_bible", true)) }
@@ -30345,42 +30397,28 @@ Jean Ngwakala — Administrateur""",
 
 
         if (currentPage == "language") {
-            Text("Langue de l’application", fontWeight = FontWeight.Bold, color = Blue)
-            Text("Choisissez votre préférence. Les traductions de l’interface seront activées progressivement.")
-            val languageOptions = listOf(
-                "Français", "Lingala", "Kikongo", "Kiswahili", "Tshiluba",
-                "English", "Português", "Español", "العربية", "中文", "Deutsch", "Italiano",
-                "Nederlands", "Русский", "Türkçe", "日本語", "한국어", "हिन्दी", "বাংলা",
-                "اردو", "فارسی", "עברית", "Ελληνικά", "Polski", "Українська", "Română",
-                "Svenska", "Norsk", "Dansk", "Suomi", "Čeština", "Slovenčina", "Magyar",
-                "Български", "Српски", "Hrvatski", "Slovenščina", "Shona", "Kinyarwanda",
-                "Kirundi", "Luganda", "Kikuyu", "Somali", "Hausa", "Yorùbá", "Igbo",
-                "Akan", "Wolof", "Amharic", "Oromo", "Zulu", "Xhosa", "Afrikaans",
-                "Malagasy", "Chichewa", "Sesotho", "Setswana", "Bahasa Indonesia",
-                "Bahasa Melayu", "ไทย", "Tiếng Việt", "Filipino", "नेपाली"
-            )
-            languageOptions.forEach { language ->
+            AppText("Langue de l’application", fontWeight = FontWeight.Bold, color = Blue)
+            AppText("Choisissez votre langue. Le français est complet ; la traduction anglaise est partielle et les autres langues seront complétées progressivement.")
+            supportedAppLanguages.forEach { language ->
                 OutlinedButton(
                     onClick = {
                         selectedLanguage = language
                         prefs.edit().putString("app_language", language).apply()
-                        message = if (language == "Français") {
-                            "Le français est sélectionné."
-                        } else {
-                            "Votre préférence est enregistrée. La traduction complète de cette langue sera activée progressivement."
-                        }
+                        message = if (language == "Français") "Le français est sélectionné."
+                            else if (language == "English") "English interface selected."
+                            else "Votre préférence est enregistrée. La traduction complète de cette langue reste à réaliser."
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(if (selectedLanguage == language) "✓ " + language else language)
+                    AppText(if (selectedLanguage == language) "✓ $language" else language)
                 }
             }
-            if (message.isNotBlank()) Text(message, color = Blue)
+            if (message.isNotBlank()) AppText(message, color = Blue)
         }
 
         if (currentPage == "display") {
-            Text("Réglage de l’affichage", fontWeight = FontWeight.Bold, color = Blue)
-            Text("Taille du texte : " + (displayTextScale * 100).toInt() + " %")
+            AppText("Réglage de l’affichage", fontWeight = FontWeight.Bold, color = Blue)
+            AppText("Taille du texte : " + (displayTextScale * 100).toInt() + " %")
             Slider(
                 value = displayTextScale,
                 onValueChange = {
@@ -30389,7 +30427,23 @@ Jean Ngwakala — Administrateur""",
                 },
                 valueRange = 0.85f..1.30f
             )
-            Text("Le réglage est enregistré sur cet appareil. Il sera appliqué progressivement aux rubriques de l’application.")
+            AppText("Le réglage est appliqué immédiatement à la taille des textes dans toute l’application.")
+            Spacer(Modifier.height(12.dp))
+            AppText("Forme de la police", fontWeight = FontWeight.Bold, color = Blue)
+            AppText("Choisissez une police pour l’ensemble de l’application.")
+            appFontFamilyOptions.forEach { (fontName, _) ->
+                OutlinedButton(
+                    onClick = {
+                        selectedFontFamily = fontName
+                        prefs.edit().putString("app_font_family", fontName).apply()
+                        message = "Police sélectionnée : $fontName"
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    AppText(if (selectedFontFamily == fontName) "✓ $fontName" else fontName)
+                }
+            }
+            if (message.isNotBlank()) AppText(message, color = Blue)
         }
 
         if (currentPage == "accessibility") {
