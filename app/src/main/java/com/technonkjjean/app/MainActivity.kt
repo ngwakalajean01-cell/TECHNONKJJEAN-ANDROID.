@@ -30359,7 +30359,7 @@ Jean Ngwakala — Administrateur""",
                     onClick = {
                         selectedLanguage = language
                         prefs.edit().putString("app_language", language).apply()
-                        message = "Langue enregistrée : $language"
+                        message = "Préférence enregistrée : $language. La traduction intégrale de toutes les pages reste à finaliser."
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
