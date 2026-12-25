@@ -35,6 +35,15 @@ internal val supportedAppLanguages = listOf(
 
 internal val LocalAppLanguage = compositionLocalOf { "Français" }
 internal val LocalHighContrast = compositionLocalOf { false }
+internal val LocalAppFontFamily = compositionLocalOf { FontFamily.Default }
+
+internal val appFontFamilyOptions = listOf(
+    "Par défaut" to FontFamily.Default,
+    "Sans serif" to FontFamily.SansSerif,
+    "Serif" to FontFamily.Serif,
+    "Monospace" to FontFamily.Monospace,
+    "Cursive" to FontFamily.Cursive
+)
 
 private val englishUi = mapOf(
     "Classement" to "Categories",
@@ -145,7 +154,7 @@ fun AppText(
         fontSize = fontSize,
         fontStyle = fontStyle,
         fontWeight = if (highContrast) FontWeight.Bold else fontWeight,
-        fontFamily = fontFamily,
+        fontFamily = fontFamily ?: LocalAppFontFamily.current,
         letterSpacing = letterSpacing,
         textDecoration = textDecoration,
         textAlign = textAlign,
