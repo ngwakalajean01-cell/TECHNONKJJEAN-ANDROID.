@@ -6,6 +6,7 @@ on:
       - main
       - optimisation/performance-cache-io
       - release/v9.0.0-complete-menus-updater
+      - corrections/v9-0-0-langues-affichage-navigation-supabase
   pull_request:
     branches: [main]
   workflow_dispatch:
