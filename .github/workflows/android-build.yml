@@ -6,6 +6,7 @@ on:
       - main
       - optimisation/performance-cache-io
       - release/v9.0.0-complete-menus-updater
+      - integrate/v9-animated-settings-content-sync
   pull_request:
     branches: [main]
   workflow_dispatch:
