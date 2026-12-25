@@ -951,6 +951,24 @@ private fun TECHNONKJJEANFlowContent(
     val pendingMenuNotification = activity.pendingMenuNotification
     var settingsOpen by remember { mutableStateOf(false) }
 
+    BackHandler(
+        enabled = settingsOpen || tousLesServicesOpen || bibleOpen ||
+            digitalToolsOpen || practicalToolsOpen || assistantOpen ||
+            lettersOpen || trouvezIciToutOpen || voirPublicationsOpen
+    ) {
+        when {
+            settingsOpen -> settingsOpen = false
+            tousLesServicesOpen -> tousLesServicesOpen = false
+            bibleOpen -> bibleOpen = false
+            digitalToolsOpen -> digitalToolsOpen = false
+            practicalToolsOpen -> practicalToolsOpen = false
+            assistantOpen -> assistantOpen = false
+            lettersOpen -> lettersOpen = false
+            trouvezIciToutOpen -> trouvezIciToutOpen = false
+            voirPublicationsOpen -> voirPublicationsOpen = false
+        }
+    }
+
     LaunchedEffect(pendingMenuNotification, page) {
         if (pendingMenuNotification != null && prefs.getBoolean(CONNECTED, false)) {
             page = 4
