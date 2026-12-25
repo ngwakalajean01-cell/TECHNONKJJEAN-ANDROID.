@@ -1,6 +1,7 @@
 package com.technonkjjean.app
 
 import android.content.SharedPreferences
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -112,6 +113,17 @@ internal fun TousLesServicesPage(
     var submitting by remember { mutableStateOf(false) }
     var resultMessage by remember { mutableStateOf("") }
     var resultDetails by remember { mutableStateOf("") }
+
+    BackHandler(enabled = selectedGroup != null || selectedService != null || resultMessage.isNotBlank()) {
+        when {
+            selectedService != null && !submitting -> selectedService = null
+            resultMessage.isNotBlank() -> {
+                resultMessage = ""
+                resultDetails = ""
+            }
+            selectedGroup != null -> selectedGroup = null
+        }
+    }
 
     suspend fun reload(): Pair<List<ServiceCatalogItem>, List<ServiceRequestSummary>> {
         loading = true
