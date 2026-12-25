@@ -18334,10 +18334,11 @@ private fun ContentPage(
                         modifier = Modifier.padding(16.dp)
                     ) {
                         Text(
-                            if (selectedCategory == "Annonces")
-                                "Aucune annonce n'est encore publiée."
-                            else
-                                "Le cours ou l'application n'est pas encore publié.",
+                            when (selectedCategory) {
+                                "Annonces" -> "Aucune annonce n'est encore publiée."
+                                "Applications" -> "Aucune application n'est encore publiée."
+                                else -> "Aucun cours n'est encore publié."
+                            },
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = Orange
