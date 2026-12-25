@@ -478,7 +478,7 @@ private fun appFontFamily(name: String): FontFamily {
 }
 
 private fun typographyWithFontFamily(base: Typography, family: FontFamily): Typography =
-    base.copy(
+    Typography(
         displayLarge = base.displayLarge.copy(fontFamily = family),
         displayMedium = base.displayMedium.copy(fontFamily = family),
         displaySmall = base.displaySmall.copy(fontFamily = family),
@@ -495,7 +495,6 @@ private fun typographyWithFontFamily(base: Typography, family: FontFamily): Typo
         labelMedium = base.labelMedium.copy(fontFamily = family),
         labelSmall = base.labelSmall.copy(fontFamily = family)
     )
-}
 
 data class ContentItem(
     val id: Long,
@@ -647,7 +646,8 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
                     TECHNONKJJEANSplash()
                 } else {
                     CompositionLocalProvider(
-                        LocalDensity provides LocalDensity.current.copy(
+                        LocalDensity provides androidx.compose.ui.unit.Density(
+                            density = LocalDensity.current.density,
                             fontScale = appTextSizeSp / 16f
                         )
                     ) {
