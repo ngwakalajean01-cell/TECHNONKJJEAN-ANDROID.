@@ -9,6 +9,7 @@ import android.media.MediaMuxer
 import android.media.MediaCodec
 import java.nio.ByteBuffer
 import android.speech.RecognizerIntent
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -62,6 +63,7 @@ internal fun ClientServiceToolsPage(
     var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
     var audioFile by remember { mutableStateOf<File?>(null) }
     var audioFiles by remember { mutableStateOf<List<File>>(emptyList()) }
+    BackHandler { onBack() }
     var audioPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
     var recordingMessage by remember { mutableStateOf("") }
     var stockName by remember { mutableStateOf("") }
