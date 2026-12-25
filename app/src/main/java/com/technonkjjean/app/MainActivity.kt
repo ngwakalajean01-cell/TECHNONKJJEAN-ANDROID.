@@ -976,7 +976,8 @@ private fun TECHNONKJJEANFlowContent(
     BackHandler(
         enabled = settingsOpen || tousLesServicesOpen || bibleOpen ||
             digitalToolsOpen || practicalToolsOpen || assistantOpen ||
-            lettersOpen || trouvezIciToutOpen || voirPublicationsOpen
+            lettersOpen || trouvezIciToutOpen || voirPublicationsOpen ||
+            page in 2..6
     ) {
         when {
             settingsOpen -> settingsOpen = false
@@ -988,6 +989,11 @@ private fun TECHNONKJJEANFlowContent(
             lettersOpen -> lettersOpen = false
             trouvezIciToutOpen -> trouvezIciToutOpen = false
             voirPublicationsOpen -> voirPublicationsOpen = false
+            page == 6 -> page = 5
+            page == 5 -> page = 4
+            page == 4 -> page = 3
+            page == 3 -> page = 1
+            page == 2 -> page = 1
         }
     }
 
@@ -17272,6 +17278,10 @@ private fun AuthScreen(
     onLoggedIn: (LoginResult) -> Unit
 ) {
     var inscription by remember { mutableStateOf(true) }
+
+    BackHandler(enabled = !inscription) {
+        inscription = true
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
