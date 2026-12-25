@@ -629,6 +629,12 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
                 var appFontStyle by remember {
                     mutableStateOf(prefs.getString("app_font_style", "Default") ?: "Default")
                 }
+                var largeTextEnabled by remember {
+                    mutableStateOf(prefs.getBoolean("large_text_enabled", false))
+                }
+                var highContrastEnabled by remember {
+                    mutableStateOf(prefs.getBoolean("high_contrast_enabled", false))
+                }
                 DisposableEffect(prefs) {
                     val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
                         when (key) {
@@ -636,6 +642,10 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
                                 readAppTextSizeSp(prefs)
                             "app_font_style" -> appFontStyle =
                                 prefs.getString("app_font_style", "Default") ?: "Default"
+                            "large_text_enabled" -> largeTextEnabled =
+                                prefs.getBoolean("large_text_enabled", false)
+                            "high_contrast_enabled" -> highContrastEnabled =
+                                prefs.getBoolean("high_contrast_enabled", false)
                         }
                     }
                     prefs.registerOnSharedPreferenceChangeListener(listener)
@@ -654,7 +664,8 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
                     CompositionLocalProvider(
                         LocalDensity provides androidx.compose.ui.unit.Density(
                             density = LocalDensity.current.density,
-                            fontScale = appTextSizeSp / 16f
+                            fontScale = (appTextSizeSp / 16f) *
+                                if (largeTextEnabled) 1.15f else 1f
                         )
                     ) {
                         MaterialTheme(
@@ -663,6 +674,10 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
                                 appFontFamily(appFontStyle)
                             )
                         ) {
+                            CompositionLocalProvider(
+                                LocalContentColor provides
+                                    if (highContrastEnabled) Color.Black else Color(0xFF212121)
+                            ) {
                             TECHNONKJJEANFlow(
                                 activity = this,
                                 prefs = prefs,
@@ -692,6 +707,7 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
                                     recreate()
                                 }
                             )
+                            }
                         }
                     }
                 }
@@ -30560,7 +30576,7 @@ Jean Ngwakala — Administrateur""",
                     onClick = {
                         selectedLanguage = language
                         prefs.edit().putString("app_language", language).apply()
-                        message = "Langue appliquée. Les textes sont traduits automatiquement et mémorisés sur cet appareil pour rester disponibles hors connexion."
+                        message = "Préférence de langue enregistrée. La traduction complète de tous les textes de l’application n’est pas encore disponible."
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -30573,15 +30589,33 @@ Jean Ngwakala — Administrateur""",
         if (currentPage == "display") {
             Text("Réglage de l’affichage", fontWeight = FontWeight.Bold, color = Blue)
             Text("Taille réelle du texte : ${displayTextScale.toInt()} SP")
-            Slider(
-                value = displayTextScale,
-                onValueChange = {
-                    displayTextScale = it
-                    prefs.edit().putFloat("display_text_size_sp", it).apply()
-                },
-                valueRange = 10f..100f,
-                steps = 89
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        displayTextScale = (displayTextScale - 1f).coerceAtLeast(10f)
+                        prefs.edit().putFloat("display_text_size_sp", displayTextScale).apply()
+                    },
+                    enabled = displayTextScale > 10f
+                ) {
+                    Text("−", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.width(20.dp))
+                Text("${displayTextScale.toInt()} SP", fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(20.dp))
+                OutlinedButton(
+                    onClick = {
+                        displayTextScale = (displayTextScale + 1f).coerceAtMost(100f)
+                        prefs.edit().putFloat("display_text_size_sp", displayTextScale).apply()
+                    },
+                    enabled = displayTextScale < 100f
+                ) {
+                    Text("+", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                }
+            }
             Text("Aperçu immédiat")
             Text(
                 "TECHNONKJJEAN — Exemple de texte",
@@ -30621,7 +30655,20 @@ Jean Ngwakala — Administrateur""",
                     prefs.edit().putBoolean("high_contrast_enabled", it).apply()
                 })
             }
-            Text("Ces préférences sont enregistrées et seront appliquées progressivement aux éléments de l’interface.")
+            Text(
+                when {
+                    largeTextEnabled && highContrastEnabled ->
+                        "Les textes sont agrandis et le contraste renforcé est activé."
+                    largeTextEnabled ->
+                        "L’agrandissement des textes est activé dans toute l’interface."
+                    highContrastEnabled ->
+                        "Le contraste renforcé est activé pour les textes utilisant la couleur du thème."
+                    else ->
+                        "Les options d’accessibilité sont désactivées."
+                },
+                color = if (highContrastEnabled) Color.Black else Blue,
+                fontWeight = FontWeight.Medium
+            )
         }
 
         if (currentPage == "notifications") {
