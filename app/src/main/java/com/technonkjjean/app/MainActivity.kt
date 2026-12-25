@@ -18110,19 +18110,19 @@ private fun ContentPage(
                 // Tous les ContentItem publiés sont chargés,
                 // y compris les outils pratiques.
                 val previousContents = if (selectedCategory == "Cours") {
-                                    loadCoursesCache(prefs)
-                                } else {
-                                    loadContentCache(prefs)
-                                }
-                                val freshContents = if (selectedCategory == "Cours") {
-                                    loadPublishedCourses()
-                                } else {
-                                    loadPublishedContent()
-                                }
-                            val changed = selectedCategory == "Annonces" &&
-                                hasPublishedContentChanges(previousContents, freshContents)
-                            contents = freshContents
-                            if (changed) updateAvailable = true
+                    loadCoursesCache(prefs)
+                } else {
+                    loadContentCache(prefs)
+                }
+                val freshContents = if (selectedCategory == "Cours") {
+                    loadPublishedCourses()
+                } else {
+                    loadPublishedContent()
+                }
+                val changed = selectedCategory == "Annonces" &&
+                    hasPublishedContentChanges(previousContents, freshContents)
+                contents = freshContents
+                if (changed) updateAvailable = true
 
                 // Vérifier les nouveaux contenus ou modifications avant de remplacer le cache.
                 notifyContentChanges(context, prefs, contents)
@@ -18165,7 +18165,11 @@ private fun ContentPage(
             }
 
             loadMessage = if (contents.isEmpty()) {
-                "Impossible de charger les contenus pour le moment."
+                if (selectedCategory == "Cours") {
+                    "Chargement des cours impossible : ${e.message ?: "erreur réseau inconnue"}"
+                } else {
+                    "Impossible de charger les contenus pour le moment."
+                }
             } else {
                 "Mode hors connexion : derniers contenus synchronisés affichés."
             }
