@@ -16850,9 +16850,6 @@ private fun DigitalToolsPage(
         try {
             val fresh = loadPublishedDigitalTools()
 
-            // Une réponse non vide met à jour Outils.
-            // Une réponse vide ne doit jamais effacer les données déjà
-            // synchronisées : elles restent disponibles hors connexion.
             // Toute réponse Supabase valide devient la référence :
             // les publications ajoutées, modifiées ou dépubliées sont synchronisées.
             publishedDigitalTools = fresh
