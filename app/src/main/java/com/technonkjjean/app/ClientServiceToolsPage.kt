@@ -77,6 +77,7 @@ internal fun ClientServiceToolsPage(
     var showSelectedQuestions by remember { mutableStateOf(false) }
     var examOffset by remember { mutableStateOf(0) }
     var examCategory by remember { mutableStateOf("") }
+    var examDomains by remember { mutableStateOf<List<Pair<String, Int>>>(emptyList()) }
 
     suspend fun callTool(task: String, extra: JSONObject = JSONObject()): JSONObject = withContext(Dispatchers.IO) {
         val token = prefs.getString("SESSION_TOKEN", "").orEmpty()
@@ -103,6 +104,27 @@ internal fun ClientServiceToolsPage(
             }
             json
         } finally { connection.disconnect() }
+    }
+
+    LaunchedEffect(serviceNumber) {
+        if (serviceNumber == 25) {
+            busy = true
+            error = ""
+            try {
+                val response = callTool("exam_domains")
+                val array = response.optJSONArray("domains") ?: JSONArray()
+                examDomains = (0 until array.length()).mapNotNull { index ->
+                    val row = array.optJSONObject(index) ?: return@mapNotNull null
+                    val name = row.optString("name").trim()
+                    val count = row.optInt("count")
+                    if (name.isBlank() || count <= 0) null else name to count
+                }
+            } catch (e: Exception) {
+                error = e.message ?: "Impossible de charger les disciplines publiées."
+            } finally {
+                busy = false
+            }
+        }
     }
 
     fun runAi(task: String, extra: JSONObject = JSONObject()) {
@@ -216,7 +238,36 @@ internal fun ClientServiceToolsPage(
                 }, modifier = Modifier.fillMaxWidth()) { Text("COPIER LE TEXTE") }
             }
             25 -> {
-                OutlinedTextField(examCategory, { examCategory = it }, label = { Text("Discipline ou domaine (facultatif)") }, modifier = Modifier.fillMaxWidth())
+                Text("DISCIPLINES PUBLIÉES (${examDomains.size})", fontWeight = FontWeight.Bold)
+                if (examDomains.isEmpty() && busy) {
+                    CircularProgressIndicator()
+                } else if (examDomains.isEmpty()) {
+                    Text("Aucune discipline n’a pu être chargée. Vérifiez la connexion puis réessayez.")
+                } else {
+                    OutlinedTextField(
+                        value = examCategory,
+                        onValueChange = { examCategory = it },
+                        label = { Text("Rechercher une discipline") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    examDomains.filter { it.first.contains(examCategory, ignoreCase = true) }
+                        .forEach { (name, count) ->
+                            OutlinedButton(
+                                onClick = {
+                                    examCategory = name
+                                    questions = emptyList()
+                                    answers = emptyMap()
+                                    selectedQuestionIds = emptySet()
+                                    examOffset = 0
+                                    showSelectedQuestions = false
+                                    result = ""
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(if (examCategory == name) "✓ $name ($count)" else "$name ($count)")
+                            }
+                        }
+                }
                 Button(enabled = !busy, onClick = {
                     scope.launch {
                         busy = true; error = ""
