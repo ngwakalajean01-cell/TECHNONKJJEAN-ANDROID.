@@ -18127,8 +18127,12 @@ private fun ContentPage(
                 // Vérifier les nouveaux contenus ou modifications avant de remplacer le cache.
                 notifyContentChanges(context, prefs, contents)
 
-                // Sauvegarde locale après synchronisation réussie.
-                saveContentCache(prefs, contents)
+                // Sauvegarde séparée : le cache général des autres menus reste intact.
+                if (selectedCategory == "Cours") {
+                    saveCoursesCache(prefs, contents)
+                } else {
+                    saveContentCache(prefs, contents)
+                }
 
                 val latestId = loadLatestPublishedContentId()
 
@@ -18448,9 +18452,17 @@ private fun ContentPage(
                             updating = true
 
                             try {
-                                val previousContents = loadContentCache(prefs)
-                            val freshContents = loadPublishedContent()
-                            val changed = selectedCategory == "Annonces" &&
+                                val previousContents = if (selectedCategory == "Cours") {
+                                    loadCoursesCache(prefs)
+                                } else {
+                                    loadContentCache(prefs)
+                                }
+                                val freshContents = if (selectedCategory == "Cours") {
+                                    loadPublishedCourses()
+                                } else {
+                                    loadPublishedContent()
+                                }
+                                val changed = selectedCategory == "Annonces" &&
                                 hasPublishedContentChanges(previousContents, freshContents)
                             contents = freshContents
                             if (changed) updateAvailable = true
