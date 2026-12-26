@@ -23714,6 +23714,47 @@ private fun NavigationPriveeAccueil(
     val clientName = prefs.getString(FULL_NAME, "")?.ifBlank { "Mon profil" } ?: "Mon profil"
 
     val privateContext = LocalContext.current
+
+    val callHistoryItemsState = remember {
+        mutableStateOf<List<JSONObject>>(
+            runCatching {
+                val raw = prefs.getString("private_call_history_v1", "[]").orEmpty()
+                val array = JSONArray(raw)
+                (0 until array.length()).mapNotNull { index ->
+                    array.optJSONObject(index)?.let { JSONObject(it.toString()) }
+                }
+            }.getOrDefault(emptyList())
+        )
+    }
+    var callHistoryItems by callHistoryItemsState
+    var callHistorySearch by remember { mutableStateOf("") }
+
+    fun savePrivateCallHistory(
+        contactName: String,
+        contactId: String,
+        conversationId: String,
+        direction: String,
+        callType: String,
+        status: String = "completed"
+    ) {
+        val entry = JSONObject()
+            .put("id", java.util.UUID.randomUUID().toString())
+            .put("contact_name", contactName.ifBlank { "Contact privé" })
+            .put("contact_user_id", contactId)
+            .put("conversation_id", conversationId)
+            .put("direction", direction)
+            .put("call_type", callType)
+            .put("status", status)
+            .put("created_at", System.currentTimeMillis())
+        val next = (listOf(entry) + callHistoryItems).take(500)
+        callHistoryItems = next
+        prefs.edit().putString(
+            "private_call_history_v1",
+            JSONArray().apply { next.forEach { put(JSONObject(it.toString())) } }.toString()
+        ).apply()
+    }
+
+
     suspend fun callPrivateStatusService(payload: JSONObject): JSONObject {
         val response = httpClient.post("${BuildConfig.SUPABASE_URL.trimEnd('/')}/functions/v1/private-statuses") {
             headers { append("apikey", BuildConfig.SUPABASE_KEY) }
@@ -24106,6 +24147,14 @@ private fun NavigationPriveeAccueil(
     }
 
     fun beginPrivateCall(type: String) {
+        savePrivateCallHistory(
+            activeConversationTitle,
+            activeConversationCalleeUserId,
+            activeConversationId.orEmpty(),
+            "outgoing",
+            type,
+            "initiated"
+        )
         privateCallType = type
         privateCallId = ""
         privateCallStatus = "starting"
@@ -24118,6 +24167,19 @@ private fun NavigationPriveeAccueil(
     }
 
     fun acceptIncomingPrivateCall() {
+        val incomingDiscussion = discussions.firstOrNull {
+            it.optString("other_user_id") == privateIncomingCallerId
+        }
+        savePrivateCallHistory(
+            incomingDiscussion?.optString("title").orEmpty()
+                .ifBlank { incomingDiscussion?.optString("full_name").orEmpty() }
+                .ifBlank { "Contact privé" },
+            privateIncomingCallerId,
+            incomingDiscussion?.optString("conversation_id").orEmpty(),
+            "incoming",
+            privateIncomingCallType,
+            "received"
+        )
         privateScope.launch {
             val callId = privateIncomingCallId
             try {
@@ -27960,6 +28022,53 @@ activeTab == "Groupe" -> {
                         )
                     }
 
+                    activeTab == "Appels" -> {
+                        PrivateCallHistoryPage(
+                            callHistoryItems = callHistoryItems,
+                            callHistorySearch = callHistorySearch,
+                            privateGreen = privateGreen,
+                            privateContext = privateContext,
+                            privateProfilePhotos = privateProfilePhotos,
+                            onSearchChange = { callHistorySearch = it },
+                            onClearHistory = {
+                                callHistoryItems = emptyList()
+                                prefs.edit().remove("private_call_history_v1").apply()
+                                Toast.makeText(privateContext, "Journal des appels vidé.", Toast.LENGTH_SHORT).show()
+                            },
+                            onCall = { item, conversationId, contactId, isGroup ->
+                                if (isGroup) {
+                                    Toast.makeText(
+                                        privateContext,
+                                        "La reprise des appels audio de groupe nécessite la restauration de leur moteur.",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                } else {
+                                    val discussion = discussions.firstOrNull {
+                                        it.optString("conversation_id") == conversationId ||
+                                            it.optString("other_user_id") == contactId
+                                    }
+                                    if (discussion != null) {
+                                        activeConversationId = discussion.optString("conversation_id")
+                                        activeConversationType = discussion.optString("conversation_type", "direct")
+                                        activeConversationCalleeUserId = contactId
+                                        activeConversationTitle = item.optString("contact_name").ifBlank { "Contact privé" }
+                                        activeTab = "Discussions"
+                                        contactsOpen = false
+                                        requestPrivateCall(if (item.optString("call_type") == "video") "video" else "audio")
+                                    } else {
+                                        Toast.makeText(privateContext, "Cette conversation n’est plus disponible.", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            },
+                            onNewCall = {
+                                activeTab = "Discussions"
+                                contactsOpen = true
+                                ajScreen = "list"
+                            }
+                        )
+                    }
+
+
                     else -> {
                         Column(
                             modifier = Modifier
@@ -28374,6 +28483,138 @@ private fun PrivateStatusesTabPage(
                             )
                     }
 }
+
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.PrivateCallHistoryPage(
+    callHistoryItems: List<JSONObject>,
+    callHistorySearch: String,
+    privateGreen: Color,
+    privateContext: Context,
+    privateProfilePhotos: Map<String, android.graphics.Bitmap>,
+    onSearchChange: (String) -> Unit,
+    onClearHistory: () -> Unit,
+    onCall: (JSONObject, String, String, Boolean) -> Unit,
+    onNewCall: () -> Unit
+) {
+    val orderedCalls = callHistoryItems.filter { item ->
+        callHistorySearch.isBlank() ||
+            item.optString("contact_name").contains(callHistorySearch, true)
+    }.sortedByDescending { it.optLong("created_at") }
+
+    val groupedCalls = orderedCalls.fold(mutableListOf<MutableList<JSONObject>>()) { groups, item ->
+        val previous = groups.lastOrNull()?.lastOrNull()
+        val sameContact = previous != null &&
+            previous.optString("contact_user_id") == item.optString("contact_user_id") &&
+            previous.optString("conversation_id") == item.optString("conversation_id") &&
+            previous.optString("direction") == item.optString("direction") &&
+            previous.optLong("created_at") - item.optLong("created_at") in 0..(30L * 60L * 1000L)
+        if (sameContact) groups.last().add(item) else groups.add(mutableListOf(item))
+        groups
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("Appels", color = privateGreen, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("⌕", color = privateGreen, fontSize = 28.sp, modifier = Modifier.padding(end = 8.dp))
+                TextButton(onClick = onClearHistory) {
+                    Text("VIDER LE JOURNAL DES APPELS", color = Color(0xFFB3261E), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        OutlinedTextField(
+            value = callHistorySearch,
+            onValueChange = onSearchChange,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            singleLine = true,
+            placeholder = { Text("Rechercher un contact") },
+            leadingIcon = { Text("⌕", fontSize = 20.sp) }
+        )
+        Text("Récents", modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 6.dp), color = Color.DarkGray, fontWeight = FontWeight.SemiBold)
+        if (groupedCalls.isEmpty()) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text(if (callHistorySearch.isBlank()) "Aucun appel récent." else "Aucun résultat.", color = Color.Gray)
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 92.dp)
+            ) {
+                items(groupedCalls.size) { index ->
+                    val batch = groupedCalls[index]
+                    val item = batch.first()
+                    val contactId = item.optString("contact_user_id")
+                    val conversationId = item.optString("conversation_id")
+                    val isGroup = item.optString("call_type") == "group_audio" || contactId.isBlank()
+                    val contactName = item.optString("contact_name").ifBlank { "Contact privé" }
+                    val time = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(item.optLong("created_at")))
+                    val day = java.text.SimpleDateFormat("dd/MM", java.util.Locale.getDefault()).format(java.util.Date(item.optLong("created_at")))
+                    val today = java.text.SimpleDateFormat("dd/MM", java.util.Locale.getDefault()).format(java.util.Date())
+                    val yesterday = java.text.SimpleDateFormat("dd/MM", java.util.Locale.getDefault()).format(java.util.Date(System.currentTimeMillis() - 86400000L))
+                    val dayLabel = when (day) {
+                        today -> "Aujourd'hui"
+                        yesterday -> "Hier"
+                        else -> day
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val avatar = privateProfilePhotos[contactId]
+                        if (avatar != null) {
+                            Image(bitmap = avatar.asImageBitmap(), contentDescription = null, modifier = Modifier.size(48.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                        } else {
+                            Box(Modifier.size(48.dp).background(Color(0xFFE7F2EA), CircleShape), contentAlignment = Alignment.Center) {
+                                Text(contactName.take(1).uppercase(), color = privateGreen, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            Text(contactName + if (batch.size > 1) " (${batch.size})" else "", color = Color(0xFF202124), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(if (item.optString("direction") == "incoming") "↙" else "↗", color = privateGreen, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text("  ${dayLabel}, ${time}" + if (item.optString("call_type") == "video") " · Vidéo" else if (isGroup) " · Groupe" else " · Vocal", color = Color.Gray, fontSize = 12.sp)
+                            }
+                        }
+                        IconButton(onClick = { onCall(item, conversationId, contactId, isGroup) }) {
+                            Text("☎", color = privateGreen, fontSize = 23.sp)
+                        }
+                    }
+                    Divider(color = Color(0xFFECECEC))
+                }
+            }
+        }
+    }
+    FloatingActionButton(
+        onClick = onNewCall,
+        modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        containerColor = privateGreen,
+        contentColor = Color.White
+    ) { Text("☎+", fontSize = 19.sp, fontWeight = FontWeight.Bold) }
+}
+
+
+private data class PrivateStatusTabBindings(
+    val searchVisible: androidx.compose.runtime.MutableState<Boolean>,
+    val searchQuery: androidx.compose.runtime.MutableState<String>,
+    val composerVisible: androidx.compose.runtime.MutableState<Boolean>,
+    val draft: androidx.compose.runtime.MutableState<String>,
+    val background: androidx.compose.runtime.MutableState<Color>,
+    val ownText: androidx.compose.runtime.MutableState<String>,
+    val ownExpiresAt: androidx.compose.runtime.MutableState<Long>,
+    val photoUri: androidx.compose.runtime.MutableState<String>,
+    val items: androidx.compose.runtime.MutableState<List<JSONObject>>,
+    val currentUserId: androidx.compose.runtime.MutableState<String>,
+    val loading: androidx.compose.runtime.MutableState<Boolean>,
+    val refresh: androidx.compose.runtime.MutableIntState,
+    val composerFont: androidx.compose.runtime.MutableState<String>,
+    val viewer: androidx.compose.runtime.MutableState<JSONObject?>,
+    val viewerBitmap: androidx.compose.runtime.MutableState<android.graphics.Bitmap?>,
+    val avatarBitmaps: androidx.compose.runtime.MutableState<Map<String, android.graphics.Bitmap>>
+)
 
 @Composable
 private fun PrivateCallScreen(
