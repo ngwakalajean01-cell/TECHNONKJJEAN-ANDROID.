@@ -26524,6 +26524,7 @@ if (groupListActionDialog && selectedGroupForListAction != null) {
             activeTab != "Discussions" || contactsOpen
     ) {
         when {
+            activePage == "Appel audio groupe" -> { /* Sortie explicite par les boutons de l’appel. */ }
             contactsOpen && ajScreen == "group_select" -> {
                 ajScreen = "list"
                 ajGroupSearchQuery = ""
