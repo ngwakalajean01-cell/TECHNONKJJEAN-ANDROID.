@@ -517,7 +517,7 @@ private suspend fun callClientServiceRpc(
             doOutput = true
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("apikey", BuildConfig.SUPABASE_KEY)
-            setRequestProperty("Authorization", "Bearer $sessionToken")
+            setRequestProperty("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
         }
         try {
             connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
