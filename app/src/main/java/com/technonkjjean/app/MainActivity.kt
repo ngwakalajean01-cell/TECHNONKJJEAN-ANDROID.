@@ -468,6 +468,15 @@ data class PrivateAccessRequestNotification(
     val senderName: String
 )
 
+data class MenuNotification(
+    val menuKey: String,
+    val title: String,
+    val body: String,
+    val route: String,
+    val entityId: String,
+    val eventId: String
+)
+
 class MainActivity : ComponentActivity() {
 
     var pendingPrivateMessageNotification by
@@ -476,6 +485,23 @@ class MainActivity : ComponentActivity() {
     
     var pendingPrivateAccessRequestNotification by
         mutableStateOf<PrivateAccessRequestNotification?>(null)
+
+    var pendingMenuNotification by mutableStateOf<MenuNotification?>(null)
+
+    private fun handleMenuNotificationIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra("menu_notification_open", false) != true) return
+        val menuKey = intent.getStringExtra("menu_key")?.takeIf { it.isNotBlank() } ?: return
+        if (menuKey !in setOf("services", "bible")) return
+        pendingMenuNotification = MenuNotification(
+            menuKey = menuKey,
+            title = intent.getStringExtra("notification_title").orEmpty(),
+            body = intent.getStringExtra("notification_body").orEmpty(),
+            route = intent.getStringExtra("notification_route").orEmpty(),
+            entityId = intent.getStringExtra("notification_entity_id").orEmpty(),
+            eventId = intent.getStringExtra("notification_event_id").orEmpty()
+        )
+    }
+
 private fun handlePrivateMessageIntent(intent: Intent?) {
         if (intent?.getBooleanExtra("private_message_open", false) != true) return
 
@@ -511,12 +537,14 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
         setIntent(intent)
         handlePrivateMessageIntent(intent)
         handlePrivateAccessRequestIntent(intent)
+        handleMenuNotificationIntent(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handlePrivateMessageIntent(intent)
         handlePrivateAccessRequestIntent(intent)
+        handleMenuNotificationIntent(intent)
 
         // Protection : les captures d'écran sont refusées dans l'application.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -531,40 +559,112 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
 
         setContent {
             MaterialTheme {
-                TECHNONKJJEANFlow(
-                    activity = this,
-                    prefs = prefs,
-                    alreadyConnected = connected,
-                    onLoggedIn = { result ->
-                        prefs.edit()
-                            .putBoolean(CONNECTED, true)
-                            .putString(USER_ID, result.userId)
-                            .putString(FULL_NAME, result.fullName)
-                            .putString(PHONE, result.phone)
-                            .putString("SESSION_TOKEN", result.sessionToken)
-                            .apply()
+                var showStartupSplash by remember { mutableStateOf(true) }
 
-                        // Enregistrer le jeton FCM après la connexion.
-                        PrivateCallPushRegistration.register(this@MainActivity)
-                    },
-                    onLogout = {
-                        try {
-                            startService(
-                                Intent(this, ClientLocationService::class.java).apply {
-                                    action = ClientLocationService.ACTION_STOP
-                                }
-                            )
-                        } catch (_: Exception) {
+                LaunchedEffect(Unit) {
+                    delay(4500)
+                    showStartupSplash = false
+                }
+
+                if (showStartupSplash) {
+                    TECHNONKJJEANSplash()
+                } else {
+                    TECHNONKJJEANFlow(
+                        activity = this,
+                        prefs = prefs,
+                        alreadyConnected = connected,
+                        onLoggedIn = { result ->
+                            prefs.edit()
+                                .putBoolean(CONNECTED, true)
+                                .putString(USER_ID, result.userId)
+                                .putString(FULL_NAME, result.fullName)
+                                .putString(PHONE, result.phone)
+                                .putString("SESSION_TOKEN", result.sessionToken)
+                                .apply()
+
+                            // Enregistrer le jeton FCM après la connexion.
+                            PrivateCallPushRegistration.register(this@MainActivity)
+                        },
+                        onLogout = {
+                            try {
+                                startService(
+                                    Intent(this, ClientLocationService::class.java).apply {
+                                        action = ClientLocationService.ACTION_STOP
+                                    }
+                                )
+                            } catch (_: Exception) {
+                            }
+                            prefs.edit().clear().apply()
+                            recreate()
                         }
-                        prefs.edit().clear().apply()
-                        recreate()
-                    }
-                )
+                    )
+                }
             }
         }
     }
 }
 
+
+@Composable
+private fun TECHNONKJJEANSplash() {
+    val transition = rememberInfiniteTransition(label = "startup-text")
+    val progress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 4f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 4000),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "startup-direction"
+    )
+
+    val offsetX = when {
+        progress < 1f -> -42f + 84f * progress
+        progress < 2f -> 42f - 84f * (progress - 1f)
+        else -> 0f
+    }
+
+    val offsetY = when {
+        progress < 2f -> 0f
+        progress < 3f -> -18f + 36f * (progress - 2f)
+        else -> 18f - 36f * (progress - 3f)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.nkjjean),
+                contentDescription = "TECHNONKJJEAN",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentScale = ContentScale.Fit
+            )
+
+            Text(
+                text = "TECHNONKJJEAN",
+                color = Color(0xFF168A3D),
+                fontSize = 30.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .offset(x = offsetX.dp, y = offsetY.dp)
+                    .padding(bottom = 40.dp)
+            )
+        }
+    }
+}
 
 @Composable
 private fun TECHNONKJJEANFlow(
@@ -732,18 +832,62 @@ private fun TECHNONKJJEANFlowContent(
         }
     }
 
-    var selectedCategory by remember { mutableStateOf("Cours") }
+    var selectedCategory by remember {
+        mutableStateOf(
+            if (prefs.getBoolean("remember_last_menu", false)) {
+                prefs.getString("last_selected_menu", "Cours")?.takeIf {
+                    it in setOf("Cours", "Applications", "Annonces")
+                } ?: "Cours"
+            } else {
+                "Cours"
+            }
+        )
+    }
     var digitalToolsOpen by remember { mutableStateOf(false) }
     var practicalToolsOpen by remember { mutableStateOf(false) }
     var assistantOpen by remember { mutableStateOf(false) }
     var lettersOpen by remember { mutableStateOf(false) }
     var trouvezIciToutOpen by remember { mutableStateOf(false) }
+    var tousLesServicesOpen by remember { mutableStateOf(false) }
+    var bibleOpen by remember { mutableStateOf(false) }
+    var menuNotificationMessage by remember { mutableStateOf("") }
+    var menuNotificationRequestId by remember { mutableStateOf("") }
     var voirPublicationsOpen by remember { mutableStateOf(false) }
     val pendingPrivateMessageNotification =
         activity.pendingPrivateMessageNotification
 
     val pendingPrivateAccessRequestNotification =
         activity.pendingPrivateAccessRequestNotification
+    val pendingMenuNotification = activity.pendingMenuNotification
+    var settingsOpen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(pendingMenuNotification, page) {
+        if (pendingMenuNotification != null && prefs.getBoolean(CONNECTED, false)) {
+            page = 4
+            settingsOpen = false
+            digitalToolsOpen = false
+            practicalToolsOpen = false
+            assistantOpen = false
+            trouvezIciToutOpen = false
+            voirPublicationsOpen = false
+            tousLesServicesOpen = false
+            bibleOpen = false
+            menuNotificationMessage = pendingMenuNotification.body.ifBlank {
+                pendingMenuNotification.title
+            }
+            menuNotificationRequestId = if (
+                pendingMenuNotification.menuKey == "services" &&
+                pendingMenuNotification.route == "service_request"
+            ) pendingMenuNotification.entityId else ""
+            if (pendingMenuNotification.menuKey == "bible") {
+                bibleOpen = true
+            } else {
+                tousLesServicesOpen = true
+            }
+            activity.pendingMenuNotification = null
+        }
+    }
+
     LaunchedEffect(pendingPrivateMessageNotification, page) {
         if (
             pendingPrivateMessageNotification != null &&
@@ -760,7 +904,6 @@ private fun TECHNONKJJEANFlowContent(
             voirPublicationsOpen = true
         }
     }
-    var settingsOpen by remember { mutableStateOf(false) }
     val settingsContext = LocalContext.current
     val settingsFullName = prefs.getString(FULL_NAME, "") ?: ""
     val settingsPhone = prefs.getString(PHONE, "") ?: ""
@@ -1062,6 +1205,24 @@ var selectedGuideFolder by remember { mutableStateOf("") }
                     onProfilePhotoChanged = { settingsProfilePhotoBitmap = it },
                     onBack = { settingsOpen = false }
                 )
+            } else if (tousLesServicesOpen) {
+                TousLesServicesPage(
+                    prefs = prefs,
+                    onBack = { tousLesServicesOpen = false },
+                    notificationMessage = menuNotificationMessage,
+                    notificationRequestId = menuNotificationRequestId,
+                    onNotificationMessageDismiss = {
+                        menuNotificationMessage = ""
+                        menuNotificationRequestId = ""
+                    }
+                )
+            } else if (bibleOpen) {
+                BiblePage(
+                    prefs = prefs,
+                    onBack = { bibleOpen = false },
+                    notificationMessage = menuNotificationMessage,
+                    onNotificationMessageDismiss = { menuNotificationMessage = "" }
+                )
             } else if (digitalToolsOpen) {
                 DigitalToolsPage(
                     selectedGuideFolder = selectedGuideFolder,
@@ -1113,8 +1274,13 @@ var selectedGuideFolder by remember { mutableStateOf("") }
                     selectedCategory = selectedCategory,
                     onCategorySelected = {
                         selectedCategory = it
+                        if (prefs.getBoolean("remember_last_menu", false)) {
+                            prefs.edit().putString("last_selected_menu", it).apply()
+                        }
                         page = 5
                     },
+                    onTousLesServices = { tousLesServicesOpen = true },
+                    onBible = { bibleOpen = true },
                     onDigitalTools = {
                         digitalToolsOpen = true
                     },
@@ -2629,9 +2795,41 @@ private fun ContactInformationPage(
 }
 
 @Composable
+private fun CategoryGridButton(
+    title: String,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    assistant: Boolean = false,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.aspectRatio(1f),
+        contentPadding = PaddingValues(6.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = if (assistant) {
+            ButtonDefaults.buttonColors(containerColor = Color(0xFF8E24AA))
+        } else {
+            ButtonDefaults.buttonColors()
+        }
+    ) {
+        Text(
+            if (selected) "✓ " + title else title,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 4,
+            color = Color.White,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
 private fun CategoryPage(
     selectedCategory: String,
     onCategorySelected: (String) -> Unit,
+    onTousLesServices: () -> Unit,
+    onBible: () -> Unit,
     onDigitalTools: () -> Unit,
     onPracticalTools: () -> Unit,
     onAssistant: () -> Unit,
@@ -2642,142 +2840,71 @@ private fun CategoryPage(
     onBack: () -> Unit,
     onNext: () -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize()
-    ) {
+    Column(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+                .padding(12.dp)
         ) {
             Text(
                 text = "Classement",
                 style = MaterialTheme.typography.headlineSmall,
-                color = Blue
+                color = Blue,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center
             )
+            Spacer(Modifier.height(12.dp))
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            CategoryButton(
-                title = "📚 Cours",
-                selected = selectedCategory == "Cours",
-                onClick = { onCategorySelected("Cours") }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            CategoryButton(
-                title = "📱 Applications",
-                selected = selectedCategory == "Applications",
-                onClick = { onCategorySelected("Applications") }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            CategoryButton(
-                title = "🔔 Annonces",
-                selected = selectedCategory == "Annonces",
-                onClick = { onCategorySelected("Annonces") }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            CategoryButton(
-                title = "🧰 Outils numériques",
-                selected = false,
-                onClick = onDigitalTools
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            CategoryButton(
-                title = "🛠️ Outils pratiques",
-                selected = false,
-                onClick = onPracticalTools
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            CategoryButton(
-                title = "📝 TYPE DES LETTRES 🧾",
-                selected = false,
-                onClick = onLetters
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            CategoryButton(
-                title = "❄️♻️⚜️🔱 TROUVEZ ICI TOUT",
-                selected = false,
-                onClick = onTrouvezIciTout
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            CategoryButton(
-                title = "🌐 NAVIGATION EN LIGNE",
-                selected = false,
-                onClick = onVoirPublications
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-            CategoryButton(
-                title = "⚙️ Paramètres",
-                selected = false,
-                onClick = onSettings
-            )
-
-            Spacer(modifier = Modifier.height(55.dp))
-
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                CategoryGridButton("🛍️ TOUS LES SERVICES", Modifier.weight(1f), onClick = onTousLesServices)
+                CategoryGridButton("📖 BIBLE", Modifier.weight(1f), onClick = onBible)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                CategoryGridButton("📚 Cours", Modifier.weight(1f), selectedCategory == "Cours", onClick = { onCategorySelected("Cours") })
+                CategoryGridButton("📱 Applications", Modifier.weight(1f), selectedCategory == "Applications", onClick = { onCategorySelected("Applications") })
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                CategoryGridButton("🔔 Annonces", Modifier.weight(1f), selectedCategory == "Annonces", onClick = { onCategorySelected("Annonces") })
+                CategoryGridButton("🧰 Outils numériques", Modifier.weight(1f), onClick = onDigitalTools)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                CategoryGridButton("🛠️ Outils pratiques", Modifier.weight(1f), onClick = onPracticalTools)
+                CategoryGridButton("📝 TYPE DE LETTRES 🧾", Modifier.weight(1f), onClick = onLetters)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                CategoryGridButton("❄️♻️⚜️🔱 TROUVEZ ICI TOUT", Modifier.weight(1f), onClick = onTrouvezIciTout)
+                CategoryGridButton("🌐 NAVIGATION EN LIGNE", Modifier.weight(1f), onClick = onVoirPublications)
+            }
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = "Posez votre problème ici",
                 modifier = Modifier.fillMaxWidth(),
-                fontSize = 18.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = Blue,
                 textAlign = TextAlign.Center
             )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
             Text(
                 text = "☝️",
                 modifier = Modifier.fillMaxWidth(),
-                fontSize = 30.sp,
+                fontSize = 24.sp,
                 textAlign = TextAlign.Center
             )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Button(
-                onClick = onAssistant,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(62.dp),
-                shape = RoundedCornerShape(18.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF8E24AA)
-                )
-            ) {
-                Text(
-                    text = "🎇 Assistant",
-                    fontSize = 21.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                CategoryGridButton("⚙️ Paramètres", Modifier.weight(1f), onClick = onSettings)
+                CategoryGridButton("🎇 Assistant", Modifier.weight(1f), assistant = true, onClick = onAssistant)
             }
-
-            Spacer(modifier = Modifier.height(25.dp))
+            Spacer(Modifier.height(12.dp))
         }
-
-        PageNavigation(
-            onBack = onBack,
-            onNext = onNext
-        )
+        PageNavigation(onBack = onBack, onNext = onNext)
     }
 }
-
 
 
 private data class ServiceCategory(
@@ -3149,9 +3276,17 @@ private fun TrouvezIciToutAccueil(
         }
     }
 
-    val visibleCategories = categories.filter { it.serviceNumber != 1 }
+    val visibleCategories = categories.filter { it.serviceNumber in 1..19 }.sortedBy { it.serviceNumber }
 
     val subcategories = when (selectedCategory?.serviceNumber) {
+        1 -> listOf(
+            "Affiches pour événements, conférences et cérémonies",
+            "Affiches promotionnelles pour commerces et entreprises",
+            "Affiches de présentation de produits et services",
+            "Affiches pour églises, associations et ONG",
+            "Flyers, invitations et annonces numériques",
+            "Affiches destinées à l'impression et aux réseaux sociaux"
+        )
         2 -> listOf(
             "Analyse des besoins d'une petite entreprise",
             "Planification et architecture d'un site Web",
@@ -3307,6 +3442,13 @@ private fun TrouvezIciToutAccueil(
     }
 
     val trainingTypes = when (selectedCategory?.serviceNumber) {
+        1 -> listOf(
+            "Créer une affiche publicitaire pour un événement",
+            "Concevoir une affiche promotionnelle pour une entreprise",
+            "Présenter un produit ou un service sur une affiche",
+            "Créer un flyer ou une invitation numérique",
+            "Préparer une affiche pour impression et réseaux sociaux"
+        )
         2 -> listOf(
             "Créer un site vitrine pour une petite entreprise",
             "Créer un site catalogue de produits",
@@ -3432,6 +3574,11 @@ private fun TrouvezIciToutAccueil(
         val serviceNumber = selectedCategory?.serviceNumber ?: 0
         val title = selectedCategory?.serviceTitle.orEmpty()
         val lessons = when (serviceNumber) {
+            1 -> listOf(
+                "BRIEF ET MESSAGE PUBLICITAIRE" to "Identifiez l'annonceur, l'objectif, le public cible et l'action attendue. Recueillez le nom, les coordonnées, la date, le lieu, les prix et les conditions à afficher. Vérifiez chaque information auprès du client.",
+                "COMPOSITION ET IDENTITÉ VISUELLE" to "Organisez le titre, le message principal, les visuels et les coordonnées selon leur importance. Choisissez des couleurs cohérentes, des caractères lisibles et un contraste suffisant. Utilisez uniquement des images autorisées et adaptées au sujet.",
+                "FORMATS, EXPORTATION ET CONTRÔLE" to "Préparez une version adaptée au téléphone et aux réseaux sociaux, puis une version d'impression avec dimensions et qualité appropriées. Relisez les textes, vérifiez les numéros et dates, contrôlez les marges et faites valider l'épreuve avant diffusion."
+            )
             2 -> listOf(
                 "STRUCTURE D'UN SITE WEB" to "Définissez l'objectif du site, son public et les services présentés. Organisez les pages Accueil, Présentation, Services, Galerie et Contact. Préparez une navigation simple, adaptée aux téléphones et ordinateurs.",
                 "CRÉATION DES PAGES" to "Rédigez des textes clairs, choisissez des images pertinentes et placez les coordonnées de façon visible. Vérifiez les liens, les formulaires, l'affichage mobile et la lisibilité.",
@@ -3620,7 +3767,7 @@ private fun TrouvezIciToutAccueil(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        "Sélectionnez une catégorie publiée. La catégorie nº 1 n'est pas affichée dans ce parcours."
+                        "Sélectionnez l'une des 19 catégories publiées, puis choisissez sa sous-catégorie et le type de prestation ou de formation."
                     )
 
                     if (visibleCategories.isEmpty()) {
@@ -3712,47 +3859,23 @@ private fun TrouvezIciToutAccueil(
                 }
 
                 4 -> {
+                    // Écran initial de paiement : montant et bouton uniquement.
                     Text(
-                        "4. Paiement et validation administrative",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        "${selectedCategory?.price ?: "—"} ${selectedCategory?.currency ?: "FC"}",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = Blue,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    Text(
-                        selectedCategory?.serviceTitle.orEmpty(),
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text("Sous-catégorie : $selectedSubcategory")
-                    Text("Formation : $selectedTrainingType")
-
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = Color.White
-                        )
-                    ) {
-                        Column(
-                            Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text("Montant à payer", fontWeight = FontWeight.Bold)
-                            Text(
-                                "${selectedCategory?.price ?: "—"} ${selectedCategory?.currency ?: "FC"}",
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = Blue,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                "Le tarif est celui publié dans Supabase. La demande est transmise au système de paiement et reste soumise à la validation de l'administration."
-                            )
-                        }
-                    }
 
                     Button(
                         onClick = {
                             scope.launch {
-                                if (isCreatingPayment) return@launch
+                                if (isCreatingPayment || paymentRequested || paymentAuthorized) {
+                                    return@launch
+                                }
                                 isCreatingPayment = true
-                                paymentMessage = "Enregistrement de votre demande…"
                                 try {
                                     createTrainingPaymentRequest()
                                 } finally {
@@ -3760,58 +3883,12 @@ private fun TrouvezIciToutAccueil(
                                 }
                             }
                         },
-                        enabled = !isCreatingPayment && !paymentAuthorized,
+                        enabled = !isCreatingPayment && !paymentRequested && !paymentAuthorized,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            if (isCreatingPayment) "Enregistrement…"
-                            else if (paymentAuthorized) "Paiement déjà autorisé"
-                            else if (paymentPending) "Demande enregistrée"
-                            else "Envoyer ma demande de paiement"
-                        )
-                    }
-
-                    if (paymentMessage.isNotBlank()) {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(
-                                containerColor = Color.White
-                            )
-                        ) {
-                            Column(Modifier.padding(16.dp)) {
-                                Text(
-                                    paymentMessage,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                if (paymentPending) {
-                                    Spacer(Modifier.height(8.dp))
-                                    Text("⏳ En attente de confirmation ADM.")
-                                    Text("La vérification automatique s'effectue régulièrement.")
-                                    Text("Ne quittez pas votre compte et vérifiez vos notifications.")
-                                }
-                                if (paymentAuthorized) {
-                                    Spacer(Modifier.height(8.dp))
-                                    Text(
-                                        "✓ Accès confirmé par le serveur.",
-                                        color = Color(0xFF168447),
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    if (paymentAuthorized) {
-                        Text(
-                            "Votre formation est maintenant déverrouillée. Vous pouvez passer au cours détaillé."
-                        )
-                    } else {
-                        Text(
-                            "Important : une demande enregistrée ne constitue pas une autorisation. Seule la confirmation du serveur après validation ADM permet d'accéder au cours."
-                        )
+                        Text("PAYEZ ICI")
                     }
                 }
-
                 5 -> {
                     if (!paymentAuthorized || authorizationId.isBlank()) {
                         Text(
@@ -3876,6 +3953,7 @@ private fun TrouvezIciToutAccueil(
             }
         }
 
+        if (wizardPage != 4 || paymentAuthorized) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -3934,6 +4012,7 @@ private fun TrouvezIciToutAccueil(
             ) {
                 Text(if (wizardPage == 6) "Terminer" else "Suivant")
             }
+        }
         }
     }
 }
@@ -21974,7 +22053,7 @@ private fun PrivateSecondaryPages(
                                 if (privatePhotoBitmap != null) {
                                     onPhotoDialogChange(true)
                                 } else {
-                                    privatePhotoPicker.launch("image/*")
+                                    onPickPhoto()
                                 }
                             },
                         contentAlignment = Alignment.Center
@@ -22048,7 +22127,7 @@ private fun PrivateSecondaryPages(
 
                     Button(
                         onClick = {
-                            privatePhotoPicker.launch("image/*")
+                            onPickPhoto()
                         },
                         enabled = !privatePhotoSending,
                         modifier = Modifier.fillMaxWidth(),
@@ -22269,13 +22348,11 @@ private fun PrivateSecondaryPages(
                                                             }
                                                             onTicketFeedbackChange(
                                                                 "Votre demande pour le ticket $ticketNumber a été transmise à ADM. Elle reste en attente de validation. Aucun ticket n'est activé pour le moment."
-                                                                "Votre demande pour le ticket $ticketNumber a été transmise à ADM. Elle reste en attente de validation. Aucun ticket n'est activé pour le moment."
-)
+                                                            )
                                                         } catch (e: Exception) {
                                                             onTicketFeedbackChange(
                                                                 e.message ?: "Erreur lors de l'envoi."
-                                                                e.message ?: "Erreur lors de l'envoi."
-)
+                                                            )
                                                         } finally {
                                                             onTicketSendingChange(null)
                                                         }
@@ -22367,7 +22444,7 @@ private fun PrivateSecondaryPages(
             playerState = privatePlayerState,
             onBack = { onNavigatePage("Discussions") },
             onRequestAudioPermission = {
-                privateAudioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                onRequestAudioPermission()
             }
         )
 
@@ -22840,9 +22917,6 @@ private suspend fun openPrivateConversationAttachment(
     }
 
 @Composable
-
-
-@Composable
 private fun PrivateGroupFinalizeScreen(
     prefs: android.content.SharedPreferences,
     sessionToken: String,
@@ -23223,6 +23297,7 @@ private fun PrivateGroupFinalizeScreen(
                                 }
 }
 
+@Composable
 private fun NavigationPriveeAccueil(
     prefs: android.content.SharedPreferences,
     sessionToken: String,
@@ -27445,7 +27520,7 @@ if (pendingAccessLoading) {
             onPrivateRpc = { fn, payload -> privateRpc(fn, payload) }
         )
 }
-
+}
 }
 
 @Composable
@@ -29439,10 +29514,20 @@ private fun SettingsPage(
     var confirmPassword by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var selectedLanguage by remember { mutableStateOf(prefs.getString("app_language", "Français") ?: "Français") }
+    var displayTextScale by remember { mutableStateOf(prefs.getFloat("display_text_scale", 1.0f).coerceIn(0.85f, 1.30f)) }
+    var largeTextEnabled by remember { mutableStateOf(prefs.getBoolean("large_text_enabled", false)) }
+    var highContrastEnabled by remember { mutableStateOf(prefs.getBoolean("high_contrast_enabled", false)) }
+    var notifyServices by remember { mutableStateOf(prefs.getBoolean("notify_services", true)) }
+    var notifyServiceStatus by remember { mutableStateOf(prefs.getBoolean("notify_service_status", true)) }
+    var notifyBible by remember { mutableStateOf(prefs.getBoolean("notify_bible", true)) }
+    var rememberLastMenu by remember { mutableStateOf(prefs.getBoolean("remember_last_menu", false)) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val sessionToken = prefs.getString("SESSION_TOKEN", "") ?: ""
     var editedProfilePhoto by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var editedFullName by remember(fullName) { mutableStateOf(fullName) }
+    var editedPhone by remember(phone) { mutableStateOf(phone) }
 
     var feedbackPhoto by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
 
@@ -29544,6 +29629,13 @@ private fun SettingsPage(
             when (currentPage) {
                 "menu" -> "⚙️ Paramètres"
                 "profile" -> "Mon profil"
+                "update" -> "Mettre à jour l’application"
+                "language" -> "Langue"
+                "display" -> "Affichage"
+                "accessibility" -> "Accessibilité"
+                "notifications" -> "Notifications"
+                "privacy" -> "Confidentialité et sécurité"
+                "navigation" -> "Préférences de navigation"
                 "contacts" -> "Contacts directs"
                 "suggestion" -> "Proposer une amélioration"
                 "report" -> "Signaler un problème"
@@ -29566,6 +29658,13 @@ private fun SettingsPage(
 
             listOf(
                 "profile" to "👤 Mon profil",
+                "update" to "⬇️ Mettre à jour l’application",
+                "language" to "🌍 Langue",
+                "display" to "🔠 Affichage",
+                "accessibility" to "♿ Accessibilité",
+                "notifications" to "🔔 Notifications",
+                "privacy" to "🔐 Confidentialité et sécurité",
+                "navigation" to "🧭 Préférences de navigation",
                 "contacts" to "📞 Contacts directs",
                 "suggestion" to "💡 Proposer une amélioration",
                 "report" to "🚩 Signaler un problème",
@@ -29709,9 +29808,90 @@ private fun SettingsPage(
             }
 
             Spacer(Modifier.height(12.dp))
-            Text("Nom complet : $fullName", color = Dark)
+            Text(
+                "Informations personnelles",
+                fontWeight = FontWeight.Bold,
+                color = Blue
+            )
+            OutlinedTextField(
+                value = editedFullName,
+                onValueChange = { editedFullName = it },
+                label = { Text("Nom complet") },
+                singleLine = true,
+                enabled = !sending,
+                modifier = Modifier.fillMaxWidth()
+            )
             Spacer(Modifier.height(8.dp))
-            Text("Numéro de téléphone : $phone", color = Dark)
+            OutlinedTextField(
+                value = editedPhone,
+                onValueChange = { editedPhone = it.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' } },
+                label = { Text("Numéro de téléphone") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                singleLine = true,
+                enabled = !sending,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(
+                onClick = {
+                    val cleanName = editedFullName.trim().replace(Regex("\\s+"), " ")
+                    val cleanPhone = editedPhone.filter { it.isDigit() }
+                    when {
+                        sessionToken.isBlank() -> message = "Session absente. Reconnectez-vous."
+                        cleanName.length < 3 -> message = "Saisissez un nom complet d'au moins 3 caractères."
+                        cleanPhone.length !in 9..15 -> message = "Le numéro doit contenir entre 9 et 15 chiffres."
+                        else -> scope.launch {
+                            sending = true
+                            message = ""
+                            try {
+                                val payload = JSONObject()
+                                    .put("action", "update_profile")
+                                    .put("full_name", cleanName)
+                                    .put("phone", cleanPhone)
+                                val response = httpClient.post(
+                                    "${BuildConfig.SUPABASE_URL.trimEnd('/')}/functions/v1/client-settings"
+                                ) {
+                                    headers {
+                                        append("apikey", BuildConfig.SUPABASE_KEY)
+                                        append("Authorization", "Bearer $sessionToken")
+                                    }
+                                    contentType(ContentType.Application.Json)
+                                    setBody(payload.toString())
+                                }
+                                val result = JSONObject(response.body<String>())
+                                if (response.status.value in 200..299 && result.optBoolean("success", false)) {
+                                    prefs.edit()
+                                        .putString(FULL_NAME, cleanName)
+                                        .putString(PHONE, cleanPhone)
+                                        .apply()
+                                    editedFullName = cleanName
+                                    editedPhone = cleanPhone
+                                    message = result.optString(
+                                        "message",
+                                        "Votre nom et votre numéro ont été mis à jour."
+                                    )
+                                } else {
+                                    message = result.optString(
+                                        "message",
+                                        "La mise à jour du profil a échoué. Réessayez."
+                                    )
+                                }
+                            } catch (_: Exception) {
+                                message = "Impossible de contacter le serveur. Vérifiez la connexion et réessayez."
+                            } finally {
+                                sending = false
+                            }
+                        }
+                    }
+                },
+                enabled = !sending,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (sending) "Enregistrement…" else "Enregistrer les modifications")
+            }
+            if (message.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(message, color = if (message.contains("succès", true) || message.contains("mis à jour", true)) Green else Red)
+            }
             Spacer(Modifier.height(20.dp))
             Text(
                 "Modifier le mot de passe",
@@ -30005,6 +30185,10 @@ private fun SettingsPage(
             }
         }
 
+        if (currentPage == "update") {
+            GitHubAppUpdaterPage()
+        }
+
         if (currentPage == "help") {
             Text(
                 """PAGE D’AIDE — TECHNONKJJEAN
@@ -30057,6 +30241,149 @@ Jean Ngwakala — Administrateur""",
                     message = "Impossible d’ouvrir l’application e-mail."
                 }
             }) { Text("Écrire à l’administrateur") }
+        }
+
+
+        if (currentPage == "language") {
+            Text("Langue de l’application", fontWeight = FontWeight.Bold, color = Blue)
+            Text("Choisissez votre préférence. Les traductions de l’interface seront activées progressivement.")
+            val languageOptions = listOf(
+                "Français", "Lingala", "Kikongo", "Kiswahili", "Tshiluba",
+                "English", "Português", "Español", "العربية", "中文", "Deutsch", "Italiano",
+                "Nederlands", "Русский", "Türkçe", "日本語", "한국어", "हिन्दी", "বাংলা",
+                "اردو", "فارسی", "עברית", "Ελληνικά", "Polski", "Українська", "Română",
+                "Svenska", "Norsk", "Dansk", "Suomi", "Čeština", "Slovenčina", "Magyar",
+                "Български", "Српски", "Hrvatski", "Slovenščina", "Shona", "Kinyarwanda",
+                "Kirundi", "Luganda", "Kikuyu", "Somali", "Hausa", "Yorùbá", "Igbo",
+                "Akan", "Wolof", "Amharic", "Oromo", "Zulu", "Xhosa", "Afrikaans",
+                "Malagasy", "Chichewa", "Sesotho", "Setswana", "Bahasa Indonesia",
+                "Bahasa Melayu", "ไทย", "Tiếng Việt", "Filipino", "नेपाली"
+            )
+            languageOptions.forEach { language ->
+                OutlinedButton(
+                    onClick = {
+                        selectedLanguage = language
+                        prefs.edit().putString("app_language", language).apply()
+                        message = if (language == "Français") {
+                            "Le français est sélectionné."
+                        } else {
+                            "Votre préférence est enregistrée. La traduction complète de cette langue sera activée progressivement."
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (selectedLanguage == language) "✓ " + language else language)
+                }
+            }
+            if (message.isNotBlank()) Text(message, color = Blue)
+        }
+
+        if (currentPage == "display") {
+            Text("Réglage de l’affichage", fontWeight = FontWeight.Bold, color = Blue)
+            Text("Taille du texte : " + (displayTextScale * 100).toInt() + " %")
+            Slider(
+                value = displayTextScale,
+                onValueChange = {
+                    displayTextScale = it
+                    prefs.edit().putFloat("display_text_scale", it).apply()
+                },
+                valueRange = 0.85f..1.30f
+            )
+            Text("Le réglage est enregistré sur cet appareil. Il sera appliqué progressivement aux rubriques de l’application.")
+        }
+
+        if (currentPage == "accessibility") {
+            Text("Accessibilité", fontWeight = FontWeight.Bold, color = Blue)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Textes plus grands", modifier = Modifier.weight(1f))
+                Switch(checked = largeTextEnabled, onCheckedChange = {
+                    largeTextEnabled = it
+                    prefs.edit().putBoolean("large_text_enabled", it).apply()
+                })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Contraste renforcé", modifier = Modifier.weight(1f))
+                Switch(checked = highContrastEnabled, onCheckedChange = {
+                    highContrastEnabled = it
+                    prefs.edit().putBoolean("high_contrast_enabled", it).apply()
+                })
+            }
+            Text("Ces préférences sont enregistrées et seront appliquées progressivement aux éléments de l’interface.")
+        }
+
+        if (currentPage == "notifications") {
+            Text("Notifications en arrière-plan", fontWeight = FontWeight.Bold, color = Blue)
+            Text("Gérez les messages reçus lorsque TECHNONKJJEAN est en arrière-plan ou fermé.")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Nouveaux services et mises à jour", modifier = Modifier.weight(1f))
+                Switch(checked = notifyServices, onCheckedChange = {
+                    notifyServices = it
+                    prefs.edit().putBoolean("notify_services", it).apply()
+                })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Demandes et validations par ADM", modifier = Modifier.weight(1f))
+                Switch(checked = notifyServiceStatus, onCheckedChange = {
+                    notifyServiceStatus = it
+                    prefs.edit().putBoolean("notify_service_status", it).apply()
+                })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Mises à jour de la Bible", modifier = Modifier.weight(1f))
+                Switch(checked = notifyBible, onCheckedChange = {
+                    notifyBible = it
+                    prefs.edit().putBoolean("notify_bible", it).apply()
+                })
+            }
+            OutlinedButton(
+                onClick = {
+                    if (android.os.Build.VERSION.SDK_INT >= 33) {
+                        (context as? android.app.Activity)?.requestPermissions(
+                            arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                            9012
+                        )
+                    } else {
+                        message = "Les notifications Android ne nécessitent pas d’autorisation supplémentaire sur cette version."
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Autoriser les notifications Android") }
+            if (message.isNotBlank()) Text(message, color = Blue)
+        }
+
+        if (currentPage == "privacy") {
+            Text("Confidentialité et sécurité", fontWeight = FontWeight.Bold, color = Blue)
+            Text("Protégez votre compte et vérifiez les autorisations accordées à TECHNONKJJEAN.")
+            OutlinedButton(
+                onClick = {
+                    runCatching {
+                        val intent = Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", context.packageName, null)
+                        )
+                        context.startActivity(intent)
+                    }.onFailure { message = "Impossible d’ouvrir les paramètres Android." }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Gérer les autorisations Android") }
+            TextButton(onClick = {
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://ngwakalajean01-cell.github.io/technonkjjean/privacy.html")))
+                }.onFailure { message = "Impossible d’ouvrir la politique de confidentialité." }
+            }) { Text("Consulter la politique de confidentialité") }
+            if (message.isNotBlank()) Text(message, color = Blue)
+        }
+
+        if (currentPage == "navigation") {
+            Text("Préférences de navigation", fontWeight = FontWeight.Bold, color = Blue)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Mémoriser la dernière rubrique choisie", modifier = Modifier.weight(1f))
+                Switch(checked = rememberLastMenu, onCheckedChange = {
+                    rememberLastMenu = it
+                    prefs.edit().putBoolean("remember_last_menu", it).apply()
+                })
+            }
+            Text("Votre préférence sera conservée sur cet appareil.")
         }
 
         Spacer(Modifier.height(20.dp))

@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - optimisation/performance-cache-io
+      - release/v9.0.0-complete-menus-updater
   pull_request:
     branches: [main]
   workflow_dispatch:
