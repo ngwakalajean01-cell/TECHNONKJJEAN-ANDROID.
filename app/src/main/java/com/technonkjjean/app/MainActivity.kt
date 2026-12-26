@@ -469,6 +469,8 @@ data class PrivateAccessRequestNotification(
     val senderName: String
 )
 
+data class GroupCallIncomingNotification(val callId:String,val conversationId:String,val callerId:String,val callerName:String)
+
 data class MenuNotification(
     val menuKey: String,
     val title: String,
@@ -486,6 +488,7 @@ class MainActivity : ComponentActivity() {
     
     var pendingPrivateAccessRequestNotification by
         mutableStateOf<PrivateAccessRequestNotification?>(null)
+    var pendingGroupCallNotification by mutableStateOf<GroupCallIncomingNotification?>(null)
 
     var pendingMenuNotification by mutableStateOf<MenuNotification?>(null)
 
@@ -533,11 +536,20 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
         )
     }
 
+    private fun handleGroupCallIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra("group_call_open_incoming", false) != true) return
+        val callId=intent.getStringExtra("group_call_id")?.takeIf{it.isNotBlank()}?:return
+        val conversationId=intent.getStringExtra("group_call_conversation_id")?.takeIf{it.isNotBlank()}?:return
+        pendingGroupCallNotification=GroupCallIncomingNotification(callId,conversationId,
+            intent.getStringExtra("group_call_caller_id").orEmpty(),
+            intent.getStringExtra("group_call_caller_name")?.takeIf{it.isNotBlank()}?:"Un membre du groupe")
+    }
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         handlePrivateMessageIntent(intent)
         handlePrivateAccessRequestIntent(intent)
+        handleGroupCallIntent(intent)
         handleMenuNotificationIntent(intent)
     }
 
@@ -545,6 +557,7 @@ private fun handlePrivateMessageIntent(intent: Intent?) {
         super.onCreate(savedInstanceState)
         handlePrivateMessageIntent(intent)
         handlePrivateAccessRequestIntent(intent)
+        handleGroupCallIntent(intent)
         handleMenuNotificationIntent(intent)
 
         // Protection : les captures d'écran sont refusées dans l'application.
@@ -6145,6 +6158,7 @@ private fun VoirPublicationsAccueil(
             }
         } else if (privateOpen) {
             NavigationPriveeAccueil(
+                activity = activity as? MainActivity,
                 prefs = prefs,
                 sessionToken = sessionToken,
                 onPrivateProfilePhotoChanged = { headerPhotoRefresh++ },
@@ -23446,6 +23460,7 @@ private fun PrivateGroupFinalizeScreen(
 
 @Composable
 private fun NavigationPriveeAccueil(
+    activity: MainActivity?,
     prefs: android.content.SharedPreferences,
     sessionToken: String,
     onPrivateProfilePhotoChanged: () -> Unit,
@@ -23703,6 +23718,22 @@ private fun NavigationPriveeAccueil(
     var privateIncomingCallId by remember { mutableStateOf("") }
     var privateIncomingCallerId by remember { mutableStateOf("") }
     var privateIncomingCallType by remember { mutableStateOf("audio") }
+
+    var groupCallId by privateNavigationState.state("groupCallId", "")
+    var groupCallConversationId by privateNavigationState.state("groupCallConversationId", "")
+    var groupCallCallerName by privateNavigationState.state("groupCallCallerName", "")
+    var groupCallIsCaller by privateNavigationState.state("groupCallIsCaller", false)
+    var groupCallIncoming by privateNavigationState.state("groupCallIncoming", false)
+    var groupCallJoined by privateNavigationState.state("groupCallJoined", false)
+    var groupCallStatus by privateNavigationState.state("groupCallStatus", "idle")
+    var groupCallMessage by privateNavigationState.state("groupCallMessage", "")
+    var groupCallMicEnabled by privateNavigationState.state("groupCallMicEnabled", true)
+    var groupCallLastSignalId by privateNavigationState.state("groupCallLastSignalId", 0L)
+    var groupCallParticipantNames by remember { mutableStateOf<List<String>>(emptyList()) }
+    var groupCallParticipantIds by remember { mutableStateOf<List<String>>(emptyList()) }
+    var groupCallConnectedPeerIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var groupCallEngine by remember { mutableStateOf<GroupCallWebRtcEngine?>(null) }
+    var groupCallPermissionAction by privateNavigationState.state("groupCallPermissionAction", "")
     var privateCallPermissionType by remember { mutableStateOf("audio") }
     var privateCallPermissionForIncoming by remember { mutableStateOf(false) }
 
@@ -24299,6 +24330,96 @@ private fun NavigationPriveeAccueil(
         }
     }
 
+    fun startGroupAudioCall() {
+        val cid=activeConversationId ?: return
+        savePrivateCallHistory(activeConversationTitle, "", cid, "outgoing", "group_audio", "initiated")
+        privateScope.launch {
+            try {
+                val started=privateRpc("private_start_group_call",JSONObject()
+                    .put("p_session_token",sessionToken).put("p_conversation_id",cid).put("p_call_type","audio"))
+                if(!started.optBoolean("success",false)) throw IllegalStateException(started.optString("message","Démarrage impossible."))
+                groupCallId=started.optString("call_id")
+                if(groupCallId.isBlank()) throw IllegalStateException("Identifiant d'appel absent.")
+                groupCallConversationId=cid; groupCallCallerName=clientName; groupCallIsCaller=true
+                groupCallIncoming=false; groupCallJoined=true; groupCallMicEnabled=true
+                groupCallStatus="connecting"; groupCallLastSignalId=0L; groupCallConnectedPeerIds=emptySet()
+                groupCallMessage="Appel lancé. Invitation des membres…"; activePage="Appel audio groupe"
+                runCatching { privateContext.startForegroundService(Intent(privateContext,GroupCallForegroundService::class.java).setAction(GroupCallForegroundService.ACTION_START)) }
+                try {
+                    val push=httpClient.post("${BuildConfig.SUPABASE_URL.trimEnd('/')}/functions/v1/private-group-call-push") {
+                        headers { append("apikey",BuildConfig.SUPABASE_KEY); append("Authorization","Bearer ${BuildConfig.SUPABASE_KEY}") }
+                        contentType(ContentType.Application.Json)
+                        setBody(JSONObject().put("session_token",sessionToken).put("call_id",groupCallId).toString())
+                    }
+                    if(push.status.value !in 200..299) groupCallMessage="Appel démarré, notifications non confirmées (HTTP ${push.status.value})."
+                } catch(e:Exception) { groupCallMessage="Appel démarré. Notification non confirmée : ${e.message}" }
+            } catch(e:Exception) { groupCallStatus="failed"; groupCallMessage=e.message?:"Démarrage impossible."; Toast.makeText(privateContext,groupCallMessage,Toast.LENGTH_LONG).show() }
+        }
+    }
+    fun acceptGroupAudioCall() {
+        savePrivateCallHistory(activeConversationTitle.ifBlank { "Groupe privé" }, "", groupCallConversationId, "incoming", "group_audio", "received")
+        IncomingCallRingtoneService.stop(privateContext)
+        privateScope.launch {
+            try {
+                val joined=privateRpc("private_join_group_call",JSONObject().put("p_session_token",sessionToken).put("p_call_id",groupCallId))
+                if(!joined.optBoolean("success",false)) throw IllegalStateException(joined.optString("message","Connexion refusée."))
+                groupCallConversationId=joined.optString("conversation_id",groupCallConversationId)
+                groupCallIncoming=false; groupCallJoined=true; groupCallIsCaller=false; groupCallMicEnabled=true
+                groupCallStatus="connecting"; groupCallMessage="Connexion au groupe…"; groupCallLastSignalId=0L
+                activePage="Appel audio groupe"
+                runCatching { privateContext.startForegroundService(Intent(privateContext,GroupCallForegroundService::class.java).setAction(GroupCallForegroundService.ACTION_START)) }
+            } catch(e:Exception) { groupCallStatus="failed"; groupCallMessage=e.message?:"Impossible de rejoindre l'appel." }
+        }
+    }
+    fun declineGroupAudioCall() {
+        IncomingCallRingtoneService.stop(privateContext)
+        privateScope.launch {
+            try { if(groupCallId.isNotBlank()) privateRpc("private_decline_group_call",JSONObject().put("p_session_token",sessionToken).put("p_call_id",groupCallId)) }
+            catch(e:Exception) { Toast.makeText(privateContext,e.message?:"Refus non transmis.",Toast.LENGTH_LONG).show() }
+            finally {
+                groupCallEngine?.release(); groupCallEngine=null
+                privateContext.stopService(Intent(privateContext,GroupCallForegroundService::class.java))
+                groupCallId=""; groupCallConversationId=""; groupCallIncoming=false; groupCallJoined=false; groupCallStatus="idle"; groupCallMessage=""
+                activePage="Conversation"
+            }
+        }
+    }
+    fun finishGroupAudioCall() {
+        val cid=groupCallId; val own=prefs.getString(USER_ID,"").orEmpty()
+        privateScope.launch {
+            try {
+                groupCallParticipantIds.filter{it!=own}.forEach { peer ->
+                    runCatching { privateRpc("private_send_group_call_signal",JSONObject().put("p_session_token",sessionToken)
+                        .put("p_call_id",cid).put("p_recipient_user_id",peer).put("p_signal_type","hangup").put("p_payload",JSONObject())) }
+                }
+                if(cid.isNotBlank() && groupCallJoined) privateRpc(
+                    if(groupCallIsCaller || activeGroupIsAdmin) "private_end_group_call" else "private_leave_group_call",
+                    JSONObject().put("p_session_token",sessionToken).put("p_call_id",cid))
+            } catch(e:Exception) { Toast.makeText(privateContext,e.message?:"Fin d'appel non confirmée.",Toast.LENGTH_LONG).show() }
+            finally {
+                groupCallEngine?.release(); groupCallEngine=null
+                privateContext.stopService(Intent(privateContext,GroupCallForegroundService::class.java))
+                groupCallId=""; groupCallConversationId=""; groupCallIncoming=false; groupCallJoined=false
+                groupCallStatus="idle"; groupCallMessage=""; groupCallParticipantNames=emptyList()
+                groupCallParticipantIds=emptyList(); groupCallConnectedPeerIds=emptySet(); groupCallIsCaller=false; groupCallMicEnabled=true
+                activePage="Conversation"
+            }
+        }
+    }
+    val groupCallMicPermissionLauncher=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val action=groupCallPermissionAction; groupCallPermissionAction=""
+        if(granted) { if(action=="start") startGroupAudioCall() else if(action=="accept") acceptGroupAudioCall() }
+        else groupCallMessage="Autorisez le microphone pour participer à l'appel."
+    }
+    fun requestGroupAudioCall() {
+        if(androidx.core.content.ContextCompat.checkSelfPermission(privateContext,android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED) startGroupAudioCall()
+        else { groupCallPermissionAction="start"; groupCallMicPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO) }
+    }
+    fun requestAcceptGroupAudioCall() {
+        if(androidx.core.content.ContextCompat.checkSelfPermission(privateContext,android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED) acceptGroupAudioCall()
+        else { groupCallPermissionAction="accept"; groupCallMicPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO) }
+    }
+
     fun acceptPrivateAttachment(uri: Uri?, type: String) {
         if (uri == null) return
 
@@ -24878,6 +24999,61 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         }
     }
 
+    LaunchedEffect(activePage,groupCallId,groupCallJoined) {
+        if(activePage!="Appel audio groupe" || groupCallId.isBlank() || !groupCallJoined) return@LaunchedEffect
+        val cid=groupCallConversationId; val callId=groupCallId; val own=prefs.getString(USER_ID,"").orEmpty()
+        if(cid.isBlank() || own.isBlank()) { groupCallStatus="failed"; groupCallMessage="Identifiant du compte ou du groupe manquant."; return@LaunchedEffect }
+        var engine:GroupCallWebRtcEngine?=null; val offers=mutableSetOf<String>(); var last=groupCallLastSignalId
+        try {
+            groupCallMessage="Préparation du microphone et des connexions audio…"
+            engine=GroupCallWebRtcEngine(privateContext,loadPrivateCallIceServers(sessionToken),
+                onSignal={recipient,type,payload -> privateScope.launch {
+                    runCatching { privateRpc("private_send_group_call_signal",JSONObject().put("p_session_token",sessionToken)
+                        .put("p_call_id",callId).put("p_recipient_user_id",recipient).put("p_signal_type",type).put("p_payload",payload)) }
+                    .onFailure { groupCallMessage=it.message?:"Signal audio non envoyé." }
+                }},
+                onPeerState={peer,state -> privateScope.launch {
+                    when(state) {
+                        "connected" -> { groupCallConnectedPeerIds=groupCallConnectedPeerIds+peer; groupCallStatus="connected"; groupCallMessage="Audio connecté avec ${groupCallConnectedPeerIds.size} participant(s)." }
+                        "failed","disconnected" -> { groupCallConnectedPeerIds=groupCallConnectedPeerIds-peer; groupCallMessage="Rétablissement de la connexion audio…" }
+                    }
+                }})
+            val rtc = engine ?: error("Moteur audio de groupe indisponible.")
+            groupCallEngine=rtc; rtc.setMicrophoneEnabled(groupCallMicEnabled)
+            while(activePage=="Appel audio groupe" && groupCallId==callId && groupCallJoined) {
+                try {
+                    val active=privateRpc("private_get_active_group_call",JSONObject().put("p_session_token",sessionToken).put("p_conversation_id",cid))
+                    val call=active.optJSONObject("call")
+                    if(call==null || call.optString("status")!="active") { groupCallStatus="ended"; groupCallMessage="L'appel de groupe est terminé."; break }
+                    val rows=call.optJSONArray("participants")?:JSONArray(); val ids=mutableSetOf<String>(); val names=mutableListOf<String>()
+                    for(i in 0 until rows.length()) {
+                        val p=rows.optJSONObject(i)?:continue; val uid=p.optString("user_id"); if(uid.isBlank()) continue
+                        ids.add(uid); names.add(p.optString("full_name").ifBlank{if(uid==own) clientName else "Participant"})
+                        if(uid!=own) { rtc.addPeer(uid); if(own<uid && offers.add(uid)) rtc.createOffer(uid) }
+                    }
+                    groupCallParticipantIds=ids.toList(); groupCallParticipantNames=names
+                    rtc.peerIds().filter{it !in ids}.forEach{rtc.removePeer(it);offers.remove(it);groupCallConnectedPeerIds=groupCallConnectedPeerIds-it}
+                    val got=privateRpc("private_get_group_call_signals",JSONObject().put("p_session_token",sessionToken).put("p_call_id",callId).put("p_after_id",last))
+                    val signals=got.optJSONArray("signals")?:JSONArray()
+                    for(i in 0 until signals.length()) {
+                        val sig=signals.optJSONObject(i)?:continue; last=maxOf(last,sig.optLong("id",0))
+                        val sender=sig.optString("sender_user_id"); if(sender.isBlank()||sender==own) continue
+                        val payload=sig.optJSONObject("payload")?:JSONObject()
+                        when(sig.optString("signal_type")) {
+                            "offer" -> { val sdp=payload.optString("sdp"); if(sdp.isNotBlank()){rtc.addPeer(sender);rtc.applyRemoteDescription(sender,"offer",sdp)} }
+                            "answer" -> { val sdp=payload.optString("sdp"); if(sdp.isNotBlank())rtc.applyRemoteDescription(sender,"answer",sdp) }
+                            "ice_candidate" -> { val c=payload.optString("candidate"); if(c.isNotBlank())rtc.addRemoteIceCandidate(sender,payload.optString("sdp_mid").ifBlank{null},payload.optInt("sdp_m_line_index",0),c) }
+                            "hangup" -> { rtc.removePeer(sender);groupCallConnectedPeerIds=groupCallConnectedPeerIds-sender }
+                        }
+                    }
+                    groupCallLastSignalId=last
+                } catch(e:Exception) { groupCallMessage=e.message?:"Actualisation de l'appel…" }
+                delay(900)
+            }
+        } catch(e:Exception) { groupCallStatus="failed";groupCallMessage=e.message?:"Initialisation WebRTC impossible." }
+        finally { engine?.release();if(groupCallEngine===engine)groupCallEngine=null }
+    }
+
     LaunchedEffect(activePage) {
         if (
             activePage == "Quotas /tickets" ||
@@ -25061,6 +25237,29 @@ val privateAudioPermission = rememberLauncherForActivityResult(
             onPrivateAccessRequestNotificationHandled()
         }
     }
+
+    LaunchedEffect(activity?.pendingGroupCallNotification) {
+        val pending = activity?.pendingGroupCallNotification ?: return@LaunchedEffect
+        val discussion = discussions.firstOrNull { it.optString("conversation_id") == pending.conversationId }
+        activeConversationId = pending.conversationId
+        activeConversationType = "group"
+        activeTab = "Discussions"
+        contactsOpen = false
+        activeConversationTitle = discussion?.optString("title")?.takeIf { it.isNotBlank() } ?: "Groupe privé"
+        groupCallId = pending.callId
+        groupCallConversationId = pending.conversationId
+        groupCallCallerName = pending.callerName
+        groupCallIsCaller = false
+        groupCallIncoming = true
+        IncomingCallRingtoneService.start(privateContext, pending.callId, pending.callerName, "audio", true, pending.conversationId)
+        groupCallJoined = false
+        groupCallStatus = "ringing"
+        groupCallMessage = "Appel audio de groupe entrant."
+        groupCallLastSignalId = 0L
+        activePage = "Appel audio groupe"
+        activity.pendingGroupCallNotification = null
+    }
+
 
     LaunchedEffect(
         pendingPrivateMessageNotification,
@@ -25866,6 +26065,29 @@ privateCallStatus = "ringing"
         }
     }
 
+    LaunchedEffect(groupCallId, groupCallIncoming, groupCallConversationId) {
+        val incomingId = groupCallId
+        val conversationId = groupCallConversationId
+        if (groupCallIncoming && incomingId.isNotBlank() && conversationId.isNotBlank()) {
+            while (groupCallIncoming && groupCallId == incomingId) {
+                try {
+                    val active = privateRpc("private_get_active_group_call", JSONObject()
+                        .put("p_session_token", sessionToken).put("p_conversation_id", conversationId))
+                    val call = active.optJSONObject("call")
+                    if (call == null || call.optString("status") != "active") {
+                        IncomingCallRingtoneService.stop(privateContext)
+                        groupCallIncoming = false
+                        groupCallId = ""
+                        groupCallStatus = "ended"
+                        groupCallMessage = "L'appelant a terminé l'appel."
+                        activePage = "Conversation"
+                        break
+                    }
+                } catch (_: Exception) { }
+                kotlinx.coroutines.delay(1200)
+            }
+        }
+    }
     if (privateIncomingCallId.isNotBlank() && activePage != "Appel privé") {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = {},
@@ -26345,7 +26567,13 @@ if (groupListActionDialog && selectedGroupForListAction != null) {
                             activePage = "Discussions"
                             discussionsRefresh++
                         },
-                        onCall = { type -> requestPrivateCall(type) },
+                        onCall = { type ->
+                            val ownCanWrite = activeConversationType != "group" || activeGroupIsAdmin ||
+                                activeGroupMembers.firstOrNull { it.optString("user_id") == prefs.getString(USER_ID, "").orEmpty() }?.optBoolean("can_write_and_call", true) != false
+                            if (!ownCanWrite) Toast.makeText(privateContext, "Les appels sont désactivés pour les membres de ce groupe.", Toast.LENGTH_SHORT).show()
+                            else if (type == "group_audio") requestGroupAudioCall()
+                            else requestPrivateCall(type)
+                        },
                         onGroupMenuExpandedChange = { activeGroupMenuExpanded = it },
                         onGroupMenuAction = { activeGroupMenuAction = it }
                     )
@@ -26667,7 +26895,25 @@ if (groupListActionDialog && selectedGroupForListAction != null) {
 
 if (activePage == "Conversation") {
             RenderPrivateConversationScreen()
-} else if (activePage == "Appel privé") {
+} else if (activePage == "Appel audio groupe") {
+            GroupAudioCallScreen(
+                groupName=activeConversationTitle, callerName=groupCallCallerName, status=groupCallStatus,
+                message=groupCallMessage, participantNames=groupCallParticipantNames,
+                connectedCount=groupCallConnectedPeerIds.size, microphoneEnabled=groupCallMicEnabled,
+                incoming=groupCallIncoming, canEndCall=groupCallIsCaller||activeGroupIsAdmin,
+                onAccept={requestAcceptGroupAudioCall()}, onDecline={declineGroupAudioCall()},
+                onToggleMicrophone={
+                    groupCallMicEnabled=!groupCallMicEnabled; groupCallEngine?.setMicrophoneEnabled(groupCallMicEnabled)
+                    val own=prefs.getString(USER_ID,"").orEmpty()
+                    groupCallParticipantIds.filter{it!=own}.forEach{peer->privateScope.launch{
+                        runCatching{privateRpc("private_send_group_call_signal",JSONObject().put("p_session_token",sessionToken)
+                            .put("p_call_id",groupCallId).put("p_recipient_user_id",peer).put("p_signal_type","mute_state")
+                            .put("p_payload",JSONObject().put("muted",!groupCallMicEnabled)))}
+                    }}
+                },
+                onLeave={finishGroupAudioCall()},onEnd={finishGroupAudioCall()}
+            )
+        } else if (activePage == "Appel privé") {
             PrivateCallScreen(
                 privateCallType = privateCallType,
                 privateGreen = privateGreen,
@@ -28038,11 +28284,20 @@ activeTab == "Groupe" -> {
                             },
                             onCall = { item, conversationId, contactId, isGroup ->
                                 if (isGroup) {
-                                    Toast.makeText(
-                                        privateContext,
-                                        "La reprise des appels audio de groupe nécessite la restauration de leur moteur.",
-                                        Toast.LENGTH_LONG
-                                    ).show()
+                                    val discussion = discussions.firstOrNull {
+                                        it.optString("conversation_id") == conversationId
+                                    }
+                                    if (discussion != null) {
+                                        activeConversationId = conversationId
+                                        activeConversationType = "group"
+                                        activeConversationCalleeUserId = ""
+                                        activeConversationTitle = item.optString("contact_name").ifBlank { "Groupe privé" }
+                                        activeTab = "Discussions"
+                                        contactsOpen = false
+                                        requestGroupAudioCall()
+                                    } else {
+                                        Toast.makeText(privateContext, "Ce groupe n'est plus accessible.", Toast.LENGTH_SHORT).show()
+                                    }
                                 } else {
                                     val discussion = discussions.firstOrNull {
                                         it.optString("conversation_id") == conversationId ||
@@ -29794,6 +30049,9 @@ private fun PrivateConversationHeader(
         }
 
         if (conversationType == "group") {
+            TextButton(onClick = { onCall("group_audio") }) {
+                Text("📞", fontSize = 21.sp, color = privateGreen)
+            }
             Box {
                 TextButton(
                     onClick = { onGroupMenuExpandedChange(true) }
