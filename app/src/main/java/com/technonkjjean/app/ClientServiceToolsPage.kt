@@ -105,7 +105,7 @@ internal fun ClientServiceToolsPage(
             doOutput = true
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("apikey", BuildConfig.SUPABASE_KEY)
-            setRequestProperty("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
+            setRequestProperty("Authorization", "Bearer ${token}")
         }
         try {
             connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
