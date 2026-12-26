@@ -23719,21 +23719,21 @@ private fun NavigationPriveeAccueil(
     var privateIncomingCallerId by remember { mutableStateOf("") }
     var privateIncomingCallType by remember { mutableStateOf("audio") }
 
-    var groupCallId by privateNavigationState.state("groupCallId", "")
-    var groupCallConversationId by privateNavigationState.state("groupCallConversationId", "")
-    var groupCallCallerName by privateNavigationState.state("groupCallCallerName", "")
-    var groupCallIsCaller by privateNavigationState.state("groupCallIsCaller", false)
-    var groupCallIncoming by privateNavigationState.state("groupCallIncoming", false)
-    var groupCallJoined by privateNavigationState.state("groupCallJoined", false)
-    var groupCallStatus by privateNavigationState.state("groupCallStatus", "idle")
-    var groupCallMessage by privateNavigationState.state("groupCallMessage", "")
-    var groupCallMicEnabled by privateNavigationState.state("groupCallMicEnabled", true)
-    var groupCallLastSignalId by privateNavigationState.state("groupCallLastSignalId", 0L)
+    var groupCallId by remember { mutableStateOf("") }
+    var groupCallConversationId by remember { mutableStateOf("") }
+    var groupCallCallerName by remember { mutableStateOf("") }
+    var groupCallIsCaller by remember { mutableStateOf(false) }
+    var groupCallIncoming by remember { mutableStateOf(false) }
+    var groupCallJoined by remember { mutableStateOf(false) }
+    var groupCallStatus by remember { mutableStateOf("idle") }
+    var groupCallMessage by remember { mutableStateOf("") }
+    var groupCallMicEnabled by remember { mutableStateOf(true) }
+    var groupCallLastSignalId by remember { mutableStateOf(0L) }
     var groupCallParticipantNames by remember { mutableStateOf<List<String>>(emptyList()) }
     var groupCallParticipantIds by remember { mutableStateOf<List<String>>(emptyList()) }
     var groupCallConnectedPeerIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var groupCallEngine by remember { mutableStateOf<GroupCallWebRtcEngine?>(null) }
-    var groupCallPermissionAction by privateNavigationState.state("groupCallPermissionAction", "")
+    var groupCallPermissionAction by remember { mutableStateOf("") }
     var privateCallPermissionType by remember { mutableStateOf("audio") }
     var privateCallPermissionForIncoming by remember { mutableStateOf(false) }
 
