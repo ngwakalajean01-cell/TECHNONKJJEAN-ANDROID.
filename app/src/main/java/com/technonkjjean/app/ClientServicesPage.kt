@@ -77,20 +77,20 @@ private data class ServiceMenuGroup(
     val serviceNumbers: Set<Int>
 )
 
-// Les services TECHNONKJJEAN publiés portent les numéros 20 à 31 et sont rattachés ci-dessous à leurs catégories.
+// Les identifiants techniques sont conservés pour les échanges avec Supabase ; seuls les 12 services sont affichés.
 private val serviceMenuGroups = listOf(
-    ServiceMenuGroup("🎓", "Apprentissage et accompagnement des élèves", "Soutien scolaire et accompagnement pédagogique.", listOf("Soutien scolaire", "Accompagnement pédagogique", "Exercices et révisions", "Préparation aux examens", "Orientation scolaire"), setOf(16, 21, 22, 25, 26)),
+    ServiceMenuGroup("🎓", "Apprentissage et accompagnement des élèves", "Soutien scolaire et accompagnement pédagogique.", listOf("Soutien scolaire", "Accompagnement pédagogique", "Exercices et révisions", "Préparation aux examens", "Orientation scolaire"), setOf(21, 22, 25, 26)),
     ServiceMenuGroup("🏫", "Écoles, universités et vie étudiante", "Informations sur les établissements et la vie étudiante.", listOf("Informations sur les établissements", "Orientation universitaire", "Inscriptions et démarches", "Informations sur les formations", "Vie étudiante"), setOf(14)),
     ServiceMenuGroup("💼", "Emploi, carrière et opportunités", "Emploi, stages et développement de carrière.", listOf("Offres d'emploi", "Recherche de stage", "Formation professionnelle", "Conseils pour les CV", "Opportunités de carrière"), setOf(8)),
     ServiceMenuGroup("📅", "Gestion personnelle et organisation", "Organisation des activités et gestion du temps.", listOf("Organisation des activités", "Gestion des tâches", "Planification", "Gestion du temps", "Suivi des objectifs"), emptySet()),
-    ServiceMenuGroup("💻", "Informatique, numérique et technologies", "Assistance, maintenance et solutions numériques.", listOf("Assistance informatique", "Formation numérique", "Maintenance et dépannage", "Conseils technologiques", "Services informatiques"), setOf(2, 10, 13, 15, 19, 27, 30, 31)),
+    ServiceMenuGroup("💻", "Informatique, numérique et technologies", "Assistance, maintenance et solutions numériques.", listOf("Assistance informatique", "Formation numérique", "Maintenance et dépannage", "Conseils technologiques", "Services informatiques"), setOf(27, 30, 31)),
     ServiceMenuGroup("🌱", "Agriculture et environnement", "Informations agricoles et protection de l'environnement.", listOf("Informations agricoles", "Accompagnement des activités agricoles", "Techniques de production", "Protection de l'environnement", "Sensibilisation écologique"), emptySet()),
     ServiceMenuGroup("🏥", "Santé et éducation sanitaire", "Prévention et éducation à la santé.", listOf("Sensibilisation sanitaire", "Informations de prévention", "Éducation à la santé", "Conseils d'hygiène", "Orientation vers les ressources sanitaires"), emptySet()),
-    ServiceMenuGroup("🎭", "Culture et patrimoine", "Culture, patrimoine et création de contenus.", listOf("Culture générale", "Découverte du patrimoine", "Activités culturelles", "Informations historiques", "Promotion des talents"), setOf(17, 23)),
+    ServiceMenuGroup("🎭", "Culture et patrimoine", "Culture, patrimoine et création de contenus.", listOf("Culture générale", "Découverte du patrimoine", "Activités culturelles", "Informations historiques", "Promotion des talents"), setOf(23)),
     ServiceMenuGroup("🚗", "Transport et automobile", "Informations sur les transports et les véhicules.", listOf("Informations sur les transports", "Services automobiles", "Conseils d'entretien", "Informations sur les véhicules", "Orientation vers les services concernés"), emptySet()),
-    ServiceMenuGroup("🏢", "Entrepreneuriat, commerce et gestion", "Accompagnement des activités commerciales et entrepreneuriales.", listOf("Création d'entreprise", "Gestion commerciale", "Conseils aux entrepreneurs", "Gestion des activités", "Développement des affaires"), setOf(4, 6, 11, 29)),
+    ServiceMenuGroup("🏢", "Entrepreneuriat, commerce et gestion", "Accompagnement des activités commerciales et entrepreneuriales.", listOf("Création d'entreprise", "Gestion commerciale", "Conseils aux entrepreneurs", "Gestion des activités", "Développement des affaires"), setOf(29)),
     ServiceMenuGroup("🤝", "Communauté, collaboration et événements", "Services pour les communautés et les organisations.", listOf("Activités communautaires", "Collaboration", "Organisation d'événements", "Informations sur les rencontres", "Opportunités de participation"), setOf(5, 12)),
-    ServiceMenuGroup("📄", "Documents et outils numériques avancés", "Création et gestion de documents numériques.", listOf("Création de documents", "Traitement de documents", "Gestion de fichiers", "Outils numériques", "Assistance documentaire"), setOf(1, 3, 9, 20, 24, 28)),
+    ServiceMenuGroup("📄", "Documents et outils numériques avancés", "Création et gestion de documents numériques.", listOf("Création de documents", "Traitement de documents", "Gestion de fichiers", "Outils numériques", "Assistance documentaire"), setOf(20, 24, 28)),
     ServiceMenuGroup("🏛️", "Établissements, événements et administration", "Informations et accompagnement administratif.", listOf("Informations administratives", "Établissements et organismes", "Événements", "Formalités et démarches", "Informations institutionnelles"), setOf(18)),
     ServiceMenuGroup("🛡️", "Confiance, sécurité et protection", "Bonnes pratiques et protection numérique.", listOf("Conseils de sécurité numérique", "Protection des données", "Protection des comptes", "Bonnes pratiques numériques", "Prévention des risques"), emptySet()),
     ServiceMenuGroup("🌟", "Services professionnels et opportunités commerciales", "Prestations professionnelles et opportunités commerciales.", listOf("Prestations professionnelles", "Services spécialisés", "Opportunités commerciales", "Collaboration professionnelle", "Mise en relation"), setOf(7))
@@ -511,7 +511,7 @@ private fun paymentStatusLabel(status: String): String = when (status.lowercase(
 private suspend fun fetchPublishedServiceCatalog(): List<ServiceCatalogItem> =
     withContext(Dispatchers.IO) {
         val url = BuildConfig.SUPABASE_URL.trimEnd('/') +
-            "/rest/v1/service_categories?select=service_number,service_title,description,price,currency,is_published&is_published=eq.true&order=service_number.asc"
+            "/rest/v1/service_categories?select=service_number,service_title,description,price,currency,is_published&is_published=eq.true&service_number=gte.20&service_number=lte.31&order=service_number.asc"
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 15000
