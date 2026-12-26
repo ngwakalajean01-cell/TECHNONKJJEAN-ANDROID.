@@ -28763,6 +28763,7 @@ private fun PrivateStatusesTabPage(
                     }
 }
 
+// Historique du menu Appels : appels privés et appels audio de groupe.
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.PrivateCallHistoryPage(
     callHistoryItems: List<JSONObject>,
