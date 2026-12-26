@@ -29721,6 +29721,7 @@ private fun SettingsPage(
         Text(
             when (currentPage) {
                 "menu" -> "⚙️ Paramètres"
+                "all" -> "Tout voir"
                 "profile" -> "Mon profil"
                 "update" -> "Mettre à jour l’application"
                 "language" -> "Langue"
