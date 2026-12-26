@@ -24853,12 +24853,19 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                 conversationLoading = true
                 conversationError = ""
                 try {
-                    privateRpc(
-                        "private_mark_conversation_read",
-                        JSONObject()
-                            .put("p_session_token", sessionToken)
-                            .put("p_conversation_id", conversationId)
-                    )
+                    // Le marquage comme lu ne doit jamais bloquer le chargement
+                    // de l'historique : une erreur de notification/lecture ne masque
+                    // pas les messages déjà envoyés ou reçus.
+                    try {
+                        privateRpc(
+                            "private_mark_conversation_read",
+                            JSONObject()
+                                .put("p_session_token", sessionToken)
+                                .put("p_conversation_id", conversationId)
+                        )
+                    } catch (_: Exception) {
+                        // Continuer impérativement vers private_get_messages.
+                    }
                     val result = privateRpc(
                         "private_get_messages",
                         JSONObject()
@@ -27455,19 +27462,32 @@ if (pendingAccessLoading) {
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 listOf("Discussions", "Statut", "Groupe", "Appels").forEach { tab ->
-                    TextButton(onClick = {
-                        activeTab = tab
-                        contactsOpen = false
-                    }) {
-                        Text(
-                            tab,
-                            color = if (activeTab == tab) privateGreen else Color.Gray,
-                            fontWeight = if (activeTab == tab) {
-                                FontWeight.Bold
-                            } else {
-                                FontWeight.Normal
-                            }
-                        )
+                    val tabIcon = when (tab) {
+                        "Discussions" -> "💌"
+                        "Statut" -> "🪆"
+                        "Groupe" -> "👥"
+                        else -> "📞"
+                    }
+                    TextButton(
+                        onClick = {
+                            activeTab = tab
+                            contactsOpen = false
+                        },
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 3.dp)
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(tabIcon, fontSize = 20.sp)
+                            Text(
+                                tab,
+                                color = if (activeTab == tab) privateGreen else Color.Gray,
+                                fontWeight = if (activeTab == tab) {
+                                    FontWeight.Bold
+                                } else {
+                                    FontWeight.Normal
+                                },
+                                fontSize = 11.sp
+                            )
+                        }
                     }
                 }
             }
