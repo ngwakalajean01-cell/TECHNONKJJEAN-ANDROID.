@@ -489,6 +489,7 @@ private suspend fun fetchPublishedServiceCatalog(): List<ServiceCatalogItem> =
             connectTimeout = 15000
             readTimeout = 20000
             setRequestProperty("apikey", BuildConfig.SUPABASE_KEY)
+            setRequestProperty("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
             setRequestProperty("Accept", "application/json")
         }
         try {
