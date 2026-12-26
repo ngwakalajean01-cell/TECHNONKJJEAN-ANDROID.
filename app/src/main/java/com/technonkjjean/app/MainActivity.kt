@@ -24853,12 +24853,19 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                 conversationLoading = true
                 conversationError = ""
                 try {
-                    privateRpc(
-                        "private_mark_conversation_read",
-                        JSONObject()
-                            .put("p_session_token", sessionToken)
-                            .put("p_conversation_id", conversationId)
-                    )
+                    // Le marquage comme lu ne doit jamais bloquer le chargement
+                    // de l'historique : une erreur de notification/lecture ne masque
+                    // pas les messages déjà envoyés ou reçus.
+                    try {
+                        privateRpc(
+                            "private_mark_conversation_read",
+                            JSONObject()
+                                .put("p_session_token", sessionToken)
+                                .put("p_conversation_id", conversationId)
+                        )
+                    } catch (_: Exception) {
+                        // Continuer impérativement vers private_get_messages.
+                    }
                     val result = privateRpc(
                         "private_get_messages",
                         JSONObject()
