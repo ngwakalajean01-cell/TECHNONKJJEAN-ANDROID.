@@ -1217,6 +1217,34 @@ var selectedGuideFolder by remember { mutableStateOf("") }
     var selectedGuideTitle by remember { mutableStateOf("") }
     var selectedDigitalModule by remember { mutableStateOf("") }
 
+    // Gestion globale du bouton Retour Android pour les pages principales.
+    // Les BackHandler des écrans spécialisés, composés plus profondément,
+    // gardent la priorité pour revenir d'abord à leur sous-écran précédent.
+    BackHandler(
+        enabled = page != 1 && !locationDialogOpen && !backgroundDialogOpen
+    ) {
+        when (page) {
+            2, 3 -> page = 1
+            4 -> {
+                when {
+                    settingsOpen -> settingsOpen = false
+                    tousLesServicesOpen -> tousLesServicesOpen = false
+                    bibleOpen -> bibleOpen = false
+                    digitalToolsOpen -> digitalToolsOpen = false
+                    practicalToolsOpen -> practicalToolsOpen = false
+                    assistantOpen -> assistantOpen = false
+                    lettersOpen -> lettersOpen = false
+                    trouvezIciToutOpen -> trouvezIciToutOpen = false
+                    voirPublicationsOpen -> voirPublicationsOpen = false
+                    else -> page = 3
+                }
+            }
+            5 -> page = 4
+            6 -> page = 5
+            else -> page = 1
+        }
+    }
+
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
