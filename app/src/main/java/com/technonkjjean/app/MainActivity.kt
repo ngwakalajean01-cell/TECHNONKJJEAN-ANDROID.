@@ -3276,9 +3276,17 @@ private fun TrouvezIciToutAccueil(
         }
     }
 
-    val visibleCategories = categories.filter { it.serviceNumber != 1 }
+    val visibleCategories = categories.filter { it.serviceNumber in 1..19 }.sortedBy { it.serviceNumber }
 
     val subcategories = when (selectedCategory?.serviceNumber) {
+        1 -> listOf(
+            "Affiches pour événements, conférences et cérémonies",
+            "Affiches promotionnelles pour commerces et entreprises",
+            "Affiches de présentation de produits et services",
+            "Affiches pour églises, associations et ONG",
+            "Flyers, invitations et annonces numériques",
+            "Affiches destinées à l'impression et aux réseaux sociaux"
+        )
         2 -> listOf(
             "Analyse des besoins d'une petite entreprise",
             "Planification et architecture d'un site Web",
@@ -3434,6 +3442,13 @@ private fun TrouvezIciToutAccueil(
     }
 
     val trainingTypes = when (selectedCategory?.serviceNumber) {
+        1 -> listOf(
+            "Créer une affiche publicitaire pour un événement",
+            "Concevoir une affiche promotionnelle pour une entreprise",
+            "Présenter un produit ou un service sur une affiche",
+            "Créer un flyer ou une invitation numérique",
+            "Préparer une affiche pour impression et réseaux sociaux"
+        )
         2 -> listOf(
             "Créer un site vitrine pour une petite entreprise",
             "Créer un site catalogue de produits",
@@ -3559,6 +3574,11 @@ private fun TrouvezIciToutAccueil(
         val serviceNumber = selectedCategory?.serviceNumber ?: 0
         val title = selectedCategory?.serviceTitle.orEmpty()
         val lessons = when (serviceNumber) {
+            1 -> listOf(
+                "BRIEF ET MESSAGE PUBLICITAIRE" to "Identifiez l'annonceur, l'objectif, le public cible et l'action attendue. Recueillez le nom, les coordonnées, la date, le lieu, les prix et les conditions à afficher. Vérifiez chaque information auprès du client.",
+                "COMPOSITION ET IDENTITÉ VISUELLE" to "Organisez le titre, le message principal, les visuels et les coordonnées selon leur importance. Choisissez des couleurs cohérentes, des caractères lisibles et un contraste suffisant. Utilisez uniquement des images autorisées et adaptées au sujet.",
+                "FORMATS, EXPORTATION ET CONTRÔLE" to "Préparez une version adaptée au téléphone et aux réseaux sociaux, puis une version d'impression avec dimensions et qualité appropriées. Relisez les textes, vérifiez les numéros et dates, contrôlez les marges et faites valider l'épreuve avant diffusion."
+            )
             2 -> listOf(
                 "STRUCTURE D'UN SITE WEB" to "Définissez l'objectif du site, son public et les services présentés. Organisez les pages Accueil, Présentation, Services, Galerie et Contact. Préparez une navigation simple, adaptée aux téléphones et ordinateurs.",
                 "CRÉATION DES PAGES" to "Rédigez des textes clairs, choisissez des images pertinentes et placez les coordonnées de façon visible. Vérifiez les liens, les formulaires, l'affichage mobile et la lisibilité.",
@@ -3747,7 +3767,7 @@ private fun TrouvezIciToutAccueil(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        "Sélectionnez une catégorie publiée. La catégorie nº 1 n'est pas affichée dans ce parcours."
+                        "Sélectionnez l'une des 19 catégories publiées, puis choisissez sa sous-catégorie et le type de prestation ou de formation."
                     )
 
                     if (visibleCategories.isEmpty()) {
@@ -3771,7 +3791,7 @@ private fun TrouvezIciToutAccueil(
                                         authorizationId = ""
                                         paymentMessage = ""
                                         confirmationNotificationShown = false
-                                        wizardPage = 4
+                                        wizardPage = 2
                                     },
                                 colors = CardDefaults.cardColors(
                                     containerColor = Color.White
