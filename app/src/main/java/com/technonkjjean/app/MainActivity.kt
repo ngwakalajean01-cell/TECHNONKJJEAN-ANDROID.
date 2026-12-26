@@ -25257,7 +25257,7 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         groupCallMessage = "Appel audio de groupe entrant."
         groupCallLastSignalId = 0L
         activePage = "Appel audio groupe"
-        activity.pendingGroupCallNotification = null
+        activity?.pendingGroupCallNotification = null
     }
 
 
