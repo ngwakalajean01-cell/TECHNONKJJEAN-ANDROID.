@@ -4111,6 +4111,11 @@ private fun VoirPublicationsAccueil(
         }
         currentContext as? android.app.Activity
     }
+    LaunchedEffect((activity as? MainActivity)?.pendingGroupCallNotification) {
+        if ((activity as? MainActivity)?.pendingGroupCallNotification != null) {
+            privateOpen = true
+        }
+    }
     val scope = rememberCoroutineScope()
     val sessionToken = prefs.getString("SESSION_TOKEN", "") ?: ""
 
@@ -24213,6 +24218,7 @@ private fun NavigationPriveeAccueil(
     }
 
     fun acceptIncomingPrivateCall() {
+        IncomingCallRingtoneService.stop(privateContext)
         val incomingDiscussion = discussions.firstOrNull {
             it.optString("other_user_id") == privateIncomingCallerId
         }
@@ -24316,6 +24322,7 @@ private fun NavigationPriveeAccueil(
         }
     }
     fun requestIncomingPrivateCall() {
+        IncomingCallRingtoneService.stop(privateContext)
         privateCallPermissionType = privateIncomingCallType
         val missingPermissions = mutableListOf<String>()
 
@@ -26126,6 +26133,7 @@ privateCallStatus = "ringing"
             dismissButton = {
                 androidx.compose.material3.TextButton(
                     onClick = {
+                        IncomingCallRingtoneService.stop(privateContext)
                         privateScope.launch {
                             val callId = privateIncomingCallId
                             try {
