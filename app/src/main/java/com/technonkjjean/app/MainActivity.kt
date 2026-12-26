@@ -30434,7 +30434,7 @@ Jean Ngwakala — Administrateur""",
             Text("Aperçu immédiat")
             Text(
                 "TECHNONKJJEAN — Exemple de texte",
-                fontSize = displayTextScale.sp,
+                fontSize = 16.sp,
                 modifier = Modifier.fillMaxWidth()
             )
             Text("La taille choisie est appliquée à l’interface et reste enregistrée après redémarrage.")
