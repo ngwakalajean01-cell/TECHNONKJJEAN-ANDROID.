@@ -6,6 +6,7 @@ on:
       - main
       - optimisation/performance-cache-io
       - release/v9.0.0-complete-menus-updater
+      - fix/global-android-back-navigation-2026-12-26
   pull_request:
     branches: [main]
   workflow_dispatch:
