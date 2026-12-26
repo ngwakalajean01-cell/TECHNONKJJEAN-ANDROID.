@@ -23455,6 +23455,42 @@ private fun NavigationPriveeAccueil(
     val activePageState = remember { mutableStateOf("Discussions") }
     var activePage by activePageState
     var activeTab by remember { mutableStateOf("Discussions") }
+
+    val statusSearchVisibleState = privateNavigationState.state("statusSearchVisible", false)
+    var statusSearchVisible by statusSearchVisibleState
+    val statusSearchQueryState = privateNavigationState.state("statusSearchQuery", "")
+    var statusSearchQuery by statusSearchQueryState
+    val statusComposerVisibleState = privateNavigationState.state("statusComposerVisible", false)
+    var statusComposerVisible by statusComposerVisibleState
+    val statusDraftState = privateNavigationState.state("statusDraft", "")
+    var statusDraft by statusDraftState
+    val statusBackgroundState = privateNavigationState.state("statusBackground", Color(0xFF075E54))
+    var statusBackground by statusBackgroundState
+    val ownStatusTextState = privateNavigationState.state("ownStatusText", prefs.getString("private_status_text", "") ?: "")
+    var ownStatusText by ownStatusTextState
+    val ownStatusExpiresAtState = privateNavigationState.state("ownStatusExpiresAt", prefs.getLong("private_status_expires_at", 0L))
+    var ownStatusExpiresAt by ownStatusExpiresAtState
+    val statusPhotoUriState = privateNavigationState.state("statusPhotoUri", prefs.getString("private_status_photo_uri", "") ?: "")
+    var statusPhotoUri by statusPhotoUriState
+
+    var statusMenuExpanded by privateNavigationState.state("statusMenuExpanded", false)
+    val statusItemsState = remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var statusItems by statusItemsState
+    val statusCurrentUserIdState = privateNavigationState.state("statusCurrentUserId", "")
+    var statusCurrentUserId by statusCurrentUserIdState
+    val statusLoadingState = privateNavigationState.state("statusLoading", false)
+    var statusLoading by statusLoadingState
+    val statusRefreshState = remember { mutableIntStateOf(0) }
+    var statusRefresh by statusRefreshState
+    val statusComposerFontState = privateNavigationState.state("statusComposerFont", "classic")
+    var statusComposerFont by statusComposerFontState
+    val statusViewerState = remember { mutableStateOf<JSONObject?>(null) }
+    var statusViewer by statusViewerState
+    val statusViewerBitmapState = remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var statusViewerBitmap by statusViewerBitmapState
+    var statusPhotoUploading by privateNavigationState.state("statusPhotoUploading", false)
+    val statusAvatarBitmapsState = remember { mutableStateOf<Map<String, android.graphics.Bitmap>>(emptyMap()) }
+    var statusAvatarBitmaps by statusAvatarBitmapsState
     var searchQuery by remember { mutableStateOf("") }
     var menuExpanded by remember { mutableStateOf(false) }
     val contactsOpenState = remember { mutableStateOf(false) }
@@ -23677,6 +23713,61 @@ private fun NavigationPriveeAccueil(
     val clientName = prefs.getString(FULL_NAME, "")?.ifBlank { "Mon profil" } ?: "Mon profil"
 
     val privateContext = LocalContext.current
+    suspend fun callPrivateStatusService(payload: JSONObject): JSONObject {
+        val response = httpClient.post("${BuildConfig.SUPABASE_URL.trimEnd('/')}/functions/v1/private-statuses") {
+            headers { append("apikey", BuildConfig.SUPABASE_KEY) }
+            contentType(ContentType.Application.Json)
+            setBody(payload.put("session_token", sessionToken).toString())
+        }
+        val body = response.body<String>()
+        val result = JSONObject(body)
+        if (response.status.value !in 200..299 || !result.optBoolean("success", false)) {
+            throw IllegalStateException(result.optString("message", "Service de statuts indisponible."))
+        }
+        return result
+    }
+
+    fun publishPrivateStatusPhoto(bitmap: android.graphics.Bitmap) {
+        if (statusPhotoUploading) return
+        statusPhotoUploading = true
+        privateScope.launch {
+            try {
+                val maxSide = maxOf(bitmap.width, bitmap.height)
+                val scaled = if (maxSide > 1600) {
+                    val ratio = 1600f / maxSide
+                    android.graphics.Bitmap.createScaledBitmap(bitmap, (bitmap.width * ratio).toInt(), (bitmap.height * ratio).toInt(), true)
+                } else bitmap
+                val output = java.io.ByteArrayOutputStream()
+                scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, output)
+                val encoded = android.util.Base64.encodeToString(output.toByteArray(), android.util.Base64.NO_WRAP)
+                callPrivateStatusService(JSONObject().put("action", "publish_photo").put("media_type", "image/jpeg").put("image_base64", encoded))
+                statusRefresh++
+                Toast.makeText(privateContext, "Photo publiée pour 24 heures.", Toast.LENGTH_LONG).show()
+            } catch (error: Exception) {
+                Toast.makeText(privateContext, error.message ?: "Publication de la photo impossible.", Toast.LENGTH_LONG).show()
+            } finally {
+                statusPhotoUploading = false
+            }
+        }
+    }
+
+    val statusGalleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            privateScope.launch {
+                try {
+                    val bitmap = privateContext.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it) }
+                        ?: throw IllegalStateException("Impossible de lire cette photo.")
+                    publishPrivateStatusPhoto(bitmap)
+                } catch (error: Exception) {
+                    Toast.makeText(privateContext, error.message ?: "Lecture de la photo impossible.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+    val statusCameraPicker = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+        if (bitmap != null) publishPrivateStatusPhoto(bitmap)
+    }
+
     val privateProfilePhotos = remember {
         androidx.compose.runtime.mutableStateMapOf<String, android.graphics.Bitmap>()
     }
@@ -27835,6 +27926,39 @@ activeTab == "Groupe" -> {
                         }
                     }
 
+                    activeTab == "Statut" -> {
+                        PrivateStatusesTabPage(
+                            bindings = PrivateStatusTabBindings(
+                                searchVisible = statusSearchVisibleState,
+                                searchQuery = statusSearchQueryState,
+                                composerVisible = statusComposerVisibleState,
+                                draft = statusDraftState,
+                                background = statusBackgroundState,
+                                ownText = ownStatusTextState,
+                                ownExpiresAt = ownStatusExpiresAtState,
+                                photoUri = statusPhotoUriState,
+                                items = statusItemsState,
+                                currentUserId = statusCurrentUserIdState,
+                                loading = statusLoadingState,
+                                refresh = statusRefreshState,
+                                composerFont = statusComposerFontState,
+                                viewer = statusViewerState,
+                                viewerBitmap = statusViewerBitmapState,
+                                avatarBitmaps = statusAvatarBitmapsState
+                            ),
+                            sessionToken = sessionToken,
+                            privateGreen = privateGreen,
+                            privateContext = privateContext,
+                            privatePhotoBitmap = privatePhotoBitmap,
+                            ajContacts = ajContacts,
+                            privateScope = privateScope,
+                            privateStatusService = { payload -> callPrivateStatusService(payload) },
+                            onBack = { activeTab = "Discussions" },
+                            onCameraClick = { statusCameraPicker.launch(null) },
+                            onGalleryClick = { statusGalleryPicker.launch("image/*") }
+                        )
+                    }
+
                     else -> {
                         Column(
                             modifier = Modifier
@@ -27952,6 +28076,302 @@ activeTab == "Groupe" -> {
         )
 }
 }
+}
+
+private data class PrivateStatusTabBindings(
+    val searchVisible: androidx.compose.runtime.MutableState<Boolean>,
+    val searchQuery: androidx.compose.runtime.MutableState<String>,
+    val composerVisible: androidx.compose.runtime.MutableState<Boolean>,
+    val draft: androidx.compose.runtime.MutableState<String>,
+    val background: androidx.compose.runtime.MutableState<Color>,
+    val ownText: androidx.compose.runtime.MutableState<String>,
+    val ownExpiresAt: androidx.compose.runtime.MutableState<Long>,
+    val photoUri: androidx.compose.runtime.MutableState<String>,
+    val items: androidx.compose.runtime.MutableState<List<JSONObject>>,
+    val currentUserId: androidx.compose.runtime.MutableState<String>,
+    val loading: androidx.compose.runtime.MutableState<Boolean>,
+    val refresh: androidx.compose.runtime.MutableIntState,
+    val composerFont: androidx.compose.runtime.MutableState<String>,
+    val viewer: androidx.compose.runtime.MutableState<JSONObject?>,
+    val viewerBitmap: androidx.compose.runtime.MutableState<android.graphics.Bitmap?>,
+    val avatarBitmaps: androidx.compose.runtime.MutableState<Map<String, android.graphics.Bitmap>>
+)
+
+@Composable
+private fun PrivateStatusesTabPage(
+    bindings: PrivateStatusTabBindings,
+    sessionToken: String,
+    privateGreen: Color,
+    privateContext: Context,
+    privatePhotoBitmap: android.graphics.Bitmap?,
+    ajContacts: List<JSONObject>,
+    privateScope: kotlinx.coroutines.CoroutineScope,
+    privateStatusService: suspend (JSONObject) -> JSONObject,
+    onBack: () -> Unit,
+    onCameraClick: () -> Unit,
+    onGalleryClick: () -> Unit
+) {
+    var statusSearchVisible by bindings.searchVisible
+    var statusSearchQuery by bindings.searchQuery
+    var statusComposerVisible by bindings.composerVisible
+    var statusDraft by bindings.draft
+    var statusBackground by bindings.background
+    var ownStatusText by bindings.ownText
+    var ownStatusExpiresAt by bindings.ownExpiresAt
+    var statusPhotoUri by bindings.photoUri
+    var statusItems by bindings.items
+    var statusCurrentUserId by bindings.currentUserId
+    var statusLoading by bindings.loading
+    var statusRefresh by bindings.refresh
+    var statusComposerFont by bindings.composerFont
+    var statusViewer by bindings.viewer
+    var statusViewerBitmap by bindings.viewerBitmap
+    var statusAvatarBitmaps by bindings.avatarBitmaps
+
+                        val now = System.currentTimeMillis()
+                        val ownStatuses = statusItems.filter { it.optString("user_id") == statusCurrentUserId }
+                        val recentByContact = statusItems.filter { it.optString("user_id") != statusCurrentUserId }
+                            .groupBy { it.optString("user_id") }
+                            .values.mapNotNull { it.maxByOrNull { item -> item.optString("created_at") } }
+                            .filter {
+                                val name = it.optString("author_name", "Contact")
+                                statusSearchQuery.isBlank() || name.contains(statusSearchQuery, true)
+                            }
+                            .sortedByDescending { it.optString("created_at") }
+
+                        LaunchedEffect(sessionToken, statusRefresh) {
+                            if (sessionToken.isNotBlank()) {
+                                statusLoading = true
+                                try {
+                                    val loaded = privateStatusService(JSONObject().put("action", "list"))
+                                    val array = loaded.optJSONArray("statuses") ?: JSONArray()
+                                    statusItems = (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+                                    statusCurrentUserId = loaded.optString("current_user_id")
+                                    val avatars = mutableMapOf<String, android.graphics.Bitmap>()
+                                    statusItems.filter { it.optString("user_id") != statusCurrentUserId }
+                                        .distinctBy { it.optString("user_id") }.take(30).forEach { contactStatus ->
+                                            val avatarUrl = contactStatus.optString("author_photo_url")
+                                            if (avatarUrl.isNotBlank()) runCatching {
+                                                val avatarResponse = httpClient.get(avatarUrl)
+                                                val avatarBytes = avatarResponse.body<ByteArray>()
+                                                android.graphics.BitmapFactory.decodeByteArray(avatarBytes, 0, avatarBytes.size)
+                                            }.getOrNull()?.let { avatars[contactStatus.optString("user_id")] = it }
+                                        }
+                                    statusAvatarBitmaps = avatars
+                                    val mine = statusItems.filter { it.optString("user_id") == statusCurrentUserId }
+                                        .maxByOrNull { it.optString("created_at") }
+                                    if (mine != null) {
+                                        ownStatusText = mine.optString("text_content")
+                                        ownStatusExpiresAt = runCatching { java.time.Instant.parse(mine.optString("expires_at")).toEpochMilli() }.getOrDefault(0L)
+                                        if (mine.optString("status_kind") == "photo") statusPhotoUri = mine.optString("media_url")
+                                    } else {
+                                        ownStatusText = ""
+                                        ownStatusExpiresAt = 0L
+                                        statusPhotoUri = ""
+                                    }
+                                } catch (error: Exception) {
+                                    Toast.makeText(privateContext, error.message ?: "Chargement des statuts impossible.", Toast.LENGTH_LONG).show()
+                                } finally {
+                                    statusLoading = false
+                                }
+                            }
+                        }
+
+                        Box(Modifier.fillMaxSize().background(Color.White)) {
+                            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp)) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(onClick = { onBack(); statusSearchVisible = false; statusSearchQuery = "" }) {
+                                        Text("‹", color = privateGreen, fontSize = 30.sp)
+                                    }
+                                    if (statusSearchVisible) {
+                                        OutlinedTextField(
+                                            value = statusSearchQuery,
+                                            onValueChange = { statusSearchQuery = it },
+                                            modifier = Modifier.weight(1f),
+                                            singleLine = true,
+                                            placeholder = { Text("Rechercher un contact") }
+                                        )
+                                    } else {
+                                        Text("STATUTS", modifier = Modifier.weight(1f), color = privateGreen, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                                    }
+                                    TextButton(onClick = {
+                                        statusSearchVisible = !statusSearchVisible
+                                        if (!statusSearchVisible) statusSearchQuery = ""
+                                    }) { Text(if (statusSearchVisible) "✕" else "⌕", fontSize = 27.sp, color = privateGreen) }
+                                }
+                                Spacer(Modifier.height(14.dp))
+                                Row(
+                                    Modifier.fillMaxWidth().clickable { statusComposerVisible = true }.padding(vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(Modifier.size(66.dp), contentAlignment = Alignment.Center) {
+                                        Box(Modifier.size(62.dp).border(if (ownStatuses.isNotEmpty()) 3.dp else 1.dp, if (ownStatuses.isNotEmpty()) privateGreen else Color.LightGray, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                                            if (privatePhotoBitmap != null) {
+                                                Image(bitmap = privatePhotoBitmap!!.asImageBitmap(), contentDescription = "Photo de profil", modifier = Modifier.size(54.dp).clip(RoundedCornerShape(50)), contentScale = ContentScale.Crop)
+                                            } else Text("👤", fontSize = 29.sp)
+                                        }
+                                        Box(Modifier.align(Alignment.BottomEnd).size(24.dp).background(privateGreen, RoundedCornerShape(50)).border(2.dp, Color.White, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                                            Text("+", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                        }
+                                    }
+                                    Spacer(Modifier.width(13.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Mon statut", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                        Text(
+                                            when {
+                                                ownStatuses.any { it.optString("status_kind") == "photo" } -> "Photo publiée · Ajouter un statut"
+                                                ownStatuses.isNotEmpty() -> ownStatuses.first().optString("text_content", "Statut publié")
+                                                else -> "Ajouter un statut"
+                                            },
+                                            color = Color.Gray, fontSize = 13.sp, maxLines = 1
+                                        )
+                                    }
+                                    if (ownStatuses.isNotEmpty()) Text("24 h", color = privateGreen, fontSize = 11.sp)
+                                }
+                                Spacer(Modifier.height(16.dp))
+                                Text("MISES À JOUR RÉCENTES", color = Color.Gray, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Spacer(Modifier.height(10.dp))
+                                when {
+                                    statusLoading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = privateGreen) }
+                                    recentByContact.isEmpty() -> Text(
+                                        if (ajContacts.isEmpty()) "Ajoutez des contacts pour voir leurs statuts ici." else "Aucun statut récent de vos contacts pour le moment.",
+                                        color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)
+                                    )
+                                    else -> recentByContact.forEach { item ->
+                                        val unseen = !item.optBoolean("viewed", false)
+                                        Row(
+                                            Modifier.fillMaxWidth().clickable {
+                                                statusViewer = item
+                                                statusViewerBitmap = null
+                                                privateScope.launch {
+                                                    runCatching {
+                                                        privateStatusService(JSONObject().put("action", "view").put("status_id", item.optString("id")))
+                                                        if (item.optString("status_kind") == "photo" && item.optString("media_url").isNotBlank()) {
+                                                            val response = httpClient.get(item.optString("media_url"))
+                                                            val bytes = response.body<ByteArray>()
+                                                            statusViewerBitmap = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                                                        }
+                                                        statusRefresh++
+                                                    }.onFailure { Toast.makeText(privateContext, it.message ?: "Ouverture du statut impossible.", Toast.LENGTH_SHORT).show() }
+                                                }
+                                            }.padding(vertical = 9.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Box(Modifier.size(58.dp).border(3.dp, if (unseen) Color(0xFF20A45A) else Color.LightGray, RoundedCornerShape(50)).padding(4.dp), contentAlignment = Alignment.Center) {
+                                                val avatar = statusAvatarBitmaps[item.optString("user_id")]
+                                                if (avatar != null) {
+                                                    Image(bitmap = avatar.asImageBitmap(), contentDescription = "Photo de profil de ${item.optString("author_name")}", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(50)), contentScale = ContentScale.Crop)
+                                                } else {
+                                                    Text(item.optString("author_name", "C").take(1).uppercase(), color = privateGreen, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                                }
+                                                if (item.optString("status_kind") == "photo") {
+                                                    Box(Modifier.align(Alignment.Center).size(22.dp).background(Color.Black.copy(alpha = 0.48f), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                                                        Text("▶", color = Color.White, fontSize = 11.sp)
+                                                    }
+                                                }
+                                            }
+                                            Spacer(Modifier.width(12.dp))
+                                            Column(Modifier.weight(1f)) {
+                                                Text(item.optString("author_name", "Contact"), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                                                val created = runCatching {
+                                                    val localTime = java.time.Instant.parse(item.optString("created_at")).atZone(java.time.ZoneId.systemDefault())
+                                                    val today = java.time.ZonedDateTime.now().toLocalDate()
+                                                    localTime.format(java.time.format.DateTimeFormatter.ofPattern(if (localTime.toLocalDate() == today) "HH:mm" else "dd/MM"))
+                                                }.getOrDefault("Récent")
+                                                Text(created, color = Color.Gray, fontSize = 12.sp)
+                                            }
+                                        }
+                                        HorizontalDivider(color = Color(0xFFF0F0F0))
+                                    }
+                                }
+                                Spacer(Modifier.height(16.dp))
+                                Text("Les statuts disparaissent automatiquement après 24 heures.", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(bottom = 8.dp))
+                            }
+                            Column(Modifier.align(Alignment.BottomEnd).padding(16.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                FloatingActionButton(onClick = { statusComposerVisible = true }, containerColor = Color(0xFF424242), contentColor = Color.White) {
+                                    Text("✎", fontSize = 25.sp)
+                                }
+                                FloatingActionButton(onClick = { onCameraClick() }, containerColor = privateGreen, contentColor = Color.White) {
+                                    Text("📷+", fontSize = 19.sp)
+                                }
+                                TextButton(onClick = { onGalleryClick() }) { Text("Choisir dans la galerie", color = privateGreen, fontSize = 11.sp) }
+                            }
+                        }
+
+                        if (statusComposerVisible) {
+                            AlertDialog(
+                                onDismissRequest = { statusComposerVisible = false },
+                                title = { Text("Publier un statut texte") },
+                                text = {
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Box(Modifier.fillMaxWidth().height(110.dp).background(statusBackground, RoundedCornerShape(12.dp)).padding(12.dp), contentAlignment = Alignment.Center) {
+                                            Text(statusDraft.ifBlank { "Votre statut" }, color = Color.White, textAlign = TextAlign.Center, fontSize = 19.sp,
+                                                fontWeight = if (statusComposerFont == "bold") FontWeight.Bold else FontWeight.Normal,
+                                                fontStyle = if (statusComposerFont == "italic") androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal)
+                                        }
+                                        OutlinedTextField(value = statusDraft, onValueChange = { statusDraft = it.take(700) }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Écrire un statut…") }, minLines = 2, maxLines = 4)
+                                        Text("Couleur de fond", fontWeight = FontWeight.SemiBold)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                            listOf(Color(0xFF075E54), Color(0xFF1565C0), Color(0xFF6A1B9A), Color(0xFFC62828), Color(0xFFEF6C00), Color(0xFF283593), Color(0xFF00838F), Color(0xFF424242), Color(0xFFAD1457), Color(0xFF00897B)).forEach { color ->
+                                                Box(Modifier.size(25.dp).background(color, RoundedCornerShape(50)).border(if (statusBackground == color) 3.dp else 1.dp, Color.White, RoundedCornerShape(50)).clickable { statusBackground = color })
+                                            }
+                                        }
+                                        Text("Style de police", fontWeight = FontWeight.SemiBold)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            listOf("classic" to "Classique", "bold" to "Gras", "italic" to "Italique").forEach { (value, label) ->
+                                                FilterChip(selected = statusComposerFont == value, onClick = { statusComposerFont = value }, label = { Text(label) })
+                                            }
+                                        }
+                                    }
+                                },
+                                confirmButton = {
+                                    TextButton(enabled = statusDraft.isNotBlank(), onClick = {
+                                        privateScope.launch {
+                                            try {
+                                                privateStatusService(JSONObject().put("action", "publish_text").put("text_content", statusDraft.trim())
+                                                    .put("background_color", String.format("#%06X", 0xFFFFFF and statusBackground.toArgb()))
+                                                    .put("font_style", statusComposerFont))
+                                                statusDraft = ""
+                                                statusComposerVisible = false
+                                                statusRefresh++
+                                                Toast.makeText(privateContext, "Statut publié pour 24 heures.", Toast.LENGTH_LONG).show()
+                                            } catch (error: Exception) {
+                                                Toast.makeText(privateContext, error.message ?: "Publication impossible.", Toast.LENGTH_LONG).show()
+                                            }
+                                        }
+                                    }) { Text("Publier", color = privateGreen) }
+                                },
+                                dismissButton = { TextButton(onClick = { statusComposerVisible = false }) { Text("Annuler") } }
+                            )
+                        }
+
+                        statusViewer?.let { item ->
+                            AlertDialog(
+                                onDismissRequest = { statusViewer = null; statusViewerBitmap = null },
+                                title = { Text(item.optString("author_name", "Statut")) },
+                                text = {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        if (item.optString("status_kind") == "text") {
+                                            Box(Modifier.fillMaxWidth().height(190.dp).background(runCatching { Color(android.graphics.Color.parseColor(item.optString("background_color", "#128C4A"))) }.getOrDefault(privateGreen), RoundedCornerShape(12.dp)).padding(16.dp), contentAlignment = Alignment.Center) {
+                                                Text(
+                                                    item.optString("text_content"),
+                                                    color = Color.White,
+                                                    textAlign = TextAlign.Center,
+                                                    fontSize = 20.sp,
+                                                    fontWeight = if (item.optString("font_style") == "bold") FontWeight.Bold else FontWeight.Normal,
+                                                    fontStyle = if (item.optString("font_style") == "italic") androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal
+                                                )
+                                            }
+                                        } else if (statusViewerBitmap != null) {
+                                            Image(bitmap = statusViewerBitmap!!.asImageBitmap(), contentDescription = "Photo du statut", modifier = Modifier.fillMaxWidth().height(260.dp), contentScale = ContentScale.Fit)
+                                        } else {
+                                            CircularProgressIndicator(color = privateGreen)
+                                        }
+                                    }
+                                },
+                                confirmButton = { TextButton(onClick = { statusViewer = null; statusViewerBitmap = null }) { Text("Fermer") } }
+                            )
+                    }
 }
 
 @Composable
