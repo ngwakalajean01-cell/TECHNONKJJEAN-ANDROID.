@@ -28877,7 +28877,7 @@ private fun androidx.compose.foundation.layout.BoxScope.PrivateCallHistoryPage(
 }
 
 
-private @Composable
+@Composable
 private fun PrivateCallScreen(
     privateCallType: String,
     privateGreen: Color,
