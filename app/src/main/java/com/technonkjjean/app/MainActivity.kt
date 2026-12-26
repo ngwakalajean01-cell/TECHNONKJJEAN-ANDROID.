@@ -27462,19 +27462,32 @@ if (pendingAccessLoading) {
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 listOf("Discussions", "Statut", "Groupe", "Appels").forEach { tab ->
-                    TextButton(onClick = {
-                        activeTab = tab
-                        contactsOpen = false
-                    }) {
-                        Text(
-                            tab,
-                            color = if (activeTab == tab) privateGreen else Color.Gray,
-                            fontWeight = if (activeTab == tab) {
-                                FontWeight.Bold
-                            } else {
-                                FontWeight.Normal
-                            }
-                        )
+                    val tabIcon = when (tab) {
+                        "Discussions" -> "💌"
+                        "Statut" -> "🪆"
+                        "Groupe" -> "👥"
+                        else -> "📞"
+                    }
+                    TextButton(
+                        onClick = {
+                            activeTab = tab
+                            contactsOpen = false
+                        },
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 3.dp)
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(tabIcon, fontSize = 20.sp)
+                            Text(
+                                tab,
+                                color = if (activeTab == tab) privateGreen else Color.Gray,
+                                fontWeight = if (activeTab == tab) {
+                                    FontWeight.Bold
+                                } else {
+                                    FontWeight.Normal
+                                },
+                                fontSize = 11.sp
+                            )
+                        }
                     }
                 }
             }
