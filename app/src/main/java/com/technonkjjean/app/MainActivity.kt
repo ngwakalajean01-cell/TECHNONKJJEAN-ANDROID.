@@ -167,8 +167,9 @@ private suspend fun privateRpc(
         "${BuildConfig.SUPABASE_URL.trimEnd('/')}/rest/v1/rpc/$functionName"
     ) {
         headers {
+            // Les clés publishable Supabase ne sont pas des JWT utilisateur.
+            // Envoyer seulement apikey évite le 401 causé par un Bearer publishable invalide.
             append("apikey", BuildConfig.SUPABASE_KEY)
-            append("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
         }
         contentType(ContentType.Application.Json)
         setBody(payload.toString())
@@ -27380,19 +27381,32 @@ if (pendingAccessLoading) {
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 listOf("Discussions", "Statut", "Groupe", "Appels").forEach { tab ->
-                    TextButton(onClick = {
-                        activeTab = tab
-                        contactsOpen = false
-                    }) {
-                        Text(
-                            tab,
-                            color = if (activeTab == tab) privateGreen else Color.Gray,
-                            fontWeight = if (activeTab == tab) {
-                                FontWeight.Bold
-                            } else {
-                                FontWeight.Normal
-                            }
-                        )
+                    val tabIcon = when (tab) {
+                        "Discussions" -> "💌"
+                        "Statut" -> "🪆"
+                        "Groupe" -> "👥"
+                        else -> "📞"
+                    }
+                    TextButton(
+                        onClick = {
+                            activeTab = tab
+                            contactsOpen = false
+                        },
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 3.dp)
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(tabIcon, fontSize = 20.sp)
+                            Text(
+                                tab,
+                                color = if (activeTab == tab) privateGreen else Color.Gray,
+                                fontWeight = if (activeTab == tab) {
+                                    FontWeight.Bold
+                                } else {
+                                    FontWeight.Normal
+                                },
+                                fontSize = 11.sp
+                            )
+                        }
                     }
                 }
             }
