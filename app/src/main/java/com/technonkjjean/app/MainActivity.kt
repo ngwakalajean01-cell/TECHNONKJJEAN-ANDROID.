@@ -23458,6 +23458,19 @@ private fun PrivateGroupFinalizeScreen(
                                 }
 }
 
+private class PrivateNavigationStateBag {
+    private val values = mutableMapOf<String, androidx.compose.runtime.MutableState<Any?>>()
+
+    @Suppress("UNCHECKED_CAST")
+    fun <T> state(key: String, initial: T): androidx.compose.runtime.MutableState<T> {
+        val existing = values[key]
+        if (existing != null) return existing as androidx.compose.runtime.MutableState<T>
+        val created = androidx.compose.runtime.mutableStateOf<Any?>(initial)
+        values[key] = created
+        return created as androidx.compose.runtime.MutableState<T>
+    }
+}
+
 @Composable
 private fun NavigationPriveeAccueil(
     activity: MainActivity?,
@@ -23469,9 +23482,10 @@ private fun NavigationPriveeAccueil(
     pendingPrivateAccessRequestNotification: PrivateAccessRequestNotification? = null,
     onPrivateAccessRequestNotificationHandled: () -> Unit = {}
 ) {
-    val activePageState = remember { mutableStateOf("Discussions") }
+    val privateNavigationState = remember { PrivateNavigationStateBag() }
+    val activePageState = privateNavigationState.state("activePage", "Discussions")
     var activePage by activePageState
-    var activeTab by remember { mutableStateOf("Discussions") }
+    var activeTab by privateNavigationState.state("activeTab", "Discussions")
 
     val statusSearchVisibleState = privateNavigationState.state("statusSearchVisible", false)
     var statusSearchVisible by statusSearchVisibleState
