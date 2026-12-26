@@ -92,6 +92,7 @@ internal fun TousLesServicesPage(
     var requests by remember { mutableStateOf<List<ServiceRequestSummary>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf("") }
+    var requestsWarning by remember { mutableStateOf("") }
     var selectedService by remember { mutableStateOf<ServiceCatalogItem?>(null) }
     var selectedTool by remember { mutableStateOf<ServiceCatalogItem?>(null) }
     var requestDescription by remember { mutableStateOf("") }
@@ -102,17 +103,27 @@ internal fun TousLesServicesPage(
     suspend fun reload(): Pair<List<ServiceCatalogItem>, List<ServiceRequestSummary>> {
         loading = true
         errorMessage = ""
+        requestsWarning = ""
         return try {
+            // Le catalogue est prioritaire : une erreur de l'historique ne doit jamais
+            // empêcher l'affichage des 12 services déjà reçus depuis Supabase.
             val freshServices = fetchPublishedServiceCatalog()
                 .filter { it.number in serviceDisplayOrder }
                 .sortedBy { serviceDisplayOrder.indexOf(it.number) }
-            val freshRequests = fetchClientServiceRequests(prefs.getString("SESSION_TOKEN", "").orEmpty())
-                .filter { it.serviceNumber in serviceDisplayOrder }
             services = freshServices
+
+            val freshRequests = try {
+                fetchClientServiceRequests(prefs.getString("SESSION_TOKEN", "").orEmpty())
+                    .filter { it.serviceNumber in serviceDisplayOrder }
+            } catch (requestError: Exception) {
+                requestsWarning = requestError.message
+                    ?: "Historique temporairement indisponible. Les services restent accessibles."
+                requests
+            }
             requests = freshRequests
             freshServices to freshRequests
         } catch (error: Exception) {
-            errorMessage = error.message ?: "Impossible de charger les services pour le moment."
+            errorMessage = error.message ?: "Impossible de charger les 12 services pour le moment."
             services to requests
         } finally {
             loading = false
@@ -245,6 +256,9 @@ internal fun TousLesServicesPage(
                     item {
                         Spacer(Modifier.height(8.dp))
                         Text("MES DEMANDES", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                        if (requestsWarning.isNotBlank()) {
+                            Text(requestsWarning, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        }
                         if (requests.isEmpty()) {
                             Text("Aucune demande enregistrée pour ces 12 services.", style = MaterialTheme.typography.bodySmall)
                         } else {
@@ -517,7 +531,6 @@ private suspend fun callClientServiceRpc(
             doOutput = true
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("apikey", BuildConfig.SUPABASE_KEY)
-            setRequestProperty("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
         }
         try {
             connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
