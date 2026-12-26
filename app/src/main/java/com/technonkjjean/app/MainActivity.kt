@@ -6094,25 +6094,71 @@ private fun VoirPublicationsAccueil(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = Color.White)
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Choisissez votre espace de navigation.")
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Button(
-                        onClick = { publicOpen = true },
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text(
+                        "Choisissez votre espace de navigation",
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = blue)
+                        color = blue,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text("🎟️ ESPACE PUBLIC")
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    OutlinedButton(
-                        onClick = { privateOpen = true },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("📺 NAVIGATION PRIVÉE/SÉCURISÉ")
+                        Card(
+                            modifier = Modifier.weight(1f).clickable { publicOpen = true },
+                            colors = CardDefaults.cardColors(containerColor = blue),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(9.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.accueil_photo1),
+                                    contentDescription = "Photo de navigation publique",
+                                    modifier = Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(10.dp)),
+                                    contentScale = ContentScale.Crop
+                                )
+                                Spacer(modifier = Modifier.height(7.dp))
+                                Text("🌐", fontSize = 25.sp)
+                                Text(
+                                    "NAVIGATION PUBLIQUE",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
+                        Card(
+                            modifier = Modifier.weight(1f).clickable { privateOpen = true },
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFF176B45)),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(9.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.accueil_photo2),
+                                    contentDescription = "Photo de navigation privée sécurisée",
+                                    modifier = Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(10.dp)),
+                                    contentScale = ContentScale.Crop
+                                )
+                                Spacer(modifier = Modifier.height(7.dp))
+                                Text("🔒", fontSize = 25.sp)
+                                Text(
+                                    "NAVIGATION PRIVÉE SÉCURISÉE",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -27455,19 +27501,32 @@ if (pendingAccessLoading) {
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 listOf("Discussions", "Statut", "Groupe", "Appels").forEach { tab ->
-                    TextButton(onClick = {
-                        activeTab = tab
-                        contactsOpen = false
-                    }) {
-                        Text(
-                            tab,
-                            color = if (activeTab == tab) privateGreen else Color.Gray,
-                            fontWeight = if (activeTab == tab) {
-                                FontWeight.Bold
-                            } else {
-                                FontWeight.Normal
-                            }
-                        )
+                    val tabIcon = when (tab) {
+                        "Discussions" -> "💬"
+                        "Statut" -> "🟢"
+                        "Groupe" -> "👥"
+                        else -> "📞"
+                    }
+                    TextButton(
+                        onClick = {
+                            activeTab = tab
+                            contactsOpen = false
+                        },
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 3.dp)
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(tabIcon, fontSize = 20.sp)
+                            Text(
+                                tab,
+                                color = if (activeTab == tab) privateGreen else Color.Gray,
+                                fontWeight = if (activeTab == tab) {
+                                    FontWeight.Bold
+                                } else {
+                                    FontWeight.Normal
+                                },
+                                fontSize = 11.sp
+                            )
+                        }
                     }
                 }
             }
