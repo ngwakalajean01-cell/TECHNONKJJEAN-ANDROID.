@@ -28877,26 +28877,7 @@ private fun androidx.compose.foundation.layout.BoxScope.PrivateCallHistoryPage(
 }
 
 
-private data class PrivateStatusTabBindings(
-    val searchVisible: androidx.compose.runtime.MutableState<Boolean>,
-    val searchQuery: androidx.compose.runtime.MutableState<String>,
-    val composerVisible: androidx.compose.runtime.MutableState<Boolean>,
-    val draft: androidx.compose.runtime.MutableState<String>,
-    val background: androidx.compose.runtime.MutableState<Color>,
-    val ownText: androidx.compose.runtime.MutableState<String>,
-    val ownExpiresAt: androidx.compose.runtime.MutableState<Long>,
-    val photoUri: androidx.compose.runtime.MutableState<String>,
-    val items: androidx.compose.runtime.MutableState<List<JSONObject>>,
-    val currentUserId: androidx.compose.runtime.MutableState<String>,
-    val loading: androidx.compose.runtime.MutableState<Boolean>,
-    val refresh: androidx.compose.runtime.MutableIntState,
-    val composerFont: androidx.compose.runtime.MutableState<String>,
-    val viewer: androidx.compose.runtime.MutableState<JSONObject?>,
-    val viewerBitmap: androidx.compose.runtime.MutableState<android.graphics.Bitmap?>,
-    val avatarBitmaps: androidx.compose.runtime.MutableState<Map<String, android.graphics.Bitmap>>
-)
-
-@Composable
+private @Composable
 private fun PrivateCallScreen(
     privateCallType: String,
     privateGreen: Color,
