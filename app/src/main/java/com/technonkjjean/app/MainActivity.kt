@@ -739,6 +739,7 @@ private fun TECHNONKJJEANFlowContent(
     var assistantOpen by remember { mutableStateOf(false) }
     var lettersOpen by remember { mutableStateOf(false) }
     var trouvezIciToutOpen by remember { mutableStateOf(false) }
+    var tousLesServicesOpen by remember { mutableStateOf(false) }
     var voirPublicationsOpen by remember { mutableStateOf(false) }
     val pendingPrivateMessageNotification =
         activity.pendingPrivateMessageNotification
@@ -1063,6 +1064,11 @@ var selectedGuideFolder by remember { mutableStateOf("") }
                     onProfilePhotoChanged = { settingsProfilePhotoBitmap = it },
                     onBack = { settingsOpen = false }
                 )
+            } else if (tousLesServicesOpen) {
+                TousLesServicesPage(
+                    prefs = prefs,
+                    onBack = { tousLesServicesOpen = false }
+                )
             } else if (digitalToolsOpen) {
                 DigitalToolsPage(
                     selectedGuideFolder = selectedGuideFolder,
@@ -1129,6 +1135,7 @@ var selectedGuideFolder by remember { mutableStateOf("") }
                     onTrouvezIciTout = { trouvezIciToutOpen = true },
                     onVoirPublications = { voirPublicationsOpen = true },
                     onSettings = { settingsOpen = true },
+                    onTousLesServices = { tousLesServicesOpen = true },
                     onBack = { page = 3 },
                     onNext = { page = 5 }
                 )
@@ -2640,6 +2647,7 @@ private fun CategoryPage(
     onTrouvezIciTout: () -> Unit,
     onVoirPublications: () -> Unit,
     onSettings: () -> Unit,
+    onTousLesServices: () -> Unit,
     onBack: () -> Unit,
     onNext: () -> Unit
 ) {
@@ -2659,6 +2667,14 @@ private fun CategoryPage(
             )
 
             Spacer(modifier = Modifier.height(20.dp))
+
+            CategoryButton(
+                title = "🛍️ TOUS LES SERVICES",
+                selected = false,
+                onClick = onTousLesServices
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             CategoryButton(
                 title = "📚 Cours",
