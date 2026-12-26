@@ -69,32 +69,15 @@ private data class ServiceRequestSummary(
     val submittedAt: String
 )
 
-private data class ServiceMenuGroup(
-    val icon: String,
-    val title: String,
-    val description: String,
-    val features: List<String>,
-    val serviceNumbers: Set<Int>
-)
+private val serviceDisplayOrder = listOf(20, 25, 26, 27, 28, 29, 30, 31, 21, 22, 23, 24)
 
-// Les services TECHNONKJJEAN publiés portent les numéros 20 à 31 et sont rattachés ci-dessous à leurs catégories.
-private val serviceMenuGroups = listOf(
-    ServiceMenuGroup("🎓", "Apprentissage et accompagnement des élèves", "Soutien scolaire et accompagnement pédagogique.", listOf("Soutien scolaire", "Accompagnement pédagogique", "Exercices et révisions", "Préparation aux examens", "Orientation scolaire"), setOf(16, 21, 22, 25, 26)),
-    ServiceMenuGroup("🏫", "Écoles, universités et vie étudiante", "Informations sur les établissements et la vie étudiante.", listOf("Informations sur les établissements", "Orientation universitaire", "Inscriptions et démarches", "Informations sur les formations", "Vie étudiante"), setOf(14)),
-    ServiceMenuGroup("💼", "Emploi, carrière et opportunités", "Emploi, stages et développement de carrière.", listOf("Offres d'emploi", "Recherche de stage", "Formation professionnelle", "Conseils pour les CV", "Opportunités de carrière"), setOf(8)),
-    ServiceMenuGroup("📅", "Gestion personnelle et organisation", "Organisation des activités et gestion du temps.", listOf("Organisation des activités", "Gestion des tâches", "Planification", "Gestion du temps", "Suivi des objectifs"), emptySet()),
-    ServiceMenuGroup("💻", "Informatique, numérique et technologies", "Assistance, maintenance et solutions numériques.", listOf("Assistance informatique", "Formation numérique", "Maintenance et dépannage", "Conseils technologiques", "Services informatiques"), setOf(2, 10, 13, 15, 19, 27, 30, 31)),
-    ServiceMenuGroup("🌱", "Agriculture et environnement", "Informations agricoles et protection de l'environnement.", listOf("Informations agricoles", "Accompagnement des activités agricoles", "Techniques de production", "Protection de l'environnement", "Sensibilisation écologique"), emptySet()),
-    ServiceMenuGroup("🏥", "Santé et éducation sanitaire", "Prévention et éducation à la santé.", listOf("Sensibilisation sanitaire", "Informations de prévention", "Éducation à la santé", "Conseils d'hygiène", "Orientation vers les ressources sanitaires"), emptySet()),
-    ServiceMenuGroup("🎭", "Culture et patrimoine", "Culture, patrimoine et création de contenus.", listOf("Culture générale", "Découverte du patrimoine", "Activités culturelles", "Informations historiques", "Promotion des talents"), setOf(17, 23)),
-    ServiceMenuGroup("🚗", "Transport et automobile", "Informations sur les transports et les véhicules.", listOf("Informations sur les transports", "Services automobiles", "Conseils d'entretien", "Informations sur les véhicules", "Orientation vers les services concernés"), emptySet()),
-    ServiceMenuGroup("🏢", "Entrepreneuriat, commerce et gestion", "Accompagnement des activités commerciales et entrepreneuriales.", listOf("Création d'entreprise", "Gestion commerciale", "Conseils aux entrepreneurs", "Gestion des activités", "Développement des affaires"), setOf(4, 6, 11, 29)),
-    ServiceMenuGroup("🤝", "Communauté, collaboration et événements", "Services pour les communautés et les organisations.", listOf("Activités communautaires", "Collaboration", "Organisation d'événements", "Informations sur les rencontres", "Opportunités de participation"), setOf(5, 12)),
-    ServiceMenuGroup("📄", "Documents et outils numériques avancés", "Création et gestion de documents numériques.", listOf("Création de documents", "Traitement de documents", "Gestion de fichiers", "Outils numériques", "Assistance documentaire"), setOf(1, 3, 9, 20, 24, 28)),
-    ServiceMenuGroup("🏛️", "Établissements, événements et administration", "Informations et accompagnement administratif.", listOf("Informations administratives", "Établissements et organismes", "Événements", "Formalités et démarches", "Informations institutionnelles"), setOf(18)),
-    ServiceMenuGroup("🛡️", "Confiance, sécurité et protection", "Bonnes pratiques et protection numérique.", listOf("Conseils de sécurité numérique", "Protection des données", "Protection des comptes", "Bonnes pratiques numériques", "Prévention des risques"), emptySet()),
-    ServiceMenuGroup("🌟", "Services professionnels et opportunités commerciales", "Prestations professionnelles et opportunités commerciales.", listOf("Prestations professionnelles", "Services spécialisés", "Opportunités commerciales", "Collaboration professionnelle", "Mise en relation"), setOf(7))
-)
+private fun isServiceAccessAllowed(request: ServiceRequestSummary): Boolean =
+    if (request.serviceNumber == 25) {
+        request.paymentStatus == "confirmed"
+    } else {
+        request.paymentStatus in setOf("confirmed", "not_required") &&
+            request.status in setOf("approved", "published")
+    }
 
 @Composable
 internal fun TousLesServicesPage(
@@ -109,7 +92,6 @@ internal fun TousLesServicesPage(
     var requests by remember { mutableStateOf<List<ServiceRequestSummary>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf("") }
-    var selectedGroup by remember { mutableStateOf<ServiceMenuGroup?>(null) }
     var selectedService by remember { mutableStateOf<ServiceCatalogItem?>(null) }
     var selectedTool by remember { mutableStateOf<ServiceCatalogItem?>(null) }
     var requestDescription by remember { mutableStateOf("") }
@@ -122,7 +104,10 @@ internal fun TousLesServicesPage(
         errorMessage = ""
         return try {
             val freshServices = fetchPublishedServiceCatalog()
+                .filter { it.number in serviceDisplayOrder }
+                .sortedBy { serviceDisplayOrder.indexOf(it.number) }
             val freshRequests = fetchClientServiceRequests(prefs.getString("SESSION_TOKEN", "").orEmpty())
+                .filter { it.serviceNumber in serviceDisplayOrder }
             services = freshServices
             requests = freshRequests
             freshServices to freshRequests
@@ -138,9 +123,7 @@ internal fun TousLesServicesPage(
         val (freshServices, freshRequests) = reload()
         if (notificationRequestId.isNotBlank()) {
             val request = freshRequests.firstOrNull { it.id == notificationRequestId }
-            val allowed = request != null &&
-                request.paymentStatus in setOf("confirmed", "not_required") &&
-                request.status in setOf("approved", "published")
+            val allowed = request != null && isServiceAccessAllowed(request)
             if (allowed) {
                 freshServices.firstOrNull { it.number == request!!.serviceNumber }?.let { selectedTool = it }
             } else if (request != null) {
@@ -202,97 +185,32 @@ internal fun TousLesServicesPage(
         if (loading) {
             CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
             Text("Chargement des services…", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-        } else if (selectedGroup == null) {
+        } else {
             if (errorMessage.isNotBlank()) {
                 Text(errorMessage, color = MaterialTheme.colorScheme.error)
                 OutlinedButton(onClick = { scope.launch { reload() } }) { Text("Réessayer") }
             }
 
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                items(serviceMenuGroups.filter { group ->
-                    services.any { service -> service.number in group.serviceNumbers }
-                }) { group ->
-                    val count = services.count { it.number in group.serviceNumbers }
-                    Card(
-                        modifier = Modifier.fillMaxWidth().clickable { selectedGroup = group },
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(group.icon, fontSize = 30.sp)
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(group.title, fontWeight = FontWeight.Bold)
-                                Text(group.description, style = MaterialTheme.typography.bodySmall)
-                                Text(
-                                    if (count == 1) "1 service publié" else "$count service(s) publié(s)",
-                                    color = Color(0xFF1565C0),
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            }
-                            Text("›", fontSize = 26.sp, color = Color(0xFF1565C0))
-                        }
-                    }
+            if (services.isEmpty()) {
+                Text(
+                    "Aucun des 12 services n'est actuellement publié. Réessayez après la mise à jour du catalogue.",
+                    color = MaterialTheme.colorScheme.error
+                )
+                OutlinedButton(onClick = { scope.launch { reload() } }) {
+                    Text("Actualiser les 12 services")
                 }
-                item {
-                    Spacer(Modifier.height(8.dp))
-                    Text("MES DEMANDES", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
-                    if (requests.isEmpty()) {
-                        Text("Aucune demande enregistrée pour le moment.", style = MaterialTheme.typography.bodySmall)
-                    } else {
-                        requests.forEach { request ->
-                            Card(modifier = Modifier.fillMaxWidth().padding(top = 7.dp)) {
-                                Column(Modifier.padding(12.dp)) {
-                                    Text(request.serviceTitle, fontWeight = FontWeight.Bold)
-                                    Text(request.requestTitle)
-                                    Text("Demande : ${serviceStatusLabel(request.status)}")
-                                    Text("Paiement : ${paymentStatusLabel(request.paymentStatus)}")
-                                    if (request.submittedAt.isNotBlank()) {
-                                        Text(request.submittedAt, style = MaterialTheme.typography.labelSmall)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
-            val group = selectedGroup!!
-            val groupServices = services.filter { it.number in group.serviceNumbers }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { selectedGroup = null }) { Text("← Catégories") }
-                Spacer(Modifier.weight(1f))
-                Text(group.icon, fontSize = 28.sp)
-            }
-            Text(group.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(group.description, style = MaterialTheme.typography.bodySmall)
-            Spacer(Modifier.height(8.dp))
-            Text("DOMAINES ET ÉLÉMENTS", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
-            group.features.forEach { feature ->
-                Text("• " + feature, style = MaterialTheme.typography.bodySmall)
-            }
-            Spacer(Modifier.height(8.dp))
-            if (groupServices.isEmpty()) {
-                Text("Aucun service n'est actuellement publié dans cette catégorie.")
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
-                    items(groupServices) { service ->
+                    items(services, key = { it.number }) { service ->
                         Card(
                             modifier = Modifier.fillMaxWidth().clickable {
                                 scope.launch {
                                     val (_, freshRequests) = reload()
                                     val access = freshRequests.firstOrNull {
-                                        it.serviceNumber == service.number &&
-                                            it.paymentStatus in setOf("confirmed", "not_required") &&
-                                            it.status in setOf("approved", "published")
+                                        it.serviceNumber == service.number && isServiceAccessAllowed(it)
                                     }
                                     if (access != null) {
                                         selectedTool = service
@@ -307,7 +225,9 @@ internal fun TousLesServicesPage(
                             Column(Modifier.padding(14.dp)) {
                                 Text(service.title, fontWeight = FontWeight.Bold)
                                 Text(
-                                    service.description.ifBlank { "Description détaillée à compléter par l'administration." },
+                                    service.description.ifBlank {
+                                        "Description détaillée à compléter par l'administration."
+                                    },
                                     style = MaterialTheme.typography.bodySmall
                                 )
                                 Text(
@@ -315,7 +235,37 @@ internal fun TousLesServicesPage(
                                     color = Color(0xFF1565C0),
                                     fontWeight = FontWeight.SemiBold
                                 )
-                                Text("Voir les détails et demander ce service  ›", style = MaterialTheme.typography.labelMedium)
+                                Text(
+                                    "Voir les détails et demander ce service  ›",
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                        }
+                    }
+                    item {
+                        Spacer(Modifier.height(8.dp))
+                        Text("MES DEMANDES", fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                        if (requests.isEmpty()) {
+                            Text("Aucune demande enregistrée pour ces 12 services.", style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            requests.forEach { request ->
+                                Card(modifier = Modifier.fillMaxWidth().padding(top = 7.dp)) {
+                                    Column(Modifier.padding(12.dp)) {
+                                        Text(request.serviceTitle, fontWeight = FontWeight.Bold)
+                                        Text(request.requestTitle)
+                                        Text(
+                                            if (request.serviceNumber == 25) {
+                                                "Questionnaire : accès après confirmation du paiement uniquement"
+                                            } else {
+                                                "Demande : ${serviceStatusLabel(request.status)}"
+                                            }
+                                        )
+                                        Text("Paiement : ${paymentStatusLabel(request.paymentStatus)}")
+                                        if (request.submittedAt.isNotBlank()) {
+                                            Text(request.submittedAt, style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -357,7 +307,13 @@ internal fun TousLesServicesPage(
                     Spacer(Modifier.height(8.dp))
                     Text("Avantages : suivi de la demande, historique et notification de son évolution.")
                     Spacer(Modifier.height(8.dp))
-                    Text("Conditions : fournir les précisions nécessaires. Pour un service payant, ADM doit confirmer le paiement avant la suite du traitement.")
+                    Text(
+                        if (service.number == 25) {
+                            "Les questionnaires sont accessibles dès la confirmation du paiement par ADM."
+                        } else {
+                            "Conditions : fournir les précisions nécessaires. Pour un service payant, ADM doit confirmer le paiement avant la suite du traitement."
+                        }
+                    )
                     Spacer(Modifier.height(8.dp))
                     Text("Le numéro de téléphone enregistré dans votre profil sera utilisé pour votre demande.")
                     Spacer(Modifier.height(12.dp))
@@ -403,6 +359,7 @@ internal fun TousLesServicesPage(
                                     val rpc = if (service.price > BigDecimal.ZERO) {
                                         callClientServiceRpc(
                                             "create_paid_service_request",
+                                            session,
                                             JSONObject()
                                                 .put("p_session_token", session)
                                                 .put("p_service_number", service.number)
@@ -412,6 +369,7 @@ internal fun TousLesServicesPage(
                                     } else {
                                         callClientServiceRpc(
                                             "submit_service_request",
+                                            session,
                                             JSONObject()
                                                 .put("p_session_token", session)
                                                 .put("p_service_number", service.number)
@@ -517,7 +475,6 @@ private suspend fun fetchPublishedServiceCatalog(): List<ServiceCatalogItem> =
             connectTimeout = 15000
             readTimeout = 20000
             setRequestProperty("apikey", BuildConfig.SUPABASE_KEY)
-            setRequestProperty("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
             setRequestProperty("Accept", "application/json")
         }
         try {
@@ -546,7 +503,11 @@ private suspend fun fetchPublishedServiceCatalog(): List<ServiceCatalogItem> =
         }
     }
 
-private suspend fun callClientServiceRpc(name: String, payload: JSONObject): JSONObject =
+private suspend fun callClientServiceRpc(
+    name: String,
+    sessionToken: String,
+    payload: JSONObject
+): JSONObject =
     withContext(Dispatchers.IO) {
         val url = BuildConfig.SUPABASE_URL.trimEnd('/') + "/rest/v1/rpc/" + name
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -556,7 +517,7 @@ private suspend fun callClientServiceRpc(name: String, payload: JSONObject): JSO
             doOutput = true
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("apikey", BuildConfig.SUPABASE_KEY)
-            setRequestProperty("Authorization", "Bearer ${BuildConfig.SUPABASE_KEY}")
+            setRequestProperty("Authorization", "Bearer $sessionToken")
         }
         try {
             connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
@@ -574,6 +535,7 @@ private suspend fun fetchClientServiceRequests(sessionToken: String): List<Servi
     if (sessionToken.isBlank()) return emptyList()
     val result = callClientServiceRpc(
         "get_client_service_requests",
+        sessionToken,
         JSONObject().put("p_session_token", sessionToken)
     )
     if (!result.optBoolean("success", false)) return emptyList()
