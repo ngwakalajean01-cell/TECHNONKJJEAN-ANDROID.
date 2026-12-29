@@ -5,7 +5,7 @@ on:
     branches:
       - main
       - optimisation/performance-cache-io
-      - fix/palm-store-v9.0.0-3
+      - fix/palm-store-v9.0.0-3 # build validation branch only
   pull_request:
     branches: [main]
   workflow_dispatch:
