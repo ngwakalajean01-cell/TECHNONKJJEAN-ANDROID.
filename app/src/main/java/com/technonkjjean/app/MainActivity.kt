@@ -28204,7 +28204,7 @@ private fun PrivateConversationComposer(
     var privateChatAudioClientId by privateChatAudioClientIdState
     var privateChatAudioMessage by privateChatAudioMessageState
 
-            if (privateAttachmentUri != null) {
+    if (privateAttachmentUri != null) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
