@@ -18266,11 +18266,11 @@ private fun ContentPage(
 
                             try {
                                 val previousContents = loadContentCache(prefs)
-                            val freshContents = loadPublishedContent()
-                            val changed = selectedCategory == "Annonces" &&
-                                hasPublishedContentChanges(previousContents, freshContents)
-                            contents = freshContents
-                            if (changed) updateAvailable = true
+                                val freshContents = loadPublishedContent()
+                                val changed = selectedCategory == "Annonces" &&
+                                    hasPublishedContentChanges(previousContents, freshContents)
+                                contents = freshContents
+                                if (changed) updateAvailable = true
 
                                 // Vérifier les nouveaux contenus ou modifications avant de remplacer le cache.
                                 notifyContentChanges(context, prefs, contents)
@@ -28205,7 +28205,7 @@ private fun PrivateConversationComposer(
     var privateChatAudioMessage by privateChatAudioMessageState
 
     if (privateAttachmentUri != null) {
-                Row(
+        Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 4.dp),
