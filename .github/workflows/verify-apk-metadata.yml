@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fix/palm-store-v9.0.0-3
+  workflow_dispatch:
 
 permissions:
   actions: read
@@ -27,8 +28,8 @@ jobs:
       - name: Installer Android Build Tools
         run: |
           set -euo pipefail
-          sdkmanager "build-tools;36.0.0"
-          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          sdkmanager --channel=3 "build-tools;37.0.0"
+          test -x "$ANDROID_HOME/build-tools/37.0.0/apksigner"
           APKANALYZER="$(find "$ANDROID_HOME" -type f -name apkanalyzer -print -quit)"
           test -n "$APKANALYZER"
           echo "APK_ANALYZER=$APKANALYZER" >> "$GITHUB_ENV"
@@ -68,9 +69,9 @@ jobs:
           "$APK_ANALYZER" manifest version-code "$OFFICIAL_APK"
           "$APK_ANALYZER" manifest version-name "$OFFICIAL_APK"
           echo '=== CERTIFICAT DEBUG ==='
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$DEBUG_APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$DEBUG_APK"
           echo '=== CERTIFICAT OFFICIEL ==='
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$OFFICIAL_APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$OFFICIAL_APK"
           echo '=== STRUCTURE ZIP ==='
           unzip -t "$DEBUG_APK"
           unzip -t "$OFFICIAL_APK"
