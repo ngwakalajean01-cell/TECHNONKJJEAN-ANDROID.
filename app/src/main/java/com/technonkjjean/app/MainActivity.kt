@@ -17899,11 +17899,11 @@ private fun ContentPage(
                             // Les ajouts, modifications, dépublications
                             // et suppressions sont ainsi pris en compte.
                             val previousContents = loadContentCache(prefs)
-                            val freshContents = loadPublishedContent()
-                            val changed = selectedCategory == "Annonces" &&
-                                hasPublishedContentChanges(previousContents, freshContents)
-                            contents = freshContents
-                            if (changed) updateAvailable = true
+                                val freshContents = loadPublishedContent()
+                                val changed = selectedCategory == "Annonces" &&
+                                    hasPublishedContentChanges(previousContents, freshContents)
+                                contents = freshContents
+                                if (changed) updateAvailable = true
 
                             // Vérifier les nouveaux contenus ou modifications avant de remplacer le cache.
                             notifyContentChanges(context, prefs, contents)
@@ -24285,7 +24285,8 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                     privateContext.cacheDir,
                     "private-adm-${System.currentTimeMillis()}.m4a"
                 )
-                val recorder = android.media.MediaRecorder(privateContext)
+                @Suppress("DEPRECATION")
+                val recorder = android.media.MediaRecorder()
                 recorder.setAudioSource(android.media.MediaRecorder.AudioSource.MIC)
                 recorder.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4)
                 recorder.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC)
@@ -25292,7 +25293,7 @@ privateCallStatus = "ringing"
             var remoteDescriptionReady = false
             var answerCreated = false
             val pendingIce = mutableListOf<JSONObject>()
-        var engineRef: PrivateCallWebRtcEngine? = null
+            var engineRef: PrivateCallWebRtcEngine? = null
 
             try {
                 if (userId.isBlank()) {
@@ -28494,7 +28495,7 @@ private fun PrivateConversationComposer(
                                     .put("sender_name", clientName)
                                     .put("message_type", "text")
                                     .put("body", textToSend)
-                                    .put("created_at", java.time.Instant.now().toString())
+                                    .put("created_at", java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date()))
                                     .put("pending", true)
 
                                 try {
