@@ -24204,12 +24204,8 @@ fun startPrivateChatAudioRecording() {
             "private-chat-${System.currentTimeMillis()}.m4a"
         )
 
-        val recorder = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-            android.media.MediaRecorder(privateContext)
-        } else {
-            @Suppress("DEPRECATION")
-            android.media.MediaRecorder()
-        }
+        @Suppress("DEPRECATION")
+        val recorder = android.media.MediaRecorder()
         recorder.setAudioSource(android.media.MediaRecorder.AudioSource.MIC)
         recorder.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4)
         recorder.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC)
