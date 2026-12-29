@@ -18,12 +18,13 @@ android {
     compileSdk 37
     defaultConfig {
         applicationId "com.technonkjjean.app"
-        buildConfigField "String", "SUPABASE_URL", "\"${localProperties.getProperty("SUPABASE_URL", "")}\""
-        buildConfigField "String", "SUPABASE_KEY", "\"${localProperties.getProperty("SUPABASE_KEY", "")}\""
+        buildConfigField "String", "SUPABASE_URL", "\"\u0024{localProperties.getProperty("SUPABASE_URL", "")}\""
+        buildConfigField "String", "SUPABASE_KEY", "\"\u0024{localProperties.getProperty("SUPABASE_KEY", "")}\""
         minSdk 24
         targetSdk 37
-        versionCode 1
-        versionName "1.0"
+        // Official V9.0.0-3 is versionCode 5; the next candidate must be higher.
+        versionCode 6
+        versionName "9.0.0-4"
     }
     buildTypes {
         release {
