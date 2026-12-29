@@ -27496,8 +27496,7 @@ if (pendingAccessLoading) {
             },
             onPrivateRpc = { fn, payload -> privateRpc(fn, payload) }
         )
-}
-
+    }
 }
 
 @Composable
