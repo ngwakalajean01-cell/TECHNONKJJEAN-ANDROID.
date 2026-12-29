@@ -1,0 +1,69 @@
+name: Vérifier les APK TECHNONKJJEAN
+
+on:
+  push:
+    branches:
+      - fix/palm-store-v9.0.0-3
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  inspect-apks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Installer Java 17 et Android SDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Installer les outils Android
+        uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            build-tools;37.0.0
+
+      - name: Récupérer l'APK Debug du run 430
+        uses: actions/download-artifact@v4
+        with:
+          name: TECHNONKJJEAN-debug-apk
+          run-id: 52566931477
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ./debug-artifact
+
+      - name: Télécharger l'APK officielle V9.0.0-3
+        run: |
+          set -euo pipefail
+          mkdir -p ./official
+          curl -fL --retry 3 \
+            'https://github.com/ngwakalajean01-cell/TECHNONKJJEAN-ANDROID./releases/download/v9.0.0-3/TECHNONKJJEAN-V9.0.0-3.apk' \
+            -o ./official/TECHNONKJJEAN-V9.0.0-3.apk
+          test -s ./official/TECHNONKJJEAN-V9.0.0-3.apk
+
+      - name: Vérifier intégrité, package, version et signatures
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEBUG_APK="$(find ./debug-artifact -type f -name '*.apk' -print -quit)"
+          OFFICIAL_APK="./official/TECHNONKJJEAN-V9.0.0-3.apk"
+          test -n "$DEBUG_APK"
+          echo '=== SHA-256 ==='
+          sha256sum "$DEBUG_APK" "$OFFICIAL_APK"
+          echo '=== APK DEBUG : métadonnées ==='
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$DEBUG_APK"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest version-code "$DEBUG_APK"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest version-name "$DEBUG_APK"
+          echo '=== APK OFFICIELLE : métadonnées ==='
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$OFFICIAL_APK"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest version-code "$OFFICIAL_APK"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest version-name "$OFFICIAL_APK"
+          echo '=== CERTIFICAT DEBUG ==='
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$DEBUG_APK"
+          echo '=== CERTIFICAT OFFICIEL ==='
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$OFFICIAL_APK"
+          echo '=== STRUCTURE ZIP ==='
+          unzip -t "$DEBUG_APK"
+          unzip -t "$OFFICIAL_APK"
