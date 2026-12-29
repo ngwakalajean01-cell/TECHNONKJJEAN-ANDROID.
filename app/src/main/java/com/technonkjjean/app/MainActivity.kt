@@ -109,6 +109,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import io.ktor.client.*
 import io.ktor.client.call.*
 import io.ktor.client.engine.android.*
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.*
 import io.ktor.http.*
 import kotlinx.coroutines.launch
@@ -133,6 +134,11 @@ private const val LOCATION_LONGITUDE = "location_longitude"
 private const val LAST_SYNC_CONTENT_ID = "last_sync_content_id"
 
 private val httpClient = HttpClient(Android) {
+    install(HttpTimeout) {
+        requestTimeoutMillis = 30_000
+        connectTimeoutMillis = 15_000
+        socketTimeoutMillis = 60_000
+    }
     engine {
         connectTimeout = 15_000
         socketTimeout = 60_000
