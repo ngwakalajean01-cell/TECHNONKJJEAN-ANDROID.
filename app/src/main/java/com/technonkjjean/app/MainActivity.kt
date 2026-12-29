@@ -11010,6 +11010,61 @@ private fun buildProfessionalLetter(
     }
 }
 
+private inline fun writeTechnoDownload(
+    context: android.content.Context,
+    fileName: String,
+    mimeType: String,
+    writeContent: (java.io.OutputStream) -> Unit
+): Boolean {
+    var insertedUri: android.net.Uri? = null
+    var legacyFile: java.io.File? = null
+    return try {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName)
+                put(android.provider.MediaStore.Downloads.MIME_TYPE, mimeType)
+                put(
+                    android.provider.MediaStore.Downloads.RELATIVE_PATH,
+                    android.os.Environment.DIRECTORY_DOWNLOADS
+                )
+                put(android.provider.MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val resolver = context.contentResolver
+            insertedUri = resolver.insert(
+                android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                values
+            ) ?: throw java.io.IOException("Impossible de créer le fichier téléchargé.")
+            resolver.openOutputStream(insertedUri!!)?.use(writeContent)
+                ?: throw java.io.IOException("Impossible d'ouvrir le fichier téléchargé.")
+            val completed = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Downloads.IS_PENDING, 0)
+            }
+            resolver.update(insertedUri!!, completed, null, null)
+        } else {
+            // Android 7 à 9 : stockage privé externe de l'application, sans permission
+            // générale de stockage ni accès à une API MediaStore réservée à Android 10+.
+            val directory = context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)
+                ?: java.io.File(context.filesDir, "Downloads")
+            if (!directory.exists() && !directory.mkdirs()) {
+                throw java.io.IOException("Impossible de créer le dossier de téléchargement.")
+            }
+            legacyFile = java.io.File(directory, fileName)
+            java.io.FileOutputStream(legacyFile!!).use(writeContent)
+        }
+        true
+    } catch (_: Exception) {
+        try {
+            insertedUri?.let { context.contentResolver.delete(it, null, null) }
+        } catch (_: Exception) {
+        }
+        try {
+            legacyFile?.delete()
+        } catch (_: Exception) {
+        }
+        false
+    }
+}
+
 private fun saveLetterPdf(
     context: android.content.Context,
     title: String,
@@ -11023,25 +11078,9 @@ private fun saveLetterPdf(
         .ifBlank { "Lettre" }
 
     val fileName = "Lettre_${safeTitle}_${System.currentTimeMillis()}.pdf"
-    val resolver = context.contentResolver
-    var uri: android.net.Uri? = null
     val pdf = android.graphics.pdf.PdfDocument()
 
     try {
-        val values = android.content.ContentValues().apply {
-            put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName)
-            put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/pdf")
-            put(
-                android.provider.MediaStore.Downloads.RELATIVE_PATH,
-                android.os.Environment.DIRECTORY_DOWNLOADS
-            )
-        }
-
-        uri = resolver.insert(
-            android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-            values
-        ) ?: throw IllegalStateException("Impossible de créer le PDF.")
-
         val pageWidth = 595
         val pageHeight = 842
         val left = 85f
@@ -11619,19 +11658,12 @@ private fun saveLetterPdf(
 
         finishPage()
 
-        resolver.openOutputStream(uri!!)?.use { output ->
+        val saved = writeTechnoDownload(context, fileName, "application/pdf") { output ->
             pdf.writeTo(output)
-        } ?: throw IllegalStateException("Impossible d'écrire le PDF.")
-
-        return fileName
-
-    } catch (e: Exception) {
-        if (uri != null) {
-            try {
-                resolver.delete(uri!!, null, null)
-            } catch (_: Exception) {
-            }
         }
+        return if (saved) fileName else null
+
+    } catch (_: Exception) {
         return null
     } finally {
         try {
@@ -15490,7 +15522,6 @@ private fun savePosterPng(
     title: String,
     image: android.graphics.Bitmap
 ): Boolean {
-    var uri: android.net.Uri? = null
     return try {
         val safeTitle = title
             .replace(Regex("[^A-Za-z0-9À-ÿ _-]"), "_")
@@ -15498,41 +15529,13 @@ private fun savePosterPng(
             .take(50)
             .ifBlank { "Affiche_TECHNONKJJEAN" }
 
-        val values = android.content.ContentValues().apply {
-            put(
-                android.provider.MediaStore.Downloads.DISPLAY_NAME,
-                "${safeTitle}_${System.currentTimeMillis()}.png"
-            )
-            put(android.provider.MediaStore.Downloads.MIME_TYPE, "image/png")
-            put(
-                android.provider.MediaStore.Downloads.RELATIVE_PATH,
-                android.os.Environment.DIRECTORY_DOWNLOADS
-            )
-            put(android.provider.MediaStore.Downloads.IS_PENDING, 1)
-        }
-
-        val resolver = context.contentResolver
-        uri = resolver.insert(
-            android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-            values
-        ) ?: return false
-
-        resolver.openOutputStream(uri!!)?.use { output ->
+        val fileName = "${safeTitle}_${System.currentTimeMillis()}.png"
+        writeTechnoDownload(context, fileName, "image/png") { output ->
             if (!image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output)) {
                 throw java.io.IOException("Échec de la conversion PNG")
             }
-        } ?: throw java.io.IOException("Impossible d'ouvrir le fichier")
-
-        val completedValues = android.content.ContentValues().apply {
-            put(android.provider.MediaStore.Downloads.IS_PENDING, 0)
         }
-        resolver.update(uri!!, completedValues, null, null)
-        true
     } catch (_: Exception) {
-        try {
-            uri?.let { context.contentResolver.delete(it, null, null) }
-        } catch (_: Exception) {
-        }
         false
     }
 }
@@ -15561,31 +15564,7 @@ private fun savePracticalPdf(
         val fileName =
             "${safeTitle}_${System.currentTimeMillis()}.pdf"
 
-        val values =
-            android.content.ContentValues().apply {
-                put(
-                    android.provider.MediaStore.Downloads.DISPLAY_NAME,
-                    fileName
-                )
-                put(
-                    android.provider.MediaStore.Downloads.MIME_TYPE,
-                    "application/pdf"
-                )
-                put(
-                    android.provider.MediaStore.Downloads.RELATIVE_PATH,
-                    android.os.Environment.DIRECTORY_DOWNLOADS
-                )
-            }
-
-        val resolver = context.contentResolver
-
-        val uri =
-            resolver.insert(
-                android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                values
-            ) ?: return false
-
-        resolver.openOutputStream(uri)?.use { output ->
+        val saved = writeTechnoDownload(context, fileName, "application/pdf") { output ->
 
             val pdf = android.graphics.pdf.PdfDocument()
 
@@ -16318,9 +16297,9 @@ $explanation
 
             pdf.writeTo(output)
             pdf.close()
-        } ?: return false
+        }
 
-        true
+        saved
 
     } catch (_: Exception) {
 
