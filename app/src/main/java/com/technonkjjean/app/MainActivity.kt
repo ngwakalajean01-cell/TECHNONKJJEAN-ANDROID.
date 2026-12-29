@@ -586,19 +586,6 @@ private fun TECHNONKJJEANFlow(
     onLogout: () -> Unit
 ) {
     val context = LocalContext.current
-    var callPhoneGranted by remember {
-        mutableStateOf(
-            context.checkSelfPermission(android.Manifest.permission.CALL_PHONE) ==
-                android.content.pm.PackageManager.PERMISSION_GRANTED
-        )
-    }
-
-    val callPhoneLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        callPhoneGranted = granted
-    }
-
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { }
@@ -616,69 +603,26 @@ private fun TECHNONKJJEANFlow(
         }
     }
 
-    DisposableEffect(activity) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                callPhoneGranted =
-                    context.checkSelfPermission(android.Manifest.permission.CALL_PHONE) ==
+    // L'accès à l'application ne dépend pas d'une permission téléphonique.
+    // Les autorisations sensibles sont demandées au moment d'utiliser la fonction concernée.
+    TECHNONKJJEANFlowContent(
+        activity = activity,
+        prefs = prefs,
+        alreadyConnected = alreadyConnected,
+        onLoggedIn = { result ->
+            onLoggedIn(result)
+            if (
+                android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
                     android.content.pm.PackageManager.PERMISSION_GRANTED
-            }
-        }
-        activity.lifecycle.addObserver(observer)
-        onDispose {
-            activity.lifecycle.removeObserver(observer)
-        }
-    }
-
-    if (callPhoneGranted) {
-        TECHNONKJJEANFlowContent(
-            activity = activity,
-            prefs = prefs,
-            alreadyConnected = alreadyConnected,
-            onLoggedIn = { result ->
-                onLoggedIn(result)
-                if (
-                    android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
-                    context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
-                        android.content.pm.PackageManager.PERMISSION_GRANTED
-                ) {
-                    notificationPermissionLauncher.launch(
-                        android.Manifest.permission.POST_NOTIFICATIONS
-                    )
-                }
-            },
-            onLogout = onLogout
-        )
-    } else {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = Color.White
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
             ) {
-                Text(
-                    text = "Autoriser TECHNONKJJEAN à accéder aux appels USSD ?",
-                    style = MaterialTheme.typography.titleLarge,
-                    textAlign = TextAlign.Center
+                notificationPermissionLauncher.launch(
+                    android.Manifest.permission.POST_NOTIFICATIONS
                 )
-                Spacer(modifier = Modifier.height(24.dp))
-                Button(
-                    onClick = {
-                        callPhoneLauncher.launch(
-                            android.Manifest.permission.CALL_PHONE
-                        )
-                    }
-                ) {
-                    Text("Autoriser et continuer")
-                }
             }
-        }
-    }
+        },
+        onLogout = onLogout
+    )
 }
 
 @Composable
