@@ -65,6 +65,31 @@ jobs:
       - name: Contrôles statiques, tests et compilation Debug/Release
         run: gradle --no-daemon lintDebug testDebugUnitTest assembleDebug assembleRelease --stacktrace --console=plain
 
+      - name: Vérifier les APK générés avant archivage
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEBUG_APK="app/build/outputs/apk/debug/app-debug.apk"
+          RELEASE_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          APK_ANALYZER="$(find "$ANDROID_HOME" -type f -name apkanalyzer -print -quit)"
+          APKSIGNER="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          test -s "$DEBUG_APK"
+          test -s "$RELEASE_APK"
+          test -n "$APK_ANALYZER"
+          test -x "$APKSIGNER"
+          for APK in "$DEBUG_APK" "$RELEASE_APK"; do
+            PACKAGE="$("$APK_ANALYZER" manifest application-id "$APK")"
+            VERSION_CODE="$("$APK_ANALYZER" manifest version-code "$APK")"
+            VERSION_NAME="$("$APK_ANALYZER" manifest version-name "$APK")"
+            echo "$APK: package=$PACKAGE versionCode=$VERSION_CODE versionName=$VERSION_NAME"
+            test "$PACKAGE" = "com.technonkjjean.app"
+            test "$VERSION_NAME" = "9.0.0-4"
+            test "$VERSION_CODE" -gt 5
+            unzip -t "$APK" >/dev/null
+          done
+          "$APKSIGNER" verify --verbose --print-certs "$DEBUG_APK"
+          echo "APK Debug signé et vérifié. APK Release compilé et contrôlé mais volontairement non signé."
+
       - name: Archiver les rapports Lint même en cas d'échec
         if: always()
         uses: actions/upload-artifact@v4
