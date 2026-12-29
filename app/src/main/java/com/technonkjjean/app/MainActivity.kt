@@ -132,7 +132,12 @@ private const val LOCATION_LATITUDE = "location_latitude"
 private const val LOCATION_LONGITUDE = "location_longitude"
 private const val LAST_SYNC_CONTENT_ID = "last_sync_content_id"
 
-private val httpClient = HttpClient(Android)
+private val httpClient = HttpClient(Android) {
+    engine {
+        connectTimeout = 15_000
+        socketTimeout = 60_000
+    }
+}
 
 
 private fun readPending(
