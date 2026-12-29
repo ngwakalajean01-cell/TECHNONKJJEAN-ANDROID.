@@ -793,6 +793,7 @@ private fun TECHNONKJJEANFlowContent(
     var locationDialogOpen by remember {
         mutableStateOf(alreadyConnected && !prefs.getBoolean(LOCATION_CONFIRMED, false))
     }
+    var locationPromptDeferred by remember { mutableStateOf(false) }
     var backgroundDialogOpen by remember { mutableStateOf(false) }
     var locationPermissionMessage by remember { mutableStateOf("") }
     var locationSettingsInProgress by remember { mutableStateOf(false) }
@@ -963,18 +964,40 @@ private fun TECHNONKJJEANFlowContent(
 
     LaunchedEffect(page) {
         if (page == 4) {
-            if (!prefs.getBoolean(LOCATION_CONFIRMED, false)) {
+            if (!prefs.getBoolean(LOCATION_CONFIRMED, false) &&
+                !locationPromptDeferred
+            ) {
                 locationDialogOpen = true
             }
             while (true) {
                 locationServiceDisabled = !isAndroidLocationEnabled()
                 if (!prefs.getBoolean(LOCATION_CONFIRMED, false) &&
-                    !locationSettingsInProgress
+                    !locationSettingsInProgress &&
+                    !locationPromptDeferred
                 ) {
                     locationDialogOpen = true
                 }
                 delay(3000)
             }
+        }
+    }
+
+    BackHandler(
+        enabled = page in 2..6 && !locationDialogOpen && !backgroundDialogOpen
+    ) {
+        when {
+            page == 6 -> page = 5
+            page == 5 -> page = 4
+            page == 4 && settingsOpen -> settingsOpen = false
+            page == 4 && digitalToolsOpen -> digitalToolsOpen = false
+            page == 4 && practicalToolsOpen -> practicalToolsOpen = false
+            page == 4 && assistantOpen -> assistantOpen = false
+            page == 4 && lettersOpen -> lettersOpen = false
+            page == 4 && trouvezIciToutOpen -> trouvezIciToutOpen = false
+            page == 4 && voirPublicationsOpen -> voirPublicationsOpen = false
+            page == 4 -> page = 3
+            page == 3 -> page = 1
+            page == 2 -> page = 1
         }
     }
 
@@ -1018,6 +1041,11 @@ var selectedGuideFolder by remember { mutableStateOf("") }
             if (locationDialogOpen) {
                 LocationConfirmationDialog(
                     message = locationPermissionMessage,
+                    onDismiss = {
+                        locationPromptDeferred = true
+                        locationDialogOpen = false
+                        locationPermissionMessage = ""
+                    },
                     onConfirm = {
                         locationPermissionMessage = ""
                         if (!isAndroidLocationEnabled()) {
@@ -29311,10 +29339,11 @@ private fun EndPage(
 @Composable
 private fun LocationConfirmationDialog(
     message: String,
+    onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
     AlertDialog(
-        onDismissRequest = { },
+        onDismissRequest = onDismiss,
         title = {
             Text(
                 text = "📍 Bien arrivé dans l’interface TECHNONKJJEAN",
@@ -29360,6 +29389,11 @@ private fun LocationConfirmationDialog(
             ) {
                 Text("Confirmez votre localisation")
             }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text("Plus tard")
+            }
         }
     )
 }
@@ -29371,7 +29405,7 @@ private fun BackgroundLocationOptionalDialog(
     onIgnore: () -> Unit
 ) {
     AlertDialog(
-        onDismissRequest = { },
+        onDismissRequest = onIgnore,
         title = {
             Text(
                 text = "📍 Suivi GPS permanent (facultatif)",
