@@ -11926,7 +11926,8 @@ private fun PracticalCategoriesPage(
 
         PageNavigation(
             onBack = onBack,
-            onNext = {}
+            onNext = {},
+            nextVisible = false
         )
     }
 }
