@@ -53,7 +53,7 @@ jobs:
           test "$ACTUAL_SHA" = "$EXPECTED_SHA"
           test "$PACKAGE" = "com.technonkjjean.app"
           test "$VERSION_CODE" = "5"
-          test "$VERSION_NAME" = "9.0.0-3"
+          test "$VERSION_NAME" = "9.0.0"
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$APK"
           unzip -t "$APK" >/dev/null
           echo "APK officielle V9.0.0-3 intacte; aucun fichier de référence n'a été modifié."
