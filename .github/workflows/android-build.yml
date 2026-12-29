@@ -62,8 +62,16 @@ jobs:
           printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
           test -s app/google-services.json
 
-      - name: Compiler l'APK Debug
-        run: gradle --no-daemon assembleDebug --stacktrace --console=plain
+      - name: Contrôles statiques, tests et compilation Debug/Release
+        run: gradle --no-daemon lintDebug testDebugUnitTest assembleDebug assembleRelease --stacktrace --console=plain
+
+      - name: Publier l'APK Release non signé pour inspection uniquement
+        uses: actions/upload-artifact@v4
+        with:
+          name: TECHNONKJJEAN-release-unsigned-validation
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Publier l'APK compilé
         uses: actions/upload-artifact@v4
