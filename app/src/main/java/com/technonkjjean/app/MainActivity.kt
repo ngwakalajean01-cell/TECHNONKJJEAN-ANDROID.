@@ -25517,7 +25517,23 @@ privateCallStatus = "ringing"
 
     if (privateIncomingCallId.isNotBlank() && activePage != "Appel privé") {
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = {},
+            onDismissRequest = {
+                privateScope.launch {
+                    val callId = privateIncomingCallId
+                    try {
+                        privateRpc(
+                            "respond_private_call",
+                            JSONObject()
+                                .put("p_session_token", sessionToken)
+                                .put("p_call_id", callId)
+                                .put("p_action", "reject")
+                        )
+                    } catch (_: Exception) {
+                    }
+                    privateIncomingCallId = ""
+                    privateIncomingCallerId = ""
+                }
+            },
             title = {
                 androidx.compose.material3.Text(
                     if (privateIncomingCallType == "video") "APPEL VIDÉO ENTRANT"
