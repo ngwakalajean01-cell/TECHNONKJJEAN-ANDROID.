@@ -65,6 +65,18 @@ jobs:
       - name: Contrôles statiques, tests et compilation Debug/Release
         run: gradle --no-daemon lintDebug testDebugUnitTest assembleDebug assembleRelease --stacktrace --console=plain
 
+      - name: Archiver les rapports Lint même en cas d'échec
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TECHNONKJJEAN-lint-reports
+          path: |
+            app/build/reports/lint-results-debug.html
+            app/build/reports/lint-results-debug.txt
+            app/build/reports/lint-results-debug.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Publier l'APK Release non signé pour inspection uniquement
         uses: actions/upload-artifact@v4
         with:
