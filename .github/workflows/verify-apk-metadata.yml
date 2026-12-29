@@ -22,9 +22,14 @@ jobs:
       - name: Installer les outils Android
         uses: android-actions/setup-android@v3
         with:
-          packages: |
-            platform-tools
-            build-tools;37.0.0
+          packages: platform-tools
+
+      - name: Installer Android Build Tools
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "build-tools;37.0.0"
+          test -x "$ANDROID_HOME/build-tools/37.0.0/apksigner"
 
       - name: Récupérer l'APK Debug du run 430
         uses: actions/download-artifact@v4
