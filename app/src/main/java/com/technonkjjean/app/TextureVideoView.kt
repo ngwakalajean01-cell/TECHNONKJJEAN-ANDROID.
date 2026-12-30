@@ -195,6 +195,17 @@ class TextureVideoView(context: Context) :
         }
     }
 
+    fun releaseForFullscreen() {
+        try {
+            if (prepared) {
+                pendingPosition = player?.currentPosition ?: pendingPosition
+            }
+        } catch (_: Exception) {
+        }
+        shouldAutoPlay = false
+        releasePlayer()
+    }
+
     fun stopPlayback() {
         videoUri = null
         pendingPosition = 0
