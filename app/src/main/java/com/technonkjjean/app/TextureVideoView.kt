@@ -101,16 +101,23 @@ class TextureVideoView(context: Context) :
 
             media.setOnPreparedListener { ready ->
                 if (player !== ready) return@setOnPreparedListener
-                prepared = true
-                videoWidth = ready.videoWidth
-                videoHeight = ready.videoHeight
-                updateVideoTransform()
-                if (pendingPosition > 0) {
-                    ready.seekTo(pendingPosition)
-                    pendingPosition = 0
-                }
-                if (shouldAutoPlay) {
-                    ready.start()
+                try {
+                    prepared = true
+                    videoWidth = ready.videoWidth
+                    videoHeight = ready.videoHeight
+                    updateVideoTransform()
+                    if (pendingPosition > 0) {
+                        ready.seekTo(pendingPosition)
+                        pendingPosition = 0
+                    }
+                    if (shouldAutoPlay) {
+                        ready.start()
+                    }
+                } catch (error: Exception) {
+                    errorCallback?.invoke(
+                        error.message ?: "Impossible de démarrer la vidéo."
+                    )
+                    releasePlayer()
                 }
             }
 
