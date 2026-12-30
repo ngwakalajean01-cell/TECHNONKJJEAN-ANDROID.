@@ -6,6 +6,7 @@ on:
       - main
       - optimisation/performance-cache-io
       - fix/palm-store-v9.0.0-3 # build validation branch only
+      - fix/video-private-chat-mega-modes
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -63,7 +64,7 @@ jobs:
           test -s app/google-services.json
 
       - name: Contrôles statiques, tests et compilation Debug/Release
-        run: gradle --no-daemon lintDebug testDebugUnitTest assembleDebug assembleRelease --stacktrace --console=plain
+        run: gradle --no-daemon lintDebug lintRelease testDebugUnitTest assembleDebug assembleRelease --stacktrace --console=plain
 
       - name: Vérifier les APK générés avant archivage
         shell: bash
