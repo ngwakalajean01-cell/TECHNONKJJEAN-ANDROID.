@@ -4210,6 +4210,9 @@ private fun VoirPublicationsAccueil(
     var messagingBusy by remember { mutableStateOf(false) }
     var messagingNotice by remember { mutableStateOf("") }
     var messagingNoticeColor by remember { mutableStateOf(blue) }
+    var messagingTypingName by remember { mutableStateOf("") }
+    var messagingLastMessageAt by remember { mutableStateOf("") }
+    var messagingTypingJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
     // États indépendants du système de demandes d'amitié.
     val friendshipSearchResults = remember { mutableStateListOf<JSONObject>() }
@@ -4369,8 +4372,8 @@ private fun VoirPublicationsAccueil(
                 if (!allowed) {
                     communityMessage = "Format vidéo refusé. Utilisez MP4, WebM, MOV ou 3GP."
                     communityMessageColor = red
-                } else if (size <= 0L || size > 50L * 1024L * 1024L) {
-                    communityMessage = "Taille vidéo invalide ou supérieure à 50 Mo."
+                } else if (size <= 0L || size > 100L * 1024L * 1024L) {
+                    communityMessage = "Taille vidéo invalide ou supérieure à 100 Mo."
                     communityMessageColor = red
                 } else {
                     selectedVideoUri = uri
@@ -4420,11 +4423,11 @@ private fun VoirPublicationsAccueil(
                     videoTabSize = 0L
                     communityMessage = "Format vidéo refusé. Utilisez MP4, WebM, MOV ou 3GP."
                     communityMessageColor = red
-                } else if (size <= 0L || size > 50L * 1024L * 1024L) {
+                } else if (size <= 0L || size > 100L * 1024L * 1024L) {
                     videoTabUri = null
                     videoTabMime = ""
                     videoTabSize = 0L
-                    communityMessage = "Taille vidéo invalide ou supérieure à 50 Mo."
+                    communityMessage = "Taille vidéo invalide ou supérieure à 100 Mo."
                     communityMessageColor = red
                 } else {
                     videoTabUri = uri
@@ -4961,6 +4964,7 @@ private fun VoirPublicationsAccueil(
                 .put("action", "create_video_upload")
                 .put("session_token", sessionToken)
                 .put("content_type", videoMime)
+                .put("file_size", videoSize)
 
             val prepareResponse = httpClient.post(
                 "${BuildConfig.SUPABASE_URL.trimEnd('/')}/functions/v1/community-post"
@@ -5583,6 +5587,8 @@ private fun VoirPublicationsAccueil(
             for (i in 0 until rows.length()) {
                 rows.optJSONObject(i)?.let { messagingMessages.add(it) }
             }
+            messagingLastMessageAt = messagingMessages.lastOrNull()
+                ?.optString("created_at").orEmpty()
             messagingNotice = if (messagingMessages.isEmpty()) {
                 "Commencez la conversation en envoyant votre premier message."
             } else {
@@ -5594,6 +5600,65 @@ private fun VoirPublicationsAccueil(
             messagingNoticeColor = red
         } finally {
             messagingLoading = false
+        }
+    }
+
+    LaunchedEffect(messagingSelectedId, messagingSection, selectedTab, publicOpen) {
+        if (
+            publicOpen &&
+            selectedTab == "Discussions" &&
+            messagingSection == "conversation" &&
+            messagingSelectedId.isNotBlank()
+        ) {
+            val conversationId = messagingSelectedId
+            while (true) {
+                try {
+                    val result = communityMessagingRequest(
+                        "sync_conversation",
+                        JSONObject()
+                            .put("conversation_id", conversationId)
+                            .put("after", messagingLastMessageAt)
+                    )
+                    if (result.optBoolean("success", false) &&
+                        messagingSelectedId == conversationId
+                    ) {
+                        val rows = result.optJSONArray("messages") ?: JSONArray()
+                        var changed = false
+                        for (i in 0 until rows.length()) {
+                            val row = rows.optJSONObject(i) ?: continue
+                            val id = row.optString("id")
+                            if (id.isBlank()) continue
+                            val existingIndex = messagingMessages.indexOfFirst {
+                                it.optString("id") == id
+                            }
+                            if (existingIndex < 0) {
+                                messagingMessages.add(row)
+                                changed = true
+                            } else {
+                                messagingMessages[existingIndex] = row
+                            }
+                            val createdAt = row.optString("created_at")
+                            if (createdAt.isNotBlank() &&
+                                (messagingLastMessageAt.isBlank() ||
+                                    createdAt > messagingLastMessageAt)
+                            ) {
+                                messagingLastMessageAt = createdAt
+                            }
+                        }
+                        if (changed && messagingMessages.size > 200) {
+                            val recent = messagingMessages.takeLast(200)
+                            messagingMessages.clear()
+                            messagingMessages.addAll(recent)
+                        }
+                        messagingTypingName = result.optString("typing_name")
+                    }
+                } catch (_: Exception) {
+                    // Une coupure temporaire ne ferme pas la discussion.
+                }
+                delay(1000)
+            }
+        } else {
+            messagingTypingName = ""
         }
     }
 
@@ -5699,7 +5764,17 @@ private fun VoirPublicationsAccueil(
         }
         if (messagingBusy) return
         messagingBusy = true
+        messagingTypingJob?.cancel()
+        messagingTypingName = ""
         try {
+            runCatching {
+                communityMessagingRequest(
+                    "set_typing",
+                    JSONObject()
+                        .put("conversation_id", messagingSelectedId)
+                        .put("is_typing", false)
+                )
+            }
             val result = communityMessagingRequest(
                 "send_message",
                 JSONObject()
@@ -7697,6 +7772,16 @@ private fun VoirPublicationsAccueil(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            if (messagingTypingName.isNotBlank()) {
+                Text(
+                    "$messagingTypingName écrit…",
+                    color = green,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
+            }
+
             if (messagingMessages.isEmpty()) {
                 Text(
                     "Aucun message pour le moment. Commencez la conversation.",
@@ -7890,7 +7975,47 @@ private fun VoirPublicationsAccueil(
 
             OutlinedTextField(
                 value = messagingDraft,
-                onValueChange = { messagingDraft = it },
+                onValueChange = { newText ->
+                    messagingDraft = newText
+                    messagingTypingJob?.cancel()
+                    val conversationId = messagingSelectedId
+                    if (conversationId.isNotBlank()) {
+                        messagingTypingJob = scope.launch {
+                            try {
+                                if (newText.isBlank()) {
+                                    communityMessagingRequest(
+                                        "set_typing",
+                                        JSONObject()
+                                            .put("conversation_id", conversationId)
+                                            .put("is_typing", false)
+                                    )
+                                } else {
+                                    delay(220)
+                                    communityMessagingRequest(
+                                        "set_typing",
+                                        JSONObject()
+                                            .put("conversation_id", conversationId)
+                                            .put("is_typing", true)
+                                    )
+                                    delay(3500)
+                                    if (
+                                        messagingSelectedId == conversationId &&
+                                        messagingDraft.isNotBlank()
+                                    ) {
+                                        communityMessagingRequest(
+                                            "set_typing",
+                                            JSONObject()
+                                                .put("conversation_id", conversationId)
+                                                .put("is_typing", false)
+                                        )
+                                    }
+                                }
+                            } catch (_: Exception) {
+                                // Le signal de saisie reste indépendant de l'envoi.
+                            }
+                        }
+                    }
+                },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(if (editingMessageId.isBlank()) "Écrire un message…" else "Modifier le message…") },
                 minLines = 1,
@@ -25030,7 +25155,7 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                     // Actualisation automatique des messages entrants : le destinataire
                     // les voit même si la notification push de l'appareil est retardée.
                     messagePollCounter++
-                    if (messagePollCounter >= 2) {
+                    if (messagePollCounter >= 1) {
                         messagePollCounter = 0
                         try {
                             val result = privateRpc(
@@ -25110,7 +25235,7 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                 } else {
                     otherTypingName = ""
                 }
-                delay(1400)
+                delay(900)
             }
         }
     }
