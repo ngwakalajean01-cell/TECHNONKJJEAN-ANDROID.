@@ -19,6 +19,7 @@ class TextureVideoView(context: Context) :
     private var videoSurface: Surface? = null
     private var pendingPosition = 0
     private var shouldAutoPlay = false
+    private var deferPreparation = false
     private var prepared = false
     private var videoWidth = 0
     private var videoHeight = 0
@@ -61,11 +62,13 @@ class TextureVideoView(context: Context) :
         uri: Uri,
         position: Int = 0,
         autoPlay: Boolean = false,
+        deferPreparation: Boolean = false,
         onRenderingStart: (() -> Unit)? = null,
         onError: ((String) -> Unit)? = null
     ) {
         if (videoUri == uri && player != null) {
             shouldAutoPlay = autoPlay
+            this.deferPreparation = deferPreparation
             return
         }
 
@@ -73,10 +76,11 @@ class TextureVideoView(context: Context) :
         videoUri = uri
         pendingPosition = position
         shouldAutoPlay = autoPlay
+        this.deferPreparation = deferPreparation
         renderingCallback = onRenderingStart
         errorCallback = onError
 
-        if (isAvailable) {
+        if (isAvailable && !deferPreparation) {
             surfaceTexture?.let { prepareVideo(it) }
         }
     }
@@ -137,6 +141,7 @@ class TextureVideoView(context: Context) :
     }
 
     fun pausePlayback() {
+        shouldAutoPlay = false
         try {
             if (prepared && player?.isPlaying == true) {
                 player?.pause()
@@ -146,6 +151,12 @@ class TextureVideoView(context: Context) :
     }
 
     fun startPlayback() {
+        shouldAutoPlay = true
+        if (player == null && isAvailable && videoUri != null) {
+            deferPreparation = false
+            surfaceTexture?.let { prepareVideo(it) }
+            return
+        }
         try {
             if (prepared && player != null && player?.isPlaying == false) {
                 player?.start()
@@ -177,6 +188,7 @@ class TextureVideoView(context: Context) :
         videoUri = null
         pendingPosition = 0
         shouldAutoPlay = false
+        deferPreparation = false
         releasePlayer()
     }
 
@@ -206,7 +218,7 @@ class TextureVideoView(context: Context) :
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        if (isAvailable && videoUri != null && player == null) {
+        if (isAvailable && videoUri != null && player == null && !deferPreparation) {
             surfaceTexture?.let { prepareVideo(it) }
         }
     }
@@ -222,7 +234,7 @@ class TextureVideoView(context: Context) :
         width: Int,
         height: Int
     ) {
-        if (videoUri != null && player == null) {
+        if (videoUri != null && player == null && !deferPreparation) {
             prepareVideo(surface)
         }
     }
