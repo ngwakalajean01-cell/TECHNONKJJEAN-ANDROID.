@@ -6186,7 +6186,7 @@ private fun VoirPublicationsAccueil(
                                     if (navigationMode == "Basique")
                                         "Mode sans méga : lecture vidéo à la demande. Les messages, photos, commentaires et publications restent disponibles."
                                     else
-                                        "Mode avec méga : lecture de la vidéo visible et expérience multimédia complète. Tous les envois restent disponibles.",
+                                        "Mode avec méga : vidéos prêtes à être lues à la demande. Messages, photos, commentaires et publications restent disponibles.",
                                     color = Color.DarkGray,
                                     fontSize = 12.sp
                                 )
@@ -9120,7 +9120,7 @@ Column(
                                                                          inlineVideoPlayer = this
                                                                          load(
                                                                              Uri.parse(videoUrl),
-                                                                              autoPlay = navigationMode != "Basique",
+                                                                              autoPlay = false,
                                                                               deferPreparation = navigationMode == "Basique",
                                                                              onRenderingStart = {
                                                                                  if (!playbackRecorded) {
@@ -9141,7 +9141,7 @@ Column(
                                                                       playerView.tag = videoUrl
                                                                       playerView.load(
                                                                              Uri.parse(videoUrl),
-                                                                              autoPlay = navigationMode != "Basique",
+                                                                              autoPlay = false,
                                                                               deferPreparation = navigationMode == "Basique",
                                                                              onRenderingStart = {
                                                                                  if (!playbackRecorded) {
@@ -9227,7 +9227,7 @@ Column(
                                                                          inlineVideoPlayer = this
                                                                          load(
                                                                              Uri.parse(videoUrl),
-                                                                              autoPlay = navigationMode != "Basique",
+                                                                              autoPlay = false,
                                                                               deferPreparation = navigationMode == "Basique",
                                                                              onRenderingStart = {
                                                                                  if (!playbackRecorded) {
@@ -9248,7 +9248,7 @@ Column(
                                                                       playerView.tag = videoUrl
                                                                       playerView.load(
                                                                              Uri.parse(videoUrl),
-                                                                              autoPlay = navigationMode != "Basique",
+                                                                              autoPlay = false,
                                                                               deferPreparation = navigationMode == "Basique",
                                                                              onRenderingStart = {
                                                                                  if (!playbackRecorded) {
