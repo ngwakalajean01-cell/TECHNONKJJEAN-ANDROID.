@@ -5634,8 +5634,6 @@ private fun VoirPublicationsAccueil(
                             if (existingIndex < 0) {
                                 messagingMessages.add(row)
                                 changed = true
-                            } else {
-                                messagingMessages[existingIndex] = row
                             }
                             val createdAt = row.optString("created_at")
                             if (createdAt.isNotBlank() &&
