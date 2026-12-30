@@ -459,7 +459,9 @@ private fun isNetworkFailure(error: Throwable): Boolean {
     return listOf(
         "offline", "hors connexion", "network", "connection",
         "connexion", "timed out", "timeout", "unreachable",
-        "failed to connect", "unable to resolve"
+        "failed to connect", "unable to resolve", "unknown host",
+        "no address", "unresolved", "socket", "connection reset",
+        "connection refused"
     ).any { message.contains(it, ignoreCase = true) }
 }
 
@@ -24991,12 +24993,16 @@ val privateAudioPermission = rememberLauncherForActivityResult(
         }
     }
 
-    LaunchedEffect(activeConversationId, sessionToken) {
+    LaunchedEffect(activeConversationId, activePage, sessionToken) {
         val conversationId = activeConversationId
         otherTypingName = ""
         typingSignalJob?.cancel()
 
-        if (conversationId != null && sessionToken.isNotBlank()) {
+        if (
+            activePage == "Conversation" &&
+            conversationId != null &&
+            sessionToken.isNotBlank()
+        ) {
             while (true) {
                 if (isInternetAvailable(privateContext)) {
                     try {
@@ -25987,8 +25993,11 @@ privateCallStatus = "ringing"
                                     message
                                 )?.let { conversationError = it }
                                     } catch (e: Exception) {
-                                        conversationError = e.message
-                                            ?: "Impossible d'ouvrir cette pièce jointe."
+                                        conversationError = if (isNetworkFailure(e)) {
+                                            ""
+                                        } else {
+                                            e.message ?: "Impossible d'ouvrir cette pièce jointe."
+                                        }
                                     } finally {
                                         privateOpeningAttachmentId = ""
                                     }
@@ -28438,8 +28447,11 @@ private fun PrivateConversationComposer(
                                             onMessagesRefresh()
                                             onDiscussionsRefresh()
                                         } catch (e: Exception) {
-                                            conversationError = e.message
-                                                ?: "Échec de l'envoi audio."
+                                            conversationError = if (isNetworkFailure(e)) {
+                                                ""
+                                            } else {
+                                                e.message ?: "Échec de l'envoi audio."
+                                            }
                                         } finally {
                                             privateChatAudioSending = false
                                         }
@@ -28505,8 +28517,11 @@ private fun PrivateConversationComposer(
                                         onDiscussionsRefresh()
                                         conversationError = "Pièce jointe envoyée avec succès."
                                     } catch (e: Exception) {
-                                        conversationError =
+                                        conversationError = if (isNetworkFailure(e)) {
+                                            ""
+                                        } else {
                                             e.message ?: "Échec de l'envoi de la pièce jointe."
+                                        }
                                     } finally {
                                         privateAttachmentSending = false
                                     }
@@ -28566,7 +28581,11 @@ private fun PrivateConversationComposer(
                                         onMessagesRefresh()
                                         onDiscussionsRefresh()
                                     } catch (e: Exception) {
-                                        conversationError = e.message ?: "Modification impossible."
+                                        conversationError = if (isNetworkFailure(e)) {
+                                            ""
+                                        } else {
+                                            e.message ?: "Modification impossible."
+                                        }
                                     } finally {
                                         sendingMessage = false
                                     }
