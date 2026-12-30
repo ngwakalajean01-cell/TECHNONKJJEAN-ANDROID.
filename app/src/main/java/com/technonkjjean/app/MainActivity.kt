@@ -9046,7 +9046,9 @@ if (videoItems.isEmpty()) {
                                             fullScreenVideoPlayer = null
                                             fullScreenVideoUrl = ""
                                             inlineVideoPlayer?.seekTo(position)
-                                            inlineVideoPlayer?.startPlayback()
+                                            if (navigationMode != "Basique") {
+                                                inlineVideoPlayer?.startPlayback()
+                                            }
                                         }
 
                                         if (page != pagerState.currentPage) {
@@ -9170,7 +9172,7 @@ Column(
                                                             OutlinedButton(
                                                                 onClick = {
                                                                     fullScreenVideoPosition = inlineVideoPlayer?.player?.currentPosition ?: 0
-                                                                    inlineVideoPlayer?.pausePlayback()
+                                                                    inlineVideoPlayer?.releaseForFullscreen()
                                                                     fullScreenVideoUrl = videoUrl
                                                                 },
                                                                 modifier = Modifier.fillMaxWidth()
@@ -9277,7 +9279,7 @@ Column(
                                                             OutlinedButton(
                                                                 onClick = {
                                                                     fullScreenVideoPosition = inlineVideoPlayer?.player?.currentPosition ?: 0
-                                                                    inlineVideoPlayer?.pausePlayback()
+                                                                    inlineVideoPlayer?.releaseForFullscreen()
                                                                     fullScreenVideoUrl = videoUrl
                                                                 },
                                                                 modifier = Modifier.fillMaxWidth()
