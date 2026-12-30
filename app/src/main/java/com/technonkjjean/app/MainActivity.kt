@@ -25003,6 +25003,8 @@ val privateAudioPermission = rememberLauncherForActivityResult(
             conversationId != null &&
             sessionToken.isNotBlank()
         ) {
+            var messagePollCounter = 0
+
             while (true) {
                 if (isInternetAvailable(privateContext)) {
                     try {
@@ -25022,6 +25024,87 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                         } else ""
                     } catch (_: Exception) {
                         otherTypingName = ""
+                    }
+
+                    // Actualisation automatique des messages entrants : le destinataire
+                    // les voit même si la notification push de l'appareil est retardée.
+                    messagePollCounter++
+                    if (messagePollCounter >= 2) {
+                        messagePollCounter = 0
+                        try {
+                            val result = privateRpc(
+                                "private_get_messages",
+                                JSONObject()
+                                    .put("p_session_token", sessionToken)
+                                    .put("p_conversation_id", conversationId)
+                                    .put("p_limit", 100)
+                            )
+
+                            if (result.optBoolean("success", false)) {
+                                val hiddenIds = mutableSetOf<String>()
+                                try {
+                                    val hiddenRows = JSONArray(
+                                        prefs.getString(
+                                            "private_hidden_messages_$conversationId",
+                                            "[]"
+                                        ) ?: "[]"
+                                    )
+                                    for (i in 0 until hiddenRows.length()) {
+                                        hiddenRows.optString(i).takeIf { it.isNotBlank() }
+                                            ?.let(hiddenIds::add)
+                                    }
+                                } catch (_: Exception) {}
+
+                                val merged = LinkedHashMap<String, JSONObject>()
+                                fun mergeMessage(row: JSONObject) {
+                                    val id = row.optString("id")
+                                    if (id.isBlank() || id in hiddenIds) return
+                                    val clientId = row.optString("client_message_id")
+                                    val key = if (clientId.isNotBlank()) {
+                                        "client:$clientId"
+                                    } else {
+                                        "id:$id"
+                                    }
+                                    merged[key] = JSONObject(row.toString())
+                                }
+
+                                val cacheKey = "private_messages_cache_$conversationId"
+                                val cachedRows = JSONArray(
+                                    prefs.getString(cacheKey, "[]") ?: "[]"
+                                )
+                                for (i in 0 until cachedRows.length()) {
+                                    cachedRows.optJSONObject(i)?.let(::mergeMessage)
+                                }
+
+                                val serverRows = result.optJSONArray("messages") ?: JSONArray()
+                                for (i in 0 until serverRows.length()) {
+                                    serverRows.optJSONObject(i)?.let(::mergeMessage)
+                                }
+
+                                val pendingKey = "private_pending_messages_$conversationId"
+                                readPending(prefs, pendingKey, hiddenIds).forEach(::mergeMessage)
+
+                                val nextMessages = merged.values.toList()
+                                val currentSignature =
+                                    conversationMessages.joinToString("\n") { it.toString() }
+                                val nextSignature =
+                                    nextMessages.joinToString("\n") { it.toString() }
+
+                                if (currentSignature != nextSignature) {
+                                    conversationMessages = nextMessages
+                                    val saved = JSONArray()
+                                    nextMessages.filterNot {
+                                        it.optBoolean("pending", false)
+                                    }.forEach {
+                                        saved.put(JSONObject(it.toString()))
+                                    }
+                                    prefs.edit().putString(cacheKey, saved.toString()).apply()
+                                    discussionsRefresh++
+                                }
+                            }
+                        } catch (_: Exception) {
+                            // Garder l'historique local sans afficher d'alerte réseau.
+                        }
                     }
                 } else {
                     otherTypingName = ""
