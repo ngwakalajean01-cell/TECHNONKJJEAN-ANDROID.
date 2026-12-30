@@ -9108,13 +9108,14 @@ Column(
                                                             .trim()
 
                                                         if (videoUrl.startsWith("https://")) {
-                                                            if (navigationMode == "Basique") {
-                                                                Text(
-                                                                    "Mode sans méga : touchez la vidéo pour la charger et la lire.",
-                                                                    color = Color.Gray,
-                                                                    fontSize = 11.sp
-                                                                )
-                                                            }
+                                                            Text(
+                                                                 if (navigationMode == "Basique")
+                                                                     "Mode sans méga : touchez la vidéo pour la charger et la lire."
+                                                                 else
+                                                                     "Touchez la vidéo pour lancer ou mettre en pause.",
+                                                                 color = Color.Gray,
+                                                                 fontSize = 11.sp
+                                                             )
                                                             AndroidView(
                                                                  factory = { viewContext ->
                                                                      TextureVideoView(viewContext).apply {
@@ -9215,13 +9216,14 @@ Column(
                                                         }
 
                                                         if (videoUrl.isNotBlank()) {
-                                                            if (navigationMode == "Basique") {
-                                                                Text(
-                                                                    "Mode sans méga : touchez la vidéo pour la charger et la lire.",
-                                                                    color = Color.Gray,
-                                                                    fontSize = 11.sp
-                                                                )
-                                                            }
+                                                            Text(
+                                                                 if (navigationMode == "Basique")
+                                                                     "Mode sans méga : touchez la vidéo pour la charger et la lire."
+                                                                 else
+                                                                     "Touchez la vidéo pour lancer ou mettre en pause.",
+                                                                 color = Color.Gray,
+                                                                 fontSize = 11.sp
+                                                             )
                                                             AndroidView(
                                                                  factory = { viewContext ->
                                                                      TextureVideoView(viewContext).apply {
