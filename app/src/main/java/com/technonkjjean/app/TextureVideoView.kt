@@ -67,8 +67,12 @@ class TextureVideoView(context: Context) :
         onError: ((String) -> Unit)? = null
     ) {
         if (videoUri == uri && player != null) {
-            shouldAutoPlay = autoPlay
             this.deferPreparation = deferPreparation
+            if (autoPlay) {
+                startPlayback()
+            } else {
+                pausePlayback()
+            }
             return
         }
 
