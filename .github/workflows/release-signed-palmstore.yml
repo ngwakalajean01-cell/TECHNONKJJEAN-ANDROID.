@@ -81,7 +81,14 @@ jobs:
             --ks-pass env:KEYSTORE_PASSWORD \
             --key-pass env:KEY_PASSWORD \
             --out "$OUTPUT" "$ALIGNED"
-          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$OUTPUT"
+          SIGNATURE_INFO="$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$OUTPUT")"
+          printf '%s\\n' "$SIGNATURE_INFO"
+          EXPECTED_CERT_SHA256="a68f441011a44aedc1e0f576ecd40802b28af7174655037d286a77611b2f8d10"
+          ACTUAL_CERT_SHA256="$(printf '%s\\n' "$SIGNATURE_INFO" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {gsub(":", "", $2); print tolower($2); exit}')"
+          if [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::Certificat de signature incorrect. L'APK ne doit pas être livrée à Palm Store."
+            exit 1
+          fi
           APK_ANALYZER="$(find "$ANDROID_HOME" -type f -name apkanalyzer -print -quit)"
           test "$("$APK_ANALYZER" manifest application-id "$OUTPUT")" = "com.technonkjjean.app"
           test "$("$APK_ANALYZER" manifest version-code "$OUTPUT")" = "6"
