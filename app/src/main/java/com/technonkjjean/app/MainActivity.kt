@@ -9137,9 +9137,9 @@ Column(
                                                                      }
                                                                  },
                                                                  update = { playerView ->
-                                                                     playerView.tag = videoUrl
-playerView.tag = videoUrl
-                                                                         playerView.load(
+                                                                     if (playerView.tag != videoUrl) {
+                                                                      playerView.tag = videoUrl
+                                                                      playerView.load(
                                                                              Uri.parse(videoUrl),
                                                                               autoPlay = navigationMode != "Basique",
                                                                               deferPreparation = navigationMode == "Basique",
@@ -9155,7 +9155,8 @@ playerView.tag = videoUrl
                                                                                  }
                                                                              }
                                                                          )
-                                                                     },
+                                                                  }
+                                                              },
                                                                  onRelease = { playerView ->
                                                                      if (inlineVideoPlayer === playerView) {
                                                                          inlineVideoPlayer = null
@@ -9243,9 +9244,9 @@ playerView.tag = videoUrl
                                                                      }
                                                                  },
                                                                  update = { playerView ->
-                                                                     playerView.tag = videoUrl
-playerView.tag = videoUrl
-                                                                         playerView.load(
+                                                                     if (playerView.tag != videoUrl) {
+                                                                      playerView.tag = videoUrl
+                                                                      playerView.load(
                                                                              Uri.parse(videoUrl),
                                                                               autoPlay = navigationMode != "Basique",
                                                                               deferPreparation = navigationMode == "Basique",
@@ -9261,7 +9262,8 @@ playerView.tag = videoUrl
                                                                                  }
                                                                              }
                                                                          )
-                                                                     },
+                                                                  }
+                                                              },
                                                                  onRelease = { playerView ->
                                                                      if (inlineVideoPlayer === playerView) {
                                                                          inlineVideoPlayer = null
