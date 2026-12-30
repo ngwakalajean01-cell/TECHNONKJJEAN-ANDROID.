@@ -442,6 +442,27 @@ private fun isInternetAvailable(context: Context): Boolean {
         capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 }
 
+private fun isNetworkFailure(error: Throwable): Boolean {
+    var current: Throwable? = error
+    while (current != null) {
+        if (
+            current is java.io.IOException ||
+            current is java.net.SocketTimeoutException ||
+            current is java.net.UnknownHostException ||
+            current.javaClass.simpleName.contains("Timeout", ignoreCase = true) ||
+            current.javaClass.simpleName.contains("Connect", ignoreCase = true)
+        ) return true
+        current = current.cause
+    }
+
+    val message = error.message.orEmpty()
+    return listOf(
+        "offline", "hors connexion", "network", "connection",
+        "connexion", "timed out", "timeout", "unreachable",
+        "failed to connect", "unable to resolve"
+    ).any { message.contains(it, ignoreCase = true) }
+}
+
 
 private val Blue = Color(0xFF1565C0)
 private val Green = Color(0xFF168A45)
@@ -5012,7 +5033,8 @@ private fun VoirPublicationsAccueil(
 
                     if (count == 0) break
 
-                    val chunk = buffer.copyOf(count)
+                    // Réutiliser le bloc complet évite une seconde copie de 6 Mo en mémoire.
+                    val chunk = if (count == buffer.size) buffer else buffer.copyOf(count)
                     val patchResponse = httpClient.patch(uploadUrl) {
                         headers {
                             append("Tus-Resumable", "1.0.0")
@@ -6160,9 +6182,9 @@ private fun VoirPublicationsAccueil(
                                 )
                                 Text(
                                     if (navigationMode == "Basique")
-                                        "Le mode Basique privilégie une utilisation plus légère et la lecture vidéo à la demande."
+                                        "Mode sans méga : lecture vidéo à la demande. Les messages, photos, commentaires et publications restent disponibles."
                                     else
-                                        "Le mode Standard conserve l'expérience habituelle de navigation et de lecture des médias.",
+                                        "Mode avec méga : lecture de la vidéo visible et expérience multimédia complète. Tous les envois restent disponibles.",
                                     color = Color.DarkGray,
                                     fontSize = 12.sp
                                 )
@@ -6214,10 +6236,12 @@ private fun VoirPublicationsAccueil(
                     Text("MODE SANS MÉGA")
                 }
                 OutlinedButton(
-                    onClick = { showModeChangeDialog = true },
+                    onClick = {
+                        if (navigationMode != "Standard") showModeChangeDialog = true
+                    },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("CHANGER MODE")
+                    Text("MODE AVEC MÉGA")
                 }
             }
 
@@ -8815,6 +8839,9 @@ private fun VoirPublicationsAccueil(
                                                     player.setVideoURI(videoTabUri)
                                                 }
                                             },
+                                            onRelease = { player ->
+                                                runCatching { player.stopPlayback() }
+                                            },
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .height(200.dp)
@@ -9084,6 +9111,7 @@ Column(
                                                                          inlineVideoPlayer = this
                                                                          load(
                                                                              Uri.parse(videoUrl),
+                                                                              autoPlay = navigationMode != "Basique",
                                                                              onRenderingStart = {
                                                                                  if (!playbackRecorded) {
                                                                                      playbackRecorded = true
@@ -9103,6 +9131,7 @@ Column(
                                                                          playerView.tag = videoUrl
                                                                          playerView.load(
                                                                              Uri.parse(videoUrl),
+                                                                              autoPlay = navigationMode != "Basique",
                                                                              onRenderingStart = {
                                                                                  if (!playbackRecorded) {
                                                                                      playbackRecorded = true
@@ -9180,6 +9209,7 @@ Column(
                                                                          inlineVideoPlayer = this
                                                                          load(
                                                                              Uri.parse(videoUrl),
+                                                                              autoPlay = navigationMode != "Basique",
                                                                              onRenderingStart = {
                                                                                  if (!playbackRecorded) {
                                                                                      playbackRecorded = true
@@ -9199,6 +9229,7 @@ Column(
                                                                          playerView.tag = videoUrl
                                                                          playerView.load(
                                                                              Uri.parse(videoUrl),
+                                                                              autoPlay = navigationMode != "Basique",
                                                                              onRenderingStart = {
                                                                                  if (!playbackRecorded) {
                                                                                      playbackRecorded = true
@@ -9373,7 +9404,8 @@ Column(
                                                                              fullScreenVideoPlayer = this
                                                                              load(
                                                                                  Uri.parse(fullScreenVideoUrl),
-                                                                                 position = fullScreenVideoPosition
+                                                                                 position = fullScreenVideoPosition,
+                                                                                  autoPlay = true
                                                                              )
                                                                          }
                                                                      },
@@ -23407,6 +23439,8 @@ private fun NavigationPriveeAccueil(
     var messageRefresh by remember { mutableStateOf(0) }
 
     val privateScope = rememberCoroutineScope()
+    var otherTypingName by remember { mutableStateOf("") }
+    var typingSignalJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
     val privateGreen = Color(0xFF128C4A)
     val clientName = prefs.getString(FULL_NAME, "")?.ifBlank { "Mon profil" } ?: "Mon profil"
@@ -24783,8 +24817,15 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                     }.forEach { saved.put(JSONObject(it.toString())) }
                     prefs.edit().putString(cacheKey, saved.toString()).apply()
                 } catch (e: Exception) {
-                    conversationError = if (cached.isNotEmpty() || readPending(prefs, pendingKey, hiddenIds).isNotEmpty()) {
-                        "Connexion indisponible : historique local affiché. Les messages en attente sont conservés."
+                    val hasLocalMessages =
+                        cached.isNotEmpty() ||
+                            readPending(prefs, pendingKey, hiddenIds).isNotEmpty()
+                    conversationError = if (
+                        !isInternetAvailable(privateContext) ||
+                        hasLocalMessages ||
+                        isNetworkFailure(e)
+                    ) {
+                        ""
                     } else {
                         e.message ?: "Erreur pendant le chargement des messages."
                     }
@@ -24793,9 +24834,7 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                 }
             } else {
                 conversationLoading = false
-                if (cached.isNotEmpty() || readPending(prefs, pendingKey, hiddenIds).isNotEmpty()) {
-                    conversationError = "Mode hors connexion : historique local affiché."
-                }
+                conversationError = ""
             }
         }
     }
@@ -24929,6 +24968,40 @@ val privateAudioPermission = rememberLauncherForActivityResult(
             } catch (_: Exception) {
                 conversationError =
                     "La file des messages en attente n'a pas pu être lue."
+            }
+        }
+    }
+
+    LaunchedEffect(activeConversationId, sessionToken) {
+        val conversationId = activeConversationId
+        otherTypingName = ""
+        typingSignalJob?.cancel()
+
+        if (conversationId != null && sessionToken.isNotBlank()) {
+            while (true) {
+                if (isInternetAvailable(privateContext)) {
+                    try {
+                        val typing = privateRpc(
+                            "private_get_typing",
+                            JSONObject()
+                                .put("p_session_token", sessionToken)
+                                .put("p_conversation_id", conversationId)
+                        )
+                        otherTypingName = if (
+                            typing.optBoolean("success", false) &&
+                            typing.optBoolean("is_typing", false)
+                        ) {
+                            typing.optString("typing_name").ifBlank {
+                                activeConversationTitle
+                            }
+                        } else ""
+                    } catch (_: Exception) {
+                        otherTypingName = ""
+                    }
+                } else {
+                    otherTypingName = ""
+                }
+                delay(1400)
             }
         }
     }
@@ -26037,6 +26110,15 @@ privateCallStatus = "ringing"
                             }
                         )
                     }
+                    if (otherTypingName.isNotBlank()) {
+                        Text(
+                            "$otherTypingName écrit…",
+                            color = privateGreen,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                        )
+                    }
                     PrivateConversationComposer(
                     activeConversationId = activeConversationId,
                     conversationMessagesState = conversationMessagesState,
@@ -26094,6 +26176,49 @@ privateCallStatus = "ringing"
                                 privateChatAudioPermission.launch(
                                     android.Manifest.permission.RECORD_AUDIO
                                 )
+                            }
+                        }
+                    },
+                    onDraftChanged = { newText ->
+                        typingSignalJob?.cancel()
+                        val conversationId = activeConversationId
+                        if (conversationId != null && sessionToken.isNotBlank()) {
+                            typingSignalJob = privateScope.launch {
+                                try {
+                                    if (newText.isBlank()) {
+                                        privateRpc(
+                                            "private_set_typing",
+                                            JSONObject()
+                                                .put("p_session_token", sessionToken)
+                                                .put("p_conversation_id", conversationId)
+                                                .put("p_is_typing", false)
+                                        )
+                                    } else {
+                                        delay(250)
+                                        privateRpc(
+                                            "private_set_typing",
+                                            JSONObject()
+                                                .put("p_session_token", sessionToken)
+                                                .put("p_conversation_id", conversationId)
+                                                .put("p_is_typing", true)
+                                        )
+                                        delay(3500)
+                                        if (
+                                            activeConversationId == conversationId &&
+                                            messageDraft.isNotBlank()
+                                        ) {
+                                            privateRpc(
+                                                "private_set_typing",
+                                                JSONObject()
+                                                    .put("p_session_token", sessionToken)
+                                                    .put("p_conversation_id", conversationId)
+                                                    .put("p_is_typing", false)
+                                            )
+                                        }
+                                    }
+                                } catch (_: Exception) {
+                                    // L'indicateur ne doit jamais bloquer l'envoi d'un message.
+                                }
                             }
                         }
                     },
@@ -28127,6 +28252,7 @@ private fun PrivateConversationComposer(
     onPickImage: () -> Unit,
     onPickVideo: () -> Unit,
     onToggleAudioRecording: () -> Unit,
+    onDraftChanged: (String) -> Unit,
     onMessagesRefresh: () -> Unit,
     onDiscussionsRefresh: () -> Unit
 ) {
@@ -28240,7 +28366,12 @@ private fun PrivateConversationComposer(
 
                 OutlinedTextField(
                     value = messageDraft,
-                    onValueChange = { if (it.length <= 4000) messageDraft = it },
+                    onValueChange = {
+                        if (it.length <= 4000) {
+                            messageDraft = it
+                            onDraftChanged(it)
+                        }
+                    },
                     modifier = Modifier.weight(1f),
                     placeholder = { Text(if (editingPrivateMessageId.isNotBlank()) "Modifier le message..." else "Écrire un message...") },
                     maxLines = 4
@@ -28462,6 +28593,7 @@ private fun PrivateConversationComposer(
 
                                     conversationMessages = conversationMessages + queued
                                     messageDraft = ""
+                                    onDraftChanged("")
 
                                     val result = privateRpc(
                                         "private_send_message",
@@ -28514,9 +28646,12 @@ private fun PrivateConversationComposer(
                                     onMessagesRefresh()
                                     onDiscussionsRefresh()
                                 } catch (e: Exception) {
-                                    conversationError =
+                                    conversationError = if (isNetworkFailure(e)) {
+                                        ""
+                                    } else {
                                         (e.message ?: "Échec de l'envoi.") +
-                                        " Le message reste enregistré sur ce téléphone."
+                                            " Le message reste enregistré sur ce téléphone."
+                                    }
                                 } finally {
                                     sendingMessage = false
                                 }
