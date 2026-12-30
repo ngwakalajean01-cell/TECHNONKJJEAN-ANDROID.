@@ -6176,7 +6176,7 @@ private fun VoirPublicationsAccueil(
                                 verticalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Text(
-                                    "MODE ACTUEL : $navigationMode",
+                                    if (navigationMode == "Basique") "MODE ACTUEL : SANS MÉGA" else "MODE ACTUEL : AVEC MÉGA",
                                     color = blue,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -6189,7 +6189,7 @@ private fun VoirPublicationsAccueil(
                                     fontSize = 12.sp
                                 )
                                 Text(
-                                    "Pour changer de mode, utilisez les boutons MODE BASIQUE et MODE STANDARD dans la page de navigation.",
+                                    "Pour changer de mode, utilisez les boutons MODE SANS MÉGA et MODE AVEC MÉGA.",
                                     color = Color.Gray,
                                     fontSize = 12.sp
                                 )
@@ -9104,6 +9104,13 @@ Column(
                                                             .trim()
 
                                                         if (videoUrl.startsWith("https://")) {
+                                                            if (navigationMode == "Basique") {
+                                                                Text(
+                                                                    "Mode sans méga : touchez la vidéo pour la charger et la lire.",
+                                                                    color = Color.Gray,
+                                                                    fontSize = 11.sp
+                                                                )
+                                                            }
                                                             AndroidView(
                                                                  factory = { viewContext ->
                                                                      TextureVideoView(viewContext).apply {
@@ -9112,6 +9119,7 @@ Column(
                                                                          load(
                                                                              Uri.parse(videoUrl),
                                                                               autoPlay = navigationMode != "Basique",
+                                                                              deferPreparation = navigationMode == "Basique",
                                                                              onRenderingStart = {
                                                                                  if (!playbackRecorded) {
                                                                                      playbackRecorded = true
@@ -9132,6 +9140,7 @@ Column(
                                                                          playerView.load(
                                                                              Uri.parse(videoUrl),
                                                                               autoPlay = navigationMode != "Basique",
+                                                                              deferPreparation = navigationMode == "Basique",
                                                                              onRenderingStart = {
                                                                                  if (!playbackRecorded) {
                                                                                      playbackRecorded = true
@@ -9202,6 +9211,13 @@ Column(
                                                         }
 
                                                         if (videoUrl.isNotBlank()) {
+                                                            if (navigationMode == "Basique") {
+                                                                Text(
+                                                                    "Mode sans méga : touchez la vidéo pour la charger et la lire.",
+                                                                    color = Color.Gray,
+                                                                    fontSize = 11.sp
+                                                                )
+                                                            }
                                                             AndroidView(
                                                                  factory = { viewContext ->
                                                                      TextureVideoView(viewContext).apply {
@@ -9210,6 +9226,7 @@ Column(
                                                                          load(
                                                                              Uri.parse(videoUrl),
                                                                               autoPlay = navigationMode != "Basique",
+                                                                              deferPreparation = navigationMode == "Basique",
                                                                              onRenderingStart = {
                                                                                  if (!playbackRecorded) {
                                                                                      playbackRecorded = true
@@ -9230,6 +9247,7 @@ Column(
                                                                          playerView.load(
                                                                              Uri.parse(videoUrl),
                                                                               autoPlay = navigationMode != "Basique",
+                                                                              deferPreparation = navigationMode == "Basique",
                                                                              onRenderingStart = {
                                                                                  if (!playbackRecorded) {
                                                                                      playbackRecorded = true
@@ -9405,7 +9423,8 @@ Column(
                                                                              load(
                                                                                  Uri.parse(fullScreenVideoUrl),
                                                                                  position = fullScreenVideoPosition,
-                                                                                  autoPlay = true
+                                                                                  autoPlay = true,
+                                                                                  deferPreparation = false
                                                                              )
                                                                          }
                                                                      },
