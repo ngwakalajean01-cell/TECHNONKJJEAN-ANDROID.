@@ -24814,21 +24814,18 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                     }
 
                     val merged = LinkedHashMap<String, JSONObject>()
-                    cached.forEach {
-                        val id = it.optString("id")
-                        if (id.isNotBlank()) merged[id] = JSONObject(it.toString())
+                    fun mergeMessage(row: JSONObject) {
+                        val id = row.optString("id")
+                        if (id.isBlank() || id in hiddenIds) return
+                        val clientId = row.optString("client_message_id")
+                        val key = if (clientId.isNotBlank()) "client:$clientId" else "id:$id"
+                        merged[key] = JSONObject(row.toString())
                     }
+                    cached.forEach(::mergeMessage)
+                    readPending(prefs, pendingKey, hiddenIds).forEach(::mergeMessage)
                     val serverRows = result.optJSONArray("messages") ?: JSONArray()
                     for (i in 0 until serverRows.length()) {
-                        serverRows.optJSONObject(i)?.let {
-                            val copy = JSONObject(it.toString())
-                            val id = copy.optString("id")
-                            if (id.isNotBlank() && id !in hiddenIds) merged[id] = copy
-                        }
-                    }
-                    readPending(prefs, pendingKey, hiddenIds).forEach {
-                        val id = it.optString("id")
-                        if (id.isNotBlank()) merged[id] = JSONObject(it.toString())
+                        serverRows.optJSONObject(i)?.let(::mergeMessage)
                     }
 
                     conversationMessages = merged.values.toList()
@@ -25076,13 +25073,13 @@ val privateAudioPermission = rememberLauncherForActivityResult(
                                     cachedRows.optJSONObject(i)?.let(::mergeMessage)
                                 }
 
+                                val pendingKey = "private_pending_messages_$conversationId"
+                                readPending(prefs, pendingKey, hiddenIds).forEach(::mergeMessage)
+
                                 val serverRows = result.optJSONArray("messages") ?: JSONArray()
                                 for (i in 0 until serverRows.length()) {
                                     serverRows.optJSONObject(i)?.let(::mergeMessage)
                                 }
-
-                                val pendingKey = "private_pending_messages_$conversationId"
-                                readPending(prefs, pendingKey, hiddenIds).forEach(::mergeMessage)
 
                                 val nextMessages = merged.values.toList()
                                 val currentSignature =
