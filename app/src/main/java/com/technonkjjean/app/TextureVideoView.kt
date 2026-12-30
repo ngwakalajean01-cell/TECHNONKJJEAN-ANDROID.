@@ -18,6 +18,7 @@ class TextureVideoView(context: Context) :
     private var videoUri: Uri? = null
     private var videoSurface: Surface? = null
     private var pendingPosition = 0
+    private var shouldAutoPlay = false
     private var prepared = false
     private var videoWidth = 0
     private var videoHeight = 0
@@ -27,6 +28,9 @@ class TextureVideoView(context: Context) :
     init {
         surfaceTextureListener = this
         setBackgroundColor(Color.BLACK)
+        isClickable = true
+        contentDescription = "Vidéo. Touchez pour lire ou mettre en pause."
+        setOnClickListener { togglePlayback() }
     }
 
     private fun updateVideoTransform() {
@@ -56,14 +60,19 @@ class TextureVideoView(context: Context) :
     fun load(
         uri: Uri,
         position: Int = 0,
+        autoPlay: Boolean = false,
         onRenderingStart: (() -> Unit)? = null,
         onError: ((String) -> Unit)? = null
     ) {
-        if (videoUri == uri && player != null) return
+        if (videoUri == uri && player != null) {
+            shouldAutoPlay = autoPlay
+            return
+        }
 
         releasePlayer()
         videoUri = uri
         pendingPosition = position
+        shouldAutoPlay = autoPlay
         renderingCallback = onRenderingStart
         errorCallback = onError
 
@@ -92,7 +101,9 @@ class TextureVideoView(context: Context) :
                     ready.seekTo(pendingPosition)
                     pendingPosition = 0
                 }
-                ready.start()
+                if (shouldAutoPlay) {
+                    ready.start()
+                }
             }
 
             media.setOnInfoListener { source, what, _ ->
@@ -105,10 +116,13 @@ class TextureVideoView(context: Context) :
                 false
             }
 
-            media.setOnErrorListener { _, what, extra ->
-                errorCallback?.invoke(
-                    "Erreur de lecture vidéo ($what/$extra)"
-                )
+            media.setOnErrorListener { source, what, extra ->
+                if (player === source) {
+                    errorCallback?.invoke(
+                        "Erreur de lecture vidéo ($what/$extra)"
+                    )
+                    releasePlayer()
+                }
                 true
             }
 
@@ -151,9 +165,18 @@ class TextureVideoView(context: Context) :
         }
     }
 
+    fun togglePlayback() {
+        if (player?.isPlaying == true) {
+            pausePlayback()
+        } else {
+            startPlayback()
+        }
+    }
+
     fun stopPlayback() {
         videoUri = null
         pendingPosition = 0
+        shouldAutoPlay = false
         releasePlayer()
     }
 
@@ -179,6 +202,19 @@ class TextureVideoView(context: Context) :
         } catch (_: Exception) {
         }
         videoSurface = null
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (isAvailable && videoUri != null && player == null) {
+            surfaceTexture?.let { prepareVideo(it) }
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        pausePlayback()
+        releasePlayer()
+        super.onDetachedFromWindow()
     }
 
     override fun onSurfaceTextureAvailable(
