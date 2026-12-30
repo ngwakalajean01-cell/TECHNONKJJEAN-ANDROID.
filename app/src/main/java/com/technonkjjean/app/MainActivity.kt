@@ -9137,8 +9137,8 @@ Column(
                                                                      }
                                                                  },
                                                                  update = { playerView ->
-                                                                     if (playerView.tag != videoUrl) {
-                                                                         playerView.tag = videoUrl
+                                                                     playerView.tag = videoUrl
+playerView.tag = videoUrl
                                                                          playerView.load(
                                                                              Uri.parse(videoUrl),
                                                                               autoPlay = navigationMode != "Basique",
@@ -9155,8 +9155,7 @@ Column(
                                                                                  }
                                                                              }
                                                                          )
-                                                                     }
-                                                                 },
+                                                                     },
                                                                  onRelease = { playerView ->
                                                                      if (inlineVideoPlayer === playerView) {
                                                                          inlineVideoPlayer = null
@@ -9244,8 +9243,8 @@ Column(
                                                                      }
                                                                  },
                                                                  update = { playerView ->
-                                                                     if (playerView.tag != videoUrl) {
-                                                                         playerView.tag = videoUrl
+                                                                     playerView.tag = videoUrl
+playerView.tag = videoUrl
                                                                          playerView.load(
                                                                              Uri.parse(videoUrl),
                                                                               autoPlay = navigationMode != "Basique",
@@ -9262,8 +9261,7 @@ Column(
                                                                                  }
                                                                              }
                                                                          )
-                                                                     }
-                                                                 },
+                                                                     },
                                                                  onRelease = { playerView ->
                                                                      if (inlineVideoPlayer === playerView) {
                                                                          inlineVideoPlayer = null
