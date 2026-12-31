@@ -1,4 +1,4 @@
-name: Vérifier et signer V9.0.0-3 pour Palm Store
+name: Construire et signer TECHNONKJJEAN V9.0.0-4 pour Palm Store
 
 on:
   workflow_dispatch:
@@ -7,13 +7,13 @@ permissions:
   contents: read
 
 jobs:
-  signed-release:
+  release:
     runs-on: ubuntu-latest
     steps:
-      - name: Récupérer exactement le code source V9.0.0-3
+      - name: Récupérer la version candidate corrigée
         uses: actions/checkout@v4
         with:
-          ref: v9.0.0-3
+          ref: release/v9.0.0-4-palmstore
           fetch-depth: 0
 
       - name: Installer Java 17
@@ -22,7 +22,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Installer Gradle
+      - name: Installer Gradle 9.6.0
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.6.0'
@@ -40,7 +40,7 @@ jobs:
             ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
           fi
 
-      - name: Préparer les configurations et la clé privée
+      - name: Préparer les configurations privées et la clé
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
@@ -60,18 +60,23 @@ jobs:
           test -s app/google-services.json
           test -s "$RUNNER_TEMP/technonkjjean-release.jks"
 
-      - name: Compiler et tester le code source officiel (contrôle séparé)
+      - name: Compiler, analyser et tester la version corrigée
         run: gradle --no-daemon lintRelease testDebugUnitTest assembleRelease --stacktrace --console=plain
 
-      - name: Télécharger et authentifier l'APK officielle V9.0.0-3
+      - name: Vérifier les métadonnées de la Release
+        shell: bash
         run: |
           set -euo pipefail
-          URL="https://github.com/ngwakalajean01-cell/TECHNONKJJEAN-ANDROID./releases/download/v9.0.0-3/TECHNONKJJEAN-V9.0.0-3.apk"
-          curl --fail --location --retry 3 "$URL" -o "$RUNNER_TEMP/TECHNONKJJEAN-V9.0.0-3-original.apk"
-          echo "462ab6674c3066882695a3d105d335be67a8d224a4ab6cc80e70d7ea9027eaeb  $RUNNER_TEMP/TECHNONKJJEAN-V9.0.0-3-original.apk" | sha256sum --check
-          unzip -t "$RUNNER_TEMP/TECHNONKJJEAN-V9.0.0-3-original.apk" >/dev/null
+          APK_ANALYZER="$(find "$ANDROID_HOME" -type f -name apkanalyzer -print -quit)"
+          INPUT="app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$INPUT"
+          test "$("$APK_ANALYZER" manifest application-id "$INPUT")" = "com.technonkjjean.app"
+          test "$("$APK_ANALYZER" manifest version-code "$INPUT")" = "6"
+          test "$("$APK_ANALYZER" manifest version-name "$INPUT")" = "9.0.0-4"
+          unzip -t "$INPUT" >/dev/null
+          echo "Métadonnées et intégrité Release vérifiées."
 
-      - name: Aligner, signer et vérifier l'APK officielle avec la nouvelle clé
+      - name: Aligner, signer et vérifier avec la nouvelle clé
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -79,9 +84,9 @@ jobs:
         run: |
           set -euo pipefail
           BUILD_TOOLS="$ANDROID_HOME/build-tools/37.0.0"
-          INPUT="$RUNNER_TEMP/TECHNONKJJEAN-V9.0.0-3-original.apk"
-          ALIGNED="$RUNNER_TEMP/technonkjjean-v9.0.0-3-aligned.apk"
-          OUTPUT="TECHNONKJJEAN-V9.0.0-3-PALMSTORE-SIGNED.apk"
+          INPUT="app/build/outputs/apk/release/app-release-unsigned.apk"
+          ALIGNED="$RUNNER_TEMP/technonkjjean-v9.0.0-4-aligned.apk"
+          OUTPUT="TECHNONKJJEAN-V9.0.0-4-PALMSTORE.apk"
           EXPECTED_CERT="8408b44e6fe001371d6740fb1efba616e3fd3524d7cd934975d7451ce8d49e94"
 
           for name in KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
@@ -103,26 +108,30 @@ jobs:
           printf '%s\\n' "$VERIFY_OUTPUT"
           CERT="$(printf '%s\\n' "$VERIFY_OUTPUT" | sed -nE 's/.*certificate SHA-256 digest: ([0-9a-fA-F:]+).*/\\1/p' | head -n 1 | tr -d ':' | tr 'A-F' 'a-f')"
           if [ "$CERT" != "$EXPECTED_CERT" ]; then
-            echo "::error::Empreinte du certificat inattendue : ${CERT:-introuvable}"
+            echo "::error::Certificat inattendu : ${CERT:-introuvable}"
             exit 1
           fi
 
-          APK_ANALYZER="$(find "$ANDROID_HOME" -type f -name apkanalyzer -print -quit)"
-          PACKAGE_ID="$("$APK_ANALYZER" manifest application-id "$OUTPUT")"
-          VERSION_NAME="$("$APK_ANALYZER" manifest version-name "$OUTPUT")"
-          VERSION_CODE="$("$APK_ANALYZER" manifest version-code "$OUTPUT")"
-          test "$PACKAGE_ID" = "com.technonkjjean.app"
-          echo "Application ID: $PACKAGE_ID"
-          echo "Version name: $VERSION_NAME"
-          echo "Version code: $VERSION_CODE"
           "$BUILD_TOOLS/zipalign" -c -v 4 "$OUTPUT"
           unzip -t "$OUTPUT" >/dev/null
           sha256sum "$OUTPUT"
 
-      - name: Archiver l'APK signée pour validation
+      - name: Archiver l'APK Release signée pour validation
         uses: actions/upload-artifact@v4
         with:
-          name: TECHNONKJJEAN-V9.0.0-3-PALMSTORE-SIGNED
-          path: TECHNONKJJEAN-V9.0.0-3-PALMSTORE-SIGNED.apk
+          name: TECHNONKJJEAN-V9.0.0-4-PALMSTORE-SIGNED
+          path: TECHNONKJJEAN-V9.0.0-4-PALMSTORE.apk
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Archiver le rapport Lint
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TECHNONKJJEAN-V9.0.0-4-LINT-REPORT
+          path: |
+            app/build/reports/lint-results-release.html
+            app/build/reports/lint-results-release.txt
+            app/build/reports/lint-results-release.xml
+          if-no-files-found: ignore
           retention-days: 14
