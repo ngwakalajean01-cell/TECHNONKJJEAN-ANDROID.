@@ -1,4 +1,4 @@
-name: Préparer APK Release signée Palm Store
+name: Re-signer TECHNONKJJEAN V9.0.0-3 avec la nouvelle clé
 
 on:
   workflow_dispatch:
@@ -7,61 +7,47 @@ permissions:
   contents: read
 
 jobs:
-  signed-release:
+  resign-release:
     runs-on: ubuntu-latest
     steps:
-      - name: Récupérer le projet
+      - name: Récupérer le dépôt
         uses: actions/checkout@v4
-
-      - name: Installer Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Installer Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.6.0'
 
       - name: Installer le SDK Android
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
 
-      - name: Installer Android API 37 et Build Tools
+      - name: Installer Build Tools
         run: |
           set -euo pipefail
-          sdkmanager --channel=3 "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
-          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
-            ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
-          fi
+          sdkmanager --channel=3 "build-tools;37.0.0" "platform-tools"
 
-      - name: Vérifier les secrets et préparer les configurations
+      - name: Télécharger et contrôler l'APK V9.0.0-3
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            "https://github.com/ngwakalajean01-cell/TECHNONKJJEAN-ANDROID./releases/download/v9.0.0-3/TECHNONKJJEAN-V9.0.0-3.apk" \
+            --output TECHNONKJJEAN-V9.0.0-3-original.apk
+          echo "462ab6674c3066882695a3d105d335be67a8d224a4ab6cc80e70d7ea9027eaeb  TECHNONKJJEAN-V9.0.0-3-original.apk" | sha256sum --check
+
+      - name: Vérifier et décoder la nouvelle clé
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          for name in SUPABASE_URL SUPABASE_KEY GOOGLE_SERVICES_JSON_BASE64 KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
             if [ -z "${!name:-}" ]; then
               echo "::error::Secret requis absent : $name"
               exit 1
             fi
           done
-          printf 'SUPABASE_URL=%s\nSUPABASE_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_KEY" > local.properties
-          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/technonkjjean-release.jks"
-          test -s app/google-services.json
-          test -s "$RUNNER_TEMP/technonkjjean-release.jks"
-
-      - name: Compiler et tester la Release
-        run: gradle --no-daemon lintRelease testDebugUnitTest assembleRelease --stacktrace --console=plain
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/technonkjjean-new-key.jks"
+          test -s "$RUNNER_TEMP/technonkjjean-new-key.jks"
+          keytool -list -keystore "$RUNNER_TEMP/technonkjjean-new-key.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
 
       - name: Aligner, signer et vérifier l'APK
         env:
@@ -71,35 +57,34 @@ jobs:
         run: |
           set -euo pipefail
           BUILD_TOOLS="$ANDROID_HOME/build-tools/37.0.0"
-          INPUT="app/build/outputs/apk/release/app-release-unsigned.apk"
           ALIGNED="$RUNNER_TEMP/technonkjjean-aligned.apk"
-          OUTPUT="TECHNONKJJEAN-V9.0.0-4-RELEASE.apk"
-          "$BUILD_TOOLS/zipalign" -f -v 4 "$INPUT" "$ALIGNED"
+          OUTPUT="TECHNONKJJEAN-V9.0.0-3-NOUVELLE-CLE.apk"
+          "$BUILD_TOOLS/zipalign" -f -v 4 TECHNONKJJEAN-V9.0.0-3-original.apk "$ALIGNED"
           "$BUILD_TOOLS/apksigner" sign \
-            --ks "$RUNNER_TEMP/technonkjjean-release.jks" \
+            --ks "$RUNNER_TEMP/technonkjjean-new-key.jks" \
             --ks-key-alias "$KEY_ALIAS" \
             --ks-pass env:KEYSTORE_PASSWORD \
             --key-pass env:KEY_PASSWORD \
             --out "$OUTPUT" "$ALIGNED"
           SIGNATURE_INFO="$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$OUTPUT")"
           printf '%s\n' "$SIGNATURE_INFO"
-          EXPECTED_CERT_SHA256="a68f441011a44aedc1e0f576ecd40802b28af7174655037d286a77611b2f8d10"
+          EXPECTED_CERT_SHA256="8408b44e6fe001371d6740fb1efba616e3fd3524d7cd934975d7451ce8d49e94"
           ACTUAL_CERT_SHA256="$(printf '%s\n' "$SIGNATURE_INFO" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {gsub(":", "", $2); print tolower($2); exit}')"
           if [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
-            echo "::error::Certificat de signature incorrect. L'APK ne doit pas être livrée à Palm Store."
+            echo "::error::Le certificat obtenu ne correspond pas à la nouvelle clé déjà vérifiée."
             exit 1
           fi
           APK_ANALYZER="$(find "$ANDROID_HOME" -type f -name apkanalyzer -print -quit)"
           test "$("$APK_ANALYZER" manifest application-id "$OUTPUT")" = "com.technonkjjean.app"
-          test "$("$APK_ANALYZER" manifest version-code "$OUTPUT")" = "6"
-          test "$("$APK_ANALYZER" manifest version-name "$OUTPUT")" = "9.0.0-4"
+          test "$("$APK_ANALYZER" manifest version-code "$OUTPUT")" = "5"
+          test "$("$APK_ANALYZER" manifest version-name "$OUTPUT")" = "9.0.0-3"
           unzip -t "$OUTPUT" >/dev/null
           sha256sum "$OUTPUT"
 
-      - name: Publier l'APK signée comme artefact privé de validation
+      - name: Conserver l'APK signée comme artefact privé
         uses: actions/upload-artifact@v4
         with:
-          name: TECHNONKJJEAN-V9.0.0-4-RELEASE-SIGNED
-          path: TECHNONKJJEAN-V9.0.0-4-RELEASE.apk
+          name: TECHNONKJJEAN-V9.0.0-3-NOUVELLE-CLE
+          path: TECHNONKJJEAN-V9.0.0-3-NOUVELLE-CLE.apk
           if-no-files-found: error
           retention-days: 14
