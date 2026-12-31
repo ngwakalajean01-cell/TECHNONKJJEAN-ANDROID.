@@ -54,7 +54,7 @@ jobs:
               exit 1
             fi
           done
-          printf 'SUPABASE_URL=%s\\nSUPABASE_KEY=%s\\n' "$SUPABASE_URL" "$SUPABASE_KEY" > local.properties
+          printf 'SUPABASE_URL=%s\nSUPABASE_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_KEY" > local.properties
           printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/technonkjjean-release.jks"
           test -s app/google-services.json
@@ -105,8 +105,8 @@ jobs:
             --out "$OUTPUT" "$ALIGNED"
 
           VERIFY_OUTPUT="$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$OUTPUT" 2>&1)"
-          printf '%s\\n' "$VERIFY_OUTPUT"
-          CERT="$(printf '%s\\n' "$VERIFY_OUTPUT" | sed -nE 's/.*certificate SHA-256 digest: ([0-9a-fA-F:]+).*/\\1/p' | head -n 1 | tr -d ':' | tr 'A-F' 'a-f')"
+          printf '%s\n' "$VERIFY_OUTPUT"
+          CERT="$(printf '%s\n' "$VERIFY_OUTPUT" | sed -nE 's/.*certificate SHA-256 digest: ([0-9a-fA-F:]+).*/\1/p' | head -n 1 | tr -d ':' | tr 'A-F' 'a-f')"
           if [ "$CERT" != "$EXPECTED_CERT" ]; then
             echo "::error::Certificat inattendu : ${CERT:-introuvable}"
             exit 1
